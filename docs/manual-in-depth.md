@@ -295,7 +295,8 @@ and `runtimes/` (cached Pythons for making ready-to-run files).
 | `admin_token` | The owner key (0600 on macOS / Linux). |
 | `clients.json` | Paired computers: name, role, SHA-256 of their key, created, last seen, last address. |
 | `host.json` | Host id (a stable UUID), name, port, process id. |
-| `node.json` | Host settings: which cards do pictures and chat (`assign`), `base_port`, `listen`, ComfyUI and Ollama locations, `output_dir`. |
+| `node.json` | Host settings: which cards do pictures and chat (`assign`), `base_port`, `listen`, ComfyUI and Ollama locations, `output_dir`, `models_folder`. |
+| `extra_model_paths.yaml` | Written each time a ComfyUI starts while the models folder isn't ComfyUI's own (see below). |
 | `engines.json` | Running engines, their ports, and their leases. |
 | `tls/key.pem`, `tls/cert.pem`, `tls/cert.json` | The host's TLS private key, certificate, and pin record. |
 | `store/` | Axioms, dogmas, prefs and theme texts (64 KB each at most). |
@@ -306,6 +307,29 @@ and `runtimes/` (cached Pythons for making ready-to-run files).
 **Outside the AI Suite:** ComfyUI keeps its models in `<ComfyUI>/models` and its output in
 `<ComfyUI>/output` (or the folder set in Host settings › Settings › Where pictures are saved).
 Ollama keeps its models in its own folder (`~/.ollama/models` by default, or `OLLAMA_MODELS`).
+
+**One models folder (Host settings › Settings › Where models are kept, owner only).** The owner can
+pick one folder for all of a host's models, for example on a bigger drive. Image models then go in
+`<folder>/ComfyUI` (ComfyUI's usual sub-folders) and chat models in `<folder>/Ollama`, and every
+download from then on lands there:
+
+- ComfyUI is started with `--extra-model-paths-config <host home>/extra_model_paths.yaml`, which puts
+  the new folder first for every model type. Models still in ComfyUI's own folder are found too.
+- The host's chat engines (`ollama serve`) start with `OLLAMA_MODELS=<folder>/Ollama`. On a Mac, the
+  Ollama app is the chat engine and keeps its own folder, so only image models follow the setting there.
+- With **Move the models I already have to the new folder** ticked, saving also moves them, as a
+  background job with progress and Cancel. On one drive a file is just renamed. To another drive it
+  is copied, its size is checked, and only then is the original deleted.
+- A file that is already in the new folder with the same size isn't copied again. One with a different
+  size is left where it was and listed. The move is refused while an engine or a download runs, or when
+  the new drive lacks space.
+- When ComfyUI's or Ollama's own folder ends up empty, a link to the new folder is left in its place
+  (a junction on Windows, a symbolic link elsewhere), so ComfyUI or Ollama started on their own still
+  find the models.
+- If the folder's drive is unplugged, downloads and chat engines stop with a plain message instead of
+  quietly saving somewhere else.
+- From the command line: `node/agent.py models-folder` shows the folders and their sizes, and
+  `node/agent.py models-folder <folder|null> [--move]` sets the folder (and moves the models).
 
 ### 3.7 Ports
 
@@ -827,7 +851,7 @@ The page moves the key into the browser's session storage and removes it from th
 | **Chat models** | Ollama models with sizes; download a model by name with live progress; delete with a two-step confirm. |
 | **Image models** | Model files on the host and downloads in progress; delete. |
 | **Computers** | Make a pairing code (with a countdown); paired computers with role, when paired, last seen and from which address; VIP star; Rename; Remove. |
-| **Settings** | Host name. Where pictures are saved. Downloads (let other computers download image models). **About this host**: who can reach it, address, discovery on/off, system, host id, version, encryption, **security code**, **certificate fingerprint**. Advanced: the Ollama address. **Delete all history** (owner only, section 9.4). |
+| **Settings** | Host name. Where pictures are saved. Where models are kept (one folder for image and chat models, with an optional move of the ones already there; section 3.6). Downloads (let other computers download image models). **About this host**: who can reach it, address, discovery on/off, system, host id, version, encryption, **security code**, **certificate fingerprint**. Advanced: the Ollama address. **Delete all history** (owner only, section 9.4). |
 
 Opened without a key, the page asks for the owner key (you can paste it from the host's
 `admin_token` file) and links to `/join` for people who aren't the owner. Opened with a guest's
@@ -861,6 +885,7 @@ Chat is not available in a browser; it needs the AI Suite app.
 | `POST /v1/agent` | paired (limited for guests) | Run a host agent command |
 | `GET/PUT /v1/store/<name>` | paired | Axioms, dogmas, prefs, theme (with versions) |
 | `GET /v1/history`, `POST /v1/history/delete` | owner | Delete all history |
+| `POST /v1/pick-folder` | owner, from the host itself | The system's folder chooser (Where models are kept › Choose…) |
 | `POST /v1/shutdown` | owner, from the host itself | Stop the server |
 | `/v1/share/*` | various | The line and turns (section 7) |
 | `/ollama/<path>` | paired | Chat proxy |

@@ -99,6 +99,9 @@
   .fold{margin-top:12px;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
   .kv{display:grid;grid-template-columns:170px 1fr;gap:6px 12px;font-size:13px}
   .kv div:nth-child(odd){color:var(--muted)}
+  .mfprev{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;margin:10px 0 12px}
+  .mfprev div:nth-child(odd){color:var(--muted)}
+  .mfprev .mono{word-break:break-all}
   details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
   .banner{background:var(--panel2);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:12.5px}
   .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);
@@ -1971,6 +1974,7 @@ async function viewSettings(){
       <div class="line"><input type="text" id="hostName" maxlength="60" value="${esc(SET.name)}">
         <button class="go" data-act="save-name">Save</button></div></div>
     ${cfg && cfg.output_dir ? outputPanel(cfg) : ''}
+    ${cfg ? modelsPanel() : ''}
     <div class="panel"><h3>Downloads</h3>
       <label class="sw"><input type="checkbox" data-act="allow-dl" ${SET.allow_client_downloads ? 'checked' : ''}>
         Let other computers download image models to this host</label>
@@ -2000,6 +2004,7 @@ async function viewSettings(){
     ${isOwner() ? histPanel() : ''}
   </div>`;
   if (isOwner()) loadHistory();
+  if (cfg) loadModels();
 }
 
 // ---- Delete all history (the owner's): the chats kept on this computer and everything made here.
@@ -2134,6 +2139,132 @@ async function openOutputDir(){
   try { await call('POST', '/v1/open-folder', {which: 'output'}); }
   catch (e) { toast(e.message, true); }
 }
+
+// ---- Where models are kept (the owner's): one folder for all of this host's models - <folder>/ComfyUI for image
+// models, <folder>/Ollama for chat models (the host helper's `models-folder`). Saving with "Move…" ticked moves
+// what is here now as a background job, followed here; a cancelled or stopped move keeps what was moved (both
+// folders are still used) and saving again moves the rest.
+let MF = null, MF_DONE = null;
+function modelsPanel(){
+  return `<div class="panel" id="mfPanel"><h3>Where models are kept</h3>
+      <p class="intro">One folder for this host’s models: image models go in its <span class="mono">ComfyUI</span> folder
+        and chat models in its <span class="mono">Ollama</span> folder. Everything downloaded from now on lands there.</p>
+      <div id="mfBody">${loading('Looking at the model folders…')}</div></div>`;
+}
+async function loadModels(){
+  const my = SEQ;
+  let r;
+  try { r = await agent('models-folder'); }
+  catch (e) { if (my === SEQ && $('#mfBody')) $('#mfBody').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  if (my !== SEQ || !$('#mfBody')) return;
+  MF = r;
+  drawModels();
+  if (r.job) followMove(r.job.id, my, r.job);
+}
+function mfJoin(root, sub){
+  const win = /^[A-Za-z]:|\\/.test(root) || /windows/i.test(SET.os || '');
+  return root.replace(/[\\/]+$/, '') + (win ? '\\' : '/') + sub;
+}
+function mfPreview(){
+  const box = $('#mfPrev');
+  if (!box || !MF) return;
+  const v = ($('#mfDir').value || '').trim();
+  const img = v ? mfJoin(v, 'ComfyUI') : MF.image_models_default;
+  const chat = !MF.chat_follows ? MF.chat_models : v ? mfJoin(v, 'Ollama') : MF.chat_models_default;
+  const why = MF.chat_follows ? '' : MF.mac ? 'the Ollama app keeps its own folder on a Mac'
+    : 'set by OLLAMA_MODELS in this host’s chat engine settings';
+  box.innerHTML = `<div>Image models</div><div class="mono">${esc(img)}</div>
+    <div>Chat models</div><div><span class="mono">${esc(chat)}</span>${why ? ` <span class="note">(${esc(why)})</span>` : ''}</div>`;
+}
+function drawModels(){
+  const r = MF, box = $('#mfBody');
+  if (!box || !r) return;
+  const busy = !!r.job;
+  const nm = (r.not_moved || []).filter(x => x.bytes > 0);
+  const left = nm.length ? ` (plus ${esc(gb(nm[0].bytes))} not moved yet in <span class="mono">${esc(nm[0].path)}</span>, still used)` : '';
+  box.innerHTML = `${r.missing ? `<div class="err" style="margin-bottom:8px">${esc(curly(r.missing))}</div>` : ''}
+    <div class="line"><input type="text" id="mfDir" value="${esc(r.models_folder || '')}" aria-label="Models folder"
+        placeholder="Empty: ComfyUI’s and Ollama’s own folders" spellcheck="false" ${busy ? 'disabled' : ''}>
+      ${onHostItself() ? `<button class="ghost small" data-act="mf-pick" ${busy ? 'disabled' : ''}>Choose…</button>` : ''}
+      <button class="go" data-act="mf-save" ${busy ? 'disabled' : ''}>Save</button></div>
+    <div class="mfprev" id="mfPrev"></div>
+    <label class="sw"><input type="checkbox" id="mfMove" checked ${busy ? 'disabled' : ''}> Move the models I already have to the new folder</label>
+    <p class="note" style="margin:8px 0 0">Now: image models ${esc(gb(r.image_bytes))}${left}, chat models ${esc(gb(r.chat_bytes))};
+      ${esc(gb(r.free))} free on that drive. Moving to another drive copies everything, so it can take a while. Stop
+      ComfyUI and chat engines first (Engines tab). The old place gets a shortcut to the new folder, so other
+      programs still find the models. Closing AI Suite stops a move part-way; saving again finishes it.</p>
+    <div id="mfJob">${busy ? mfJobHtml(r.job) : MF_DONE ? mfDoneHtml(MF_DONE) : ''}</div>`;
+  mfPreview();
+  $('#mfDir').addEventListener('input', mfPreview);
+  $('#mfDir').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('[data-act="mf-save"]'); if (b && !b.disabled) b.click(); } });
+}
+function mfJobHtml(j){
+  const pct = j.total_bytes ? Math.floor(100 * (j.done_bytes || 0) / j.total_bytes) : 0;
+  return `<div class="row" style="margin-top:10px"><div class="main"><div class="t">${esc(curly(j.label || 'Moving models'))}</div>
+      <div class="prog"><div style="width:${pct}%"></div></div>
+      <div class="m">${esc(gb(j.done_bytes))}${j.total_bytes ? ' of ' + esc(gb(j.total_bytes)) : ''}${j.rate ? ' · ' + esc(gb(j.rate)) + '/s' : ''}${j.current ? ' · <span class="mono">' + esc(j.current) + '</span>' : ''}</div></div>
+    <button class="del" data-act="mf-cancel" data-id="${esc(j.id)}">Cancel</button></div>`;
+}
+function mfDoneHtml(j){
+  const r = j.result || {}, out = [];
+  const were = n => `${plural(n, 'file')} ${n === 1 ? 'was' : 'were'}`;
+  if (j.state === 'failed') out.push(`<div class="err">${esc(curly(j.error || 'The move stopped.'))}</div>`);
+  if (j.state === 'cancelled') out.push(`<div class="note">Move cancelled. What was moved is in the new folder and the rest stayed
+      where it was (both are still used). Save again with the box ticked to move the rest.</div>`);
+  if (j.state === 'done') out.push(`<div class="note">Done: ${esc(plural((r.moved || 0) + (r.already || 0), 'file'))}
+      (${esc(gb(j.done_bytes))}) are in the new folder now.</div>`);
+  if ((r.linked || []).length) out.push(`<div class="note">Left a shortcut to the new folder at ${r.linked.map(p => `<span class="mono">${esc(p)}</span>`).join(' and ')}.</div>`);
+  if ((r.in_use || []).length) out.push(`<div class="note">${esc(were(r.in_use.length))} open in another program, so they stayed
+      in the old folder (still used). Close ComfyUI and Ollama, then save again to move them.</div>`);
+  if ((r.conflicts || []).length) out.push(`<div class="note">${esc(were(r.conflicts.length))} left in the old folder because the new
+      folder already has a different file with the same name: <span class="mono">${esc(r.conflicts.slice(0, 3).join(', '))}</span>${r.conflicts.length > 3 ? '…' : ''}</div>`);
+  return out.length ? `<div style="margin-top:10px;display:grid;gap:6px">${out.join('')}</div>` : '';
+}
+// Follow a move until it ends (one timer at a time, only while this Settings view is showing), then show what
+// happened and read the folders again.
+async function followMove(id, my, j){
+  if (VIEW !== 'settings' || my !== SEQ) return;
+  if (!j) { try { j = await agent('job', id); } catch (e) { j = null; } }
+  if (VIEW !== 'settings' || my !== SEQ || !$('#mfJob')) return;
+  if (j && (j.state === 'running' || j.state === 'queued')) {
+    $('#mfJob').innerHTML = mfJobHtml(j);
+    TIMERS.push(setTimeout(() => followMove(id, my), 1500));
+    return;
+  }
+  if (j) {
+    MF_DONE = j;
+    toast(j.state === 'done' ? 'The models are in the new folder' : j.state === 'cancelled' ? 'Move cancelled'
+      : 'The move stopped', j.state === 'failed');
+  }
+  loadModels();
+}
+async function saveModelsFolder(btn){
+  const v = ($('#mfDir').value || '').trim(), move = $('#mfMove').checked;
+  btn.disabled = true; btn.textContent = move ? 'Checking…' : 'Saving…';
+  MF_DONE = null;
+  try {
+    const r = await agent(...['models-folder', v || 'null'].concat(move ? ['--move'] : []));
+    const said = [r.job ? 'Saved. Moving the models now…' : v ? 'Saved.' : 'Back to ComfyUI’s and Ollama’s own folders.'];
+    if (!r.job && r.note) said.push(curly(r.note));
+    if (r.warning) said.push(curly(r.warning));
+    toast(said.join(' '), false, 7000);
+  } catch (e) { toast(e.message, true, 9000); }
+  if (VIEW === 'settings') loadModels();
+}
+// The system's folder chooser, on the host's own screen (only offered when this page is open there).
+async function mfPick(btn){
+  btn.disabled = true;
+  try {
+    const r = await call('POST', '/v1/pick-folder', {start: ($('#mfDir').value || '').trim() || (MF && MF.models_folder) || ''});
+    if (r && r.folder && $('#mfDir')) { $('#mfDir').value = r.folder; mfPreview(); }
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false;
+}
+async function mfCancel(btn){
+  if (!armed(btn, 'Cancel the move?')) return;
+  btn.disabled = true;
+  try { await agent('cancel', btn.dataset.id); } catch (e) { toast(e.message, true); }
+}
 async function saveSettings(upd, okText){
   try { SET = await call('PUT', '/v1/settings', upd); header(); toast(okText || 'Saved'); return true; }
   catch (e) { toast(e.message, true); return false; }
@@ -2177,6 +2308,7 @@ document.addEventListener('click', e => {
     'code-new': () => codeNew(b), 'code-cancel': codeCancel, 'client-del': () => clientDelete(b),
     'save-name': async () => { const v = ($('#hostName').value || '').trim(); if (v) await saveSettings({name: v}); },
     'save-out': saveOutputDir, 'open-out': openOutputDir,
+    'mf-save': () => saveModelsFolder(b), 'mf-cancel': () => mfCancel(b), 'mf-pick': () => mfPick(b),
     'hist-ask': () => { HIST_ASK = true; drawHistory(); },
     'hist-cancel': () => { HIST_ASK = false; drawHistory(); },
     'hist-go': () => deleteHistory(b),

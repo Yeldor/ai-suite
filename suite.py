@@ -584,13 +584,16 @@ class SuiteApi:
         except Exception:  # noqa: BLE001
             chat_models = os.path.abspath(os.path.expanduser(
                 os.environ.get("OLLAMA_MODELS") or os.path.join("~", ".ollama", "models")))
+        # (the host helper says where models really are: its models folder - Host settings > Settings - or
+        # ComfyUI's and Ollama's own)
+        chat_models = cfg.get("chat_models") or chat_models
         home = (getattr(getattr(node, "transport", None), "home", None) if node is not None else None) \
             or os.path.join(os.path.expanduser("~"), "ai-host")
         rows = [
             ("pictures", "Pictures you make", "Everything ComfyUI makes here (sounds and music in its audio folder)",
              cfg.get("output_dir") or (os.path.join(comfy, "output") if comfy else "")),
             ("image_models", "Image models", "What Visual Builder and ComfyUI download (checkpoints, LoRAs, …)",
-             os.path.join(comfy, "models") if comfy else ""),
+             cfg.get("image_models") or (os.path.join(comfy, "models") if comfy else "")),
             ("chat_models", "Chat models", "Ollama’s models (Bootleg Claude)", chat_models),
             ("chats", "Bootleg Claude chats", "Your saved conversations",
              os.path.abspath(os.environ.get("CONVERSATIONS_DIR") or os.path.join(APP_DIR, "conversations"))),
@@ -923,6 +926,40 @@ class SuiteApi:
         if tok:
             return any(n.kind == "http" and n.cfg.get("token") == tok for n in nodes)
         return any(n.kind == "http" and (n.id == node.id or (hid and n.cfg.get("host_id") == hid)) for n in nodes)
+
+    @_safe(_FAIL)
+    def share_facts(self) -> dict:
+        """What "Share this computer on my network" opens, for the box that explains it before it's turned on:
+        the host server's HTTPS port, the first card-door port (ComfyUI's base port + the host's proxy_offset),
+        the discovery port, and this computer's address on the network (None if it can't be told)."""
+        port, base, offset = compute_nodes.HOST_PORT, 8188, 1000
+        node = self._local_node()
+        if node is not None:
+            port = int(getattr(self._host_server(node), "port", None) or port)
+            home = node.host_home()
+            try:
+                with open(os.path.join(home, "node.json"), encoding="utf-8") as f:
+                    base = int((json.load(f) or {}).get("base_port") or base)
+            except (OSError, ValueError, TypeError, AttributeError):
+                pass
+            try:
+                with open(os.path.join(home, "host.json"), encoding="utf-8") as f:
+                    offset = int(((json.load(f) or {}).get("settings") or {}).get("proxy_offset") or offset)
+            except (OSError, ValueError, TypeError, AttributeError):
+                pass
+        addr = None
+        try:
+            import socket
+            # (a UDP "connect" sends nothing: it only asks the system which address it would use)
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("10.254.254.254", 9))
+                ip = s.getsockname()[0]
+            import ipaddress
+            if ipaddress.ip_address(ip).is_private and not ip.startswith("127."):
+                addr = ip
+        except (OSError, ValueError):
+            pass
+        return {"ok": True, "port": port, "doors_from": base + offset, "discovery": 47801, "address": addr}
 
     @_safe(_FAIL)
     def set_share(self, on) -> dict:
@@ -3337,6 +3374,11 @@ HTML = r"""
   .foot{margin-top:16px;color:var(--faint);font-size:12px;line-height:1.5}
   /* "Give AI Suite to someone…" */
   .dlg input[type=radio],.dlg input[type=checkbox]{padding:0;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
+  /* "Share this computer on my network": what it turns on, before it does */
+  .shlist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+  .shlist li{color:var(--muted);font-size:12.5px;line-height:1.5}
+  .shlist b{color:var(--ink);font-weight:600}
+  .shlist .mono{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:12px;color:var(--ink)}
   .xchk{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
   .xchk input{margin-top:3px !important}
   .xhow{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;
@@ -3489,6 +3531,47 @@ HTML = r"""
     <div class="found" id="folderList"></div>
     <div class="err" id="folderMsg"></div>
     <div class="row"><button class="ghost" onclick="closeFolders()">Close</button></div>
+  </div>
+</div>
+<div class="modal" id="shareDlg" onclick="if(event.target===this)shareCancel()">
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="shTitle" style="width:620px">
+    <h3 id="shTitle">Share this computer on your network?</h3>
+    <div class="note">While AI Suite is open, other computers on your home or office network can pair with this one
+      and use its graphics cards and AI models. This is exactly what that turns on.</div>
+    <div class="sec">What it opens</div>
+    <ul class="shlist">
+      <li><b>Encrypted HTTPS connections on port <span class="mono" id="shPort">47800</span></b>. Until now the host
+        server only answers this computer. Shared, it also answers other computers<span id="shAddr"></span>.
+        Everything is encrypted (TLS 1.2 or newer, this computer’s own certificate), and plain http from the
+        network is refused.</li>
+      <li><b>One more HTTPS port per picture engine</b>, from <span class="mono" id="shDoors">9188</span> up, while
+        ComfyUI runs here for someone. Each one wants a paired computer’s key.</li>
+      <li><b>Discovery on UDP port <span class="mono" id="shDisc">47801</span></b>. It answers “who’s a host?” with
+        this computer’s name, system, version and public security code. Nothing secret.</li>
+      <li>Only addresses on private networks get an answer (192.168.x.x, 10.x.x.x and the like). Anything from the
+        internet is refused, even if your router forwards a port.</li>
+    </ul>
+    <div class="sec">Who can use it</div>
+    <ul class="shlist">
+      <li><b>Only computers you pair.</b> You make a 6-digit code in Host settings › Computers. Each computer gets
+        its own key, and you can remove it there any time. Before pairing, a computer can only see this computer’s
+        name, system and version.</li>
+      <li><b>Paired computers can</b> make pictures on your cards (taking turns), chat with your chat models, and
+        download image models here (you can turn that off in Host settings › Settings). They share this computer’s
+        Bootleg Claude axioms, dogmas and look, and can change them. ComfyUI’s page also shows them what ComfyUI
+        has made on a card, your pictures included.</li>
+      <li><b>They can’t</b> browse your files, read your chats, change this host’s settings, or add or remove chat
+        models.</li>
+    </ul>
+    <div class="sec">On this computer</div>
+    <ul class="shlist">
+      <li>If your system asks whether Python may accept network connections, allow it. On Windows, tick
+        <b>Private networks</b> only.</li>
+      <li>It stops when you untick the box or close AI Suite.</li>
+    </ul>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:6px">
+      <button class="ghost" onclick="shareCancel()">Cancel</button>
+      <button class="go" id="shGo" onclick="shareGo()">Share this computer</button></div>
   </div>
 </div>
 <div class="modal" id="welcomeDlg">
@@ -3702,10 +3785,43 @@ function hostSettingsDone(r){
   else note('', r.note || '');
 }
 function setShare(box){
-  const want=box.checked; box.disabled=true;
+  // (Turning sharing on first shows what it opens; it starts only from that box's "Share this computer".)
+  if(box.checked){ box.checked=false; askShare(); return; }
+  applyShare(box, false);
+}
+function applyShare(box, want){
+  box.checked=want; box.disabled=true;
   note('', want ? 'Sharing this computer…' : 'Stopping sharing…');
   api().set_share(want).then(function(r){ box.disabled=false; shareDone(r); });
 }
+// "Share this computer on my network": the box saying what it turns on (this computer's own ports and
+// address), with Cancel; `then` runs after it was turned on (the welcome's "Share this computer's cards").
+let SHARE_THEN=null;
+function askShare(then){
+  SHARE_THEN=then || null;
+  byId('shGo').disabled=false;
+  byId('shareDlg').classList.add('show');
+  byId('shGo').focus();
+  api().share_facts().then(function(f){
+    if(!f || f.ok===false) return;
+    byId('shPort').textContent=f.port; byId('shDoors').textContent=f.doors_from; byId('shDisc').textContent=f.discovery;
+    const a=byId('shAddr'); a.textContent='';
+    if(f.address){
+      a.appendChild(document.createTextNode(', at '));
+      const m=document.createElement('span'); m.className='mono'; m.textContent='https://'+f.address+':'+f.port; a.appendChild(m);
+    }
+  });
+}
+function shareCancel(){ SHARE_THEN=null; byId('shareDlg').classList.remove('show'); }
+function shareGo(){
+  const then=SHARE_THEN; SHARE_THEN=null;
+  byId('shGo').disabled=true; byId('shareDlg').classList.remove('show');
+  applyShare(byId('share'), true);
+  if(then) then();
+}
+document.addEventListener('keydown', function(e){
+  if(e.key==='Escape' && byId('shareDlg').classList.contains('show')) shareCancel();
+});
 // The answer to a click, or (pushed from Python) the outcome of a change that finished in the background.
 function shareDone(r){
   SHARE=!!(r && r.share); byId('share').checked=SHARE;
@@ -3883,7 +3999,7 @@ function welcomeShare(){
   // its Host settings - which card does what, its models, pairing codes for the other computers)
   const lid=WELCOME && WELCOME.local_id;
   welcomeClose();
-  const go=function(){ const box=byId('share'); if(!box.checked){ box.checked=true; setShare(box); } hostSettings(); };
+  const go=function(){ if(!byId('share').checked) askShare(hostSettings); else hostSettings(); };
   if(lid && SEL!==lid) api().select_target(lid).then(function(){ loadTargets(go); }); else go();
 }
 // ---- "Add a host on my network…" ----

@@ -747,6 +747,43 @@ def _open_in_file_manager(folder: str) -> bool:
         return False
 
 
+def _pick_folder(start: str, prompt: str):
+    """The system's own folder chooser on this computer's screen (Windows: the Forms folder dialog via
+    PowerShell; macOS: AppleScript's choose folder; Linux: zenity or kdialog). (True, folder or None when
+    cancelled) or (False, plain reason). Only ever on the owner's click, at this computer."""
+    import subprocess
+    env = dict(os.environ, AIHOST_START=start or "", AIHOST_PROMPT=prompt)
+    if IS_WIN:
+        script = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; "
+                  "$d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = $env:AIHOST_PROMPT; "
+                  "$d.ShowNewFolderButton = $true; if ($env:AIHOST_START -and (Test-Path -LiteralPath $env:AIHOST_START)) "
+                  "{ $d.SelectedPath = $env:AIHOST_START }; "
+                  "$o = New-Object System.Windows.Forms.Form -Property @{TopMost = $true; ShowInTaskbar = $false}; "
+                  "if ($d.ShowDialog($o) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.SelectedPath) }")
+        cmds = [["powershell", "-NoProfile", "-STA", "-NonInteractive", "-Command", script]]
+    elif sys.platform == "darwin":
+        cmds = [["osascript", "-e", 'set p to system attribute "AIHOST_PROMPT"', "-e",
+                 'set s to system attribute "AIHOST_START"', "-e",
+                 'try\nset f to choose folder with prompt p default location (POSIX file s)\non error number -1700\n'
+                 'set f to choose folder with prompt p\nend try', "-e", "POSIX path of f"]]
+    else:
+        cmds = [["zenity", "--file-selection", "--directory", "--title", prompt] + (["--filename", start + "/"] if start else []),
+                ["kdialog", "--getexistingdirectory", start or os.path.expanduser("~"), "--title", prompt]]
+    for cmd in cmds:
+        try:
+            p = subprocess.run(cmd, env=env, capture_output=True, timeout=900,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except FileNotFoundError:
+            continue
+        except (OSError, subprocess.SubprocessError):
+            return False, "This computer couldn't show its folder chooser."
+        out = p.stdout.decode("utf-8", "replace").strip()
+        if out:
+            return True, os.path.normpath(out)
+        return True, None                                         # cancelled
+    return False, "This computer has no folder chooser (type the folder's path instead)."
+
+
 # --------------------------------------------------------------------------- history
 # Host settings > Settings > "Delete all history" (the owner's): the chats kept on this computer and
 # everything ComfyUI made here. Only ever what is INSIDE these places; models, settings, the owner key,
@@ -3673,6 +3710,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             ok = _open_in_file_manager(folder)
             return self._json(200 if ok else 500, {"ok": ok, "folder": folder} if ok else
                               {"error": "This computer couldn't open its file manager."})
+        if path == "/v1/pick-folder":
+            # (the owner, at this computer: the system's folder chooser, for the models folder in Settings. Only
+            # from this computer itself - the chooser opens on the host's screen)
+            if c["role"] != "admin":
+                self._fail(403, MSG_OWNER)
+            if m != "POST":
+                self._fail(405, "Use POST.")
+            peer = self._peer()
+            if not (peer.startswith("127.") or peer in ("::1", "::ffff:127.0.0.1")):
+                self._fail(403, "The folder chooser only opens on the host computer itself.")
+            body = self._read_json()
+            start = str(body.get("start") or "") if isinstance(body, dict) else ""
+            ok, ans = _pick_folder(start[:1000], "Choose the folder for this host's models")
+            if not ok:
+                return self._json(500, {"error": ans})
+            return self._json(200, {"ok": True, "folder": ans, "cancelled": ans is None})
         if path == "/v1/history":
             # (the owner's "Delete all history" in Settings: what would go, with counts and sizes)
             if c["role"] != "admin":
@@ -5088,7 +5141,11 @@ class HostServer:
                    ("ComfyUI's models", os.path.join(root, "models") if has_comfy else ""),
                    ("the AI Suite's own files", app_dir if os.path.isfile(os.path.join(app_dir, "gui.py")) else ""),
                    ("this host's own data", self.state.home), ("this host's program", HERE),
-                   ("Ollama's models", ollama_dir)]
+                   ("Ollama's models", ollama_dir),
+                   # (the owner's models folder, Settings > Where models are kept, and what it holds)
+                   ("this host's models", str(cfg.get("models_folder") or "")),
+                   ("this host's image models", str(cfg.get("image_models") or "")),
+                   ("this host's chat models", str(cfg.get("chat_models") or ""))]
 
         cd = _chats_dir()
         if cd:

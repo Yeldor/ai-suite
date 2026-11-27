@@ -113,7 +113,23 @@ SECTIONS = {"Image": "Make images", "Image Tools": "Fix & edit images", "Video":
             "LLM": "Text AI", "Node Basics": "Basics", "Character & Fashion": "Characters & fashion",
             "Product & Ads": "Product & ads", "Brand & Design": "Brand & design", "Vector": "Vector art"}
 CONFIG_KEYS = ("assign", "base_port", "listen", "extra_args", "comfy_root", "comfy_python", "name", "ollama_bin",
-               "ollama_env", "output_dir")
+               "ollama_env", "output_dir", "models_folder")
+# node.json "models_folder": one folder for all of this host's models (Host settings > Settings), laid out as
+# <folder>/ComfyUI (image models: ComfyUI's models/ sub-folders) and <folder>/Ollama (chat models: Ollama's
+# manifests/ and blobs/). Unset: ComfyUI's own <comfy_root>/models and Ollama's own folder.
+MODELS_IMAGE_SUB = "ComfyUI"
+MODELS_CHAT_SUB = "Ollama"
+# ComfyUI's model folder names, each with the sub-folders it reads (older names first: ComfyUI puts the last
+# one it is given first, and that first one is where new files go). Folders found on disk are added too.
+COMFY_MODEL_FOLDERS = {"diffusion_models": ("unet", "diffusion_models"), "text_encoders": ("clip", "text_encoders"),
+                       "controlnet": ("t2i_adapter", "controlnet")}
+COMFY_MODEL_FOLDERS.update({f: (f,) for f in (
+    "checkpoints", "configs", "loras", "vae", "clip_vision", "style_models", "embeddings", "diffusers", "vae_approx",
+    "gligen", "upscale_models", "latent_upscale_models", "hypernetworks", "photomaker", "classifiers",
+    "model_patches", "audio_encoders", "background_removal", "frame_interpolation", "geometry_estimation",
+    "optical_flow", "detection")})
+MOVE_CHUNK = 8 * 1024 * 1024      # bytes per read/write when a move has to copy (another drive)
+MOVE_SPARE = 2e9                  # a move to another drive must leave this much free there
 SERVICES = ("image", "llm")
 ENGINE_KINDS = ("comfy", "ollama")
 OLLAMA_BASE_PORT = 11500          # private `ollama serve` engines get ports from here up
@@ -250,6 +266,125 @@ def _has_ollama_models(models_dir: str) -> bool:
         if files:
             return True
     return False
+
+
+def _same_place(a, b) -> bool:
+    """Are two folders the same place on disk (following links: a junction to E:\\X is E:\\X)?"""
+    if not a or not b:
+        return False
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+
+
+def _inside(child, parent) -> bool:
+    """Is folder `child` inside folder `parent` (or the same), following links?"""
+    c, p = (os.path.normcase(os.path.realpath(x)) for x in (child, parent))
+    return c == p or c.startswith(p.rstrip(os.sep) + os.sep)
+
+
+def _volume(path):
+    """An id of the drive a path is on (its nearest existing folder's), or None."""
+    p = os.path.realpath(path)
+    while p and not os.path.exists(p):
+        parent = os.path.dirname(p)
+        if parent == p:
+            return None
+        p = parent
+    try:
+        return os.stat(p).st_dev
+    except OSError:
+        return None
+
+
+def _free_at(path) -> int:
+    """Free bytes on the drive of a path (its nearest existing folder), 0 when unknown."""
+    p = os.path.realpath(path)
+    while p and not os.path.exists(p):
+        parent = os.path.dirname(p)
+        if parent == p:
+            return 0
+        p = parent
+    try:
+        return shutil.disk_usage(p).free
+    except OSError:
+        return 0
+
+
+def _tree_files(root: str, chat: bool = False) -> list:
+    """[(relative path, size)] of every file under a folder. For an Ollama folder (chat) the blobs come
+    before the manifests, so a model shows up in its new place only once all its parts are there."""
+    out = []
+    for base, dirs, files in os.walk(root):
+        dirs.sort()
+        for fn in sorted(files):
+            full = os.path.join(base, fn)
+            try:
+                out.append((os.path.relpath(full, root), os.path.getsize(full)))
+            except OSError:
+                pass
+    if chat:
+        out.sort(key=lambda r: (0 if r[0].replace("\\", "/").startswith("blobs/") else 1, r[0]))
+    return out
+
+
+def _is_link(path: str) -> bool:
+    """Is this a symbolic link or (Windows) a junction?"""
+    if os.path.islink(path):
+        return True
+    if IS_WIN:
+        try:
+            return bool(os.lstat(path).st_file_attributes & 0x400)   # FILE_ATTRIBUTE_REPARSE_POINT
+        except (OSError, AttributeError):
+            return False
+    return False
+
+
+def _prune_empty(root: str) -> None:
+    """Remove the empty folders under `root`, and `root` itself when it ends up empty (never a link)."""
+    if not os.path.isdir(root):
+        return
+    for base, _dirs, _files in os.walk(root, topdown=False):
+        if base == root and _is_link(root):
+            continue                              # (removing a junction would only cut it off, not empty it)
+        try:
+            os.rmdir(base)                        # only ever succeeds on an empty folder
+        except OSError:
+            pass
+
+
+def _copy_with_progress(src: str, dst: str, progress) -> None:
+    """Copy a file's bytes (and its times), calling progress(bytes so far) as it goes."""
+    n = 0
+    with open(src, "rb") as fi, open(dst, "wb") as fo:
+        while True:
+            b = fi.read(MOVE_CHUNK)
+            if not b:
+                break
+            fo.write(b)
+            n += len(b)
+            progress(n)
+    try:
+        shutil.copystat(src, dst)
+    except OSError:
+        pass
+
+
+def _make_link(link: str, target: str) -> bool:
+    """Leave a folder link at `link` pointing to `target` (a junction on Windows: no admin rights needed;
+    a symbolic link elsewhere). True when it was made."""
+    try:
+        if IS_WIN:
+            try:
+                import _winapi
+                _winapi.CreateJunction(os.path.abspath(target), os.path.abspath(link))
+                return True
+            except (ImportError, AttributeError, OSError):
+                r = subprocess.run(["cmd", "/c", "mklink", "/J", os.path.abspath(link), os.path.abspath(target)],
+                                   capture_output=True, creationflags=gpumod.NO_WINDOW)
+                return r.returncode == 0 and os.path.isdir(link)
+        os.symlink(os.path.abspath(target), link, target_is_directory=True)
+        return True
+    except OSError:
+        return False
 
 
 def linux_models_env(user_models: str, service_home: str) -> tuple:
@@ -770,8 +905,96 @@ class Host:
         raw = self._raw()
         self.comfy_root = os.path.abspath(os.path.expanduser(raw.get("comfy_root") or _discover_root()))
         self.comfy_python = os.path.abspath(os.path.expanduser(raw.get("comfy_python") or sys.executable))
-        self.models = os.path.join(self.comfy_root, "models")
+        self.models_default = os.path.join(self.comfy_root, "models")      # ComfyUI's own models folder
+        root = self._models_root()
+        self.models = os.path.join(root, MODELS_IMAGE_SUB) if root else self.models_default
         self._tdir = None
+
+    # ---------------------------------------------------------------- the models folder
+    def _models_root(self):
+        """node.json "models_folder" (absolute), or None: ComfyUI's and Ollama's own folders. Unlike output_dir,
+        a folder that's gone (an unplugged drive) still counts: models must never quietly land somewhere else."""
+        v = self._raw().get("models_folder")
+        if isinstance(v, str) and v.strip():
+            return os.path.abspath(os.path.expanduser(v.strip()))
+        return None
+
+    def _models_missing(self):
+        """A plain sentence when the models folder is set but isn't there (an unplugged drive), else None."""
+        root = self._models_root()
+        if root and not os.path.isdir(root):
+            return (f"This host's models folder ({root}) isn't there. Plug its drive in, or choose another folder "
+                    "in Host settings > Settings.")
+        return None
+
+    def _model_dirs(self) -> list:
+        """The image-model folders ComfyUI reads here: the models folder first (new files go there), then
+        ComfyUI's own when it is a different place (models not moved yet are still found)."""
+        dirs = [self.models]
+        if not _same_place(self.models, self.models_default) and os.path.isdir(self.models_default):
+            dirs.append(self.models_default)
+        return dirs
+
+    def _chat_dir(self, root: str | None | bool = True) -> tuple:
+        """(folder, kind): where this host's chat models are. kind: "owner" (OLLAMA_MODELS in the owner's
+        ollama_env), "folder" (<models folder>/Ollama), "service" (Linux: the Ollama service's folder),
+        "env" (OLLAMA_MODELS in this program's environment) or "default" (Ollama's own ~/.ollama/models).
+        `root`: the models folder to assume (True: the one set now). On a Mac the Ollama app is the chat
+        engine and keeps its own folder, so the models folder doesn't apply to chat there."""
+        owner = self._ollama_env_setting().get("OLLAMA_MODELS")
+        if owner:
+            return os.path.abspath(os.path.expanduser(owner)), "owner"
+        if root is True:
+            root = self._models_root()
+        if root and sys.platform != "darwin":
+            return os.path.join(root, MODELS_CHAT_SUB), "folder"
+        if os.environ.get("OLLAMA_MODELS"):
+            return os.path.abspath(os.path.expanduser(os.environ["OLLAMA_MODELS"])), "env"
+        user = os.path.join(os.path.expanduser("~"), ".ollama", "models")
+        if sys.platform.startswith("linux"):
+            env, _note = linux_models_env(user, OLLAMA_LINUX_SERVICE_HOME)
+            if env.get("OLLAMA_MODELS"):
+                return env["OLLAMA_MODELS"], "service"
+        return user, "default"
+
+    def _comfy_paths_file(self):
+        """When the models folder isn't ComfyUI's own: <home>/extra_model_paths.yaml, (re)written to send
+        ComfyUI there (`--extra-model-paths-config`; is_default, so new files land there too, while what is
+        still in ComfyUI's own folder is found as well). None when ComfyUI's own folder is the one."""
+        if _same_place(self.models, self.models_default):
+            return None
+        names = {k: list(v) for k, v in COMFY_MODEL_FOLDERS.items()}
+        known = {s for subs in names.values() for s in subs}
+        for d in (self.models, self.models_default):
+            try:
+                for e in os.scandir(d):
+                    if e.is_dir() and e.name not in known and not e.name.startswith("."):
+                        names[e.name] = [e.name]
+                        known.add(e.name)
+            except OSError:
+                pass
+        try:
+            for subs in names.values():
+                os.makedirs(os.path.join(self.models, subs[-1]), exist_ok=True)
+        except OSError:
+            pass                                  # (a drive that isn't there: ComfyUI just finds nothing in it)
+
+        def q(s):                                 # a YAML single-quoted text
+            return "'" + str(s).replace("'", "''") + "'"
+        lines = ["# Written by the AI Suite host helper each time it starts a ComfyUI: this host's models folder",
+                 "# (Host settings > Settings). Changes made here are replaced.",
+                 "ai_suite_models_folder:",
+                 "  base_path: " + q(self.models.replace("\\", "/")),
+                 "  is_default: true"]
+        for name in sorted(names):
+            lines.append(f"  {q(name)}: |")
+            lines.extend(f"    {sub}/" for sub in names[name])
+        path = os.path.join(self.home, "extra_model_paths.yaml")
+        tmp = f"{path}.{os.getpid()}-{threading.get_ident()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        os.replace(tmp, path)
+        return path
 
     def _raw(self) -> dict:
         raw = _load(self.node_json, {})
@@ -930,6 +1153,10 @@ class Host:
                 "output_dir": self._output_dir() or os.path.join(self.comfy_root, "output"),
                 "output_default": os.path.join(self.comfy_root, "output"),
                 "output_custom": bool(self._output_dir()),
+                # (where models are kept: the owner's one folder for all of them, Host settings > Settings)
+                "models_folder": self._models_root(), "image_models": self.models,
+                "image_models_default": self.models_default, "chat_models": self._chat_dir()[0],
+                "chat_models_kind": self._chat_dir()[1], "models_missing": self._models_missing(),
                 "custom": sorted(k for k in raw if k in CONFIG_KEYS)}
 
     def _output_dir(self):
@@ -979,7 +1206,8 @@ class Host:
             try:
                 value = json.loads(value)
             except ValueError:
-                if key not in ("name", "listen", "comfy_root", "comfy_python", "ollama_bin", "output_dir"):
+                if key not in ("name", "listen", "comfy_root", "comfy_python", "ollama_bin", "output_dir",
+                               "models_folder"):
                     raise AgentError(f"The value for {key} must be JSON.") from None
         warning = None
         if value is not None:
@@ -1045,6 +1273,11 @@ class Host:
                     except OSError:
                         raise AgentError(f"This host can't save files in {value}.") from None
                     warning = "Running ComfyUIs keep saving to the old folder until they start again."
+            elif key == "models_folder":
+                # (an empty text puts ComfyUI's and Ollama's own folders back, like null)
+                value = self._check_models_folder(value)
+                warning = ("ComfyUIs and chat engines running now keep using the old folder until they start "
+                           "again.") if self._engines_live() else None
             elif key == "name":
                 value = str(value).strip()
                 if not value or len(value) > 60:
@@ -1096,6 +1329,252 @@ class Host:
                                        for r in self._engines_state()["running"].values()):
             res["note"] = "Chat engines running now keep their old settings until they start again."
         return res
+
+    # ================================================================ the models folder: set and move
+    def _check_models_folder(self, value):
+        """The models folder as node.json keeps it (absolute; made when missing), or None for ComfyUI's and
+        Ollama's own folders. AgentError for one that can't be used."""
+        if value is None or not str(value).strip():
+            return None
+        v = os.path.abspath(os.path.expanduser(str(value).strip()))
+        if not os.path.isdir(v):
+            try:
+                os.makedirs(v)
+            except OSError:
+                raise AgentError(f"Couldn't make the folder {v}. Is its drive plugged in?") from None
+        try:
+            probe = os.path.join(v, f".aihost-write-test-{os.getpid()}")
+            with open(probe, "w", encoding="utf-8") as f:
+                f.write("ok")
+            os.remove(probe)
+        except OSError:
+            raise AgentError(f"This host can't save files in {v}.") from None
+        for d in [self.models_default, self.models, self._chat_dir()[0]]:
+            if os.path.isdir(d) and _inside(v, d) and not _same_place(v, d):
+                raise AgentError(f"Choose a folder outside {d}: models are kept in that folder now, so the new "
+                                 "one can't be inside it.")
+        return v
+
+    def _engines_live(self) -> list:
+        """Engines this agent started that are running now (not the Mac's adopted Ollama app)."""
+        st = self._engines_state()
+        return [r for p, r in st["running"].items()
+                if isinstance(r, dict) and not r.get("adopted") and self._rec_alive(r, p)]
+
+    def _move_job(self):
+        """The models move running now (its job record), or None."""
+        return next((j for j in self._all_jobs() if j.get("kind") == "move" and self._job_live(j)), None)
+
+    def _downloads_ok(self) -> None:
+        """AgentError when downloads can't start now: the models folder's drive is gone, or models are moving."""
+        missing = self._models_missing()
+        if missing:
+            raise AgentError(missing)
+        if self._move_job():
+            raise AgentError("This host is moving its models to another folder right now. Downloads can start "
+                             "again when that's finished.")
+
+    @staticmethod
+    def _bytes_in(folder: str) -> int:
+        return sum(s for _r, s in _tree_files(folder)) if os.path.isdir(folder) else 0
+
+    def models_folder(self, value=None, set_it: bool = False, move: bool = False) -> dict:
+        """`models-folder`: where this host keeps its models (image and chat), with sizes and free space.
+        `models-folder PATH|null [--move]`: set it (null: ComfyUI's and Ollama's own folders again); --move
+        also moves the models already here into the new place, as a background job (see _move_worker)."""
+        if set_it:
+            return self._models_folder_set(value, move)
+        root = self._models_root()
+        chat, kind = self._chat_dir()
+        old = [d for d in self._model_dirs()[1:]]
+        job = self._move_job()
+        return {"models_folder": root, "image_models": self.models, "image_models_default": self.models_default,
+                "image_bytes": self._bytes_in(self.models),
+                "not_moved": [{"path": d, "bytes": self._bytes_in(d)} for d in old],
+                "chat_models": chat, "chat_models_kind": kind, "chat_bytes": self._bytes_in(chat),
+                "chat_models_default": self._chat_dir(None)[0], "mac": sys.platform == "darwin",
+                "chat_follows": sys.platform != "darwin" and kind != "owner",
+                "free": _free_at(root or self.models), "missing": self._models_missing(),
+                "job": self._view(job) if job else None}
+
+    def _models_folder_set(self, value, move: bool) -> dict:
+        if isinstance(value, str) and value.strip().lower() in ("null", "none", ""):
+            value = None
+        new_root = self._check_models_folder(value)
+        new_img = os.path.join(new_root, MODELS_IMAGE_SUB) if new_root else self.models_default
+        new_chat, new_kind = self._chat_dir(new_root or None)
+        moves, notes = [], []
+        if move:
+            if self._move_job():
+                raise AgentError("This host is already moving its models. Wait for that to finish.")
+            for src in self._model_dirs():
+                if os.path.isdir(src) and not _same_place(src, new_img):
+                    if _inside(new_img, src) or _inside(src, new_img):
+                        raise AgentError(f"The image models can't move from {src} to {new_img}: one folder is "
+                                         "inside the other.")
+                    moves.append({"what": "image", "src": src, "dst": new_img,
+                                  "link": os.path.normcase(src) == os.path.normcase(self.models_default)})
+            old_chat, old_kind = self._chat_dir()
+            if sys.platform == "darwin":
+                notes.append("Chat models stay where the Ollama app keeps them on a Mac.")
+            elif old_kind == "service":
+                notes.append(f"Chat models stay in the Ollama service's folder ({old_chat}): this account can't "
+                             "move them.")
+            elif old_kind != "owner" and new_kind != "owner" and os.path.isdir(old_chat) \
+                    and not _same_place(old_chat, new_chat):
+                if _inside(new_chat, old_chat) or _inside(old_chat, new_chat):
+                    raise AgentError(f"The chat models can't move from {old_chat} to {new_chat}: one folder is "
+                                     "inside the other.")
+                moves.append({"what": "chat", "src": old_chat, "dst": new_chat, "link": old_kind in ("default", "env")})
+            if moves:
+                busy = self._engines_live()
+                if busy:
+                    names = sorted({str(r.get("name") or "a card") for r in busy})
+                    what = "An engine is" if len(busy) == 1 else f"{len(busy)} engines are"
+                    raise AgentError(f"{what} running on this host ({', '.join(names)}) and may have models "
+                                     "open. Stop them on the Engines tab, then save again.")
+                if any(self._job_live(j) for j in self._all_jobs()):
+                    raise AgentError("A download is running on this host. Wait for it to finish (or cancel it), "
+                                     "then save again.")
+                need = {}
+                for mv in moves:
+                    mv["bytes"] = self._bytes_in(mv["src"])
+                    vs, vd = _volume(mv["src"]), _volume(mv["dst"])
+                    if vs is None or vs != vd:            # (on one drive a move is a rename: no space needed)
+                        where, n = need.get(vd, (mv["dst"], 0))
+                        need[vd] = (where, n + mv["bytes"])
+                for _vol, (where, n) in need.items():
+                    free = _free_at(where)
+                    if n + MOVE_SPARE > free:
+                        raise AgentError(f"Not enough space for the models in {where}: they take {_gb(n)}, and "
+                                         f"{_gb(free)} is free there ({_gb(MOVE_SPARE)} is kept spare).")
+        res = self.config_set("models_folder", new_root)
+        res.pop("ok", None)
+        res = {"ok": True, **res}
+        if notes:
+            res["note"] = " ".join(notes)
+        if not move:
+            return res
+        if not moves:
+            res["moved"] = False
+            res["note"] = " ".join(["The models are already in that folder."] + notes)
+            return res
+        label = "Moving models to " + (new_root or "ComfyUI’s and Ollama’s own folders")
+        jid = self._new_job(label, [], kind="move",
+                            extra={"moves": moves, "total_bytes": sum(mv["bytes"] for mv in moves)})
+        res.update(job=jid, moved=True)
+        return res
+
+    def _move_worker(self, jid: str, path: str, job: dict) -> dict:
+        """The background half of `models-folder PATH --move`: every file from each old folder into the new
+        one, keeping its place inside. On one drive a file is just renamed; to another drive it is copied
+        (as <name>.moving, checked for size, renamed) and then the original is deleted. A file already in
+        the new folder with the same size isn't copied again (the old copy is deleted); one with another
+        size is left alone and reported. Emptied old folders are removed, and where the old folder was
+        ComfyUI's or Ollama's own, a link to the new one is left there so other programs still find them."""
+        done = 0
+        rep = {"moved": 0, "already": 0, "conflicts": [], "in_use": [], "linked": [], "left": []}
+        clock = {"save": 0.0, "t": time.time(), "b": 0}
+
+        def beat(force=False):
+            now = time.time()
+            if force or now - clock["save"] >= 1:
+                job.update(done_bytes=done, rate=max(0, (done - clock["b"]) / max(now - clock["t"], 1e-3)),
+                           beat=now, result=rep)
+                clock.update(save=now, t=now, b=done)
+                _save(path, job)
+
+        try:
+            for mv in job.get("moves") or []:
+                src, dst = mv["src"], mv["dst"]
+                if not os.path.isdir(src) or _same_place(src, dst):
+                    continue
+                os.makedirs(dst, exist_ok=True)
+                one_drive = _volume(src) is not None and _volume(src) == _volume(dst)
+                for rel, size in _tree_files(src, chat=mv.get("what") == "chat"):
+                    if rel.endswith(".moving"):
+                        continue                  # (an unfinished copy from an earlier move: not a model)
+                    s, d = os.path.join(src, rel), os.path.join(dst, rel)
+                    job["current"] = rel.replace("\\", "/")
+                    if os.path.lexists(d):
+                        if os.path.isfile(d) and os.path.getsize(d) == size:
+                            try:
+                                os.remove(s)
+                                rep["already"] += 1
+                            except OSError:
+                                rep["in_use"].append(s)
+                        else:
+                            rep["conflicts"].append(s)
+                        done += size
+                        beat()
+                        continue
+                    os.makedirs(os.path.dirname(d), exist_ok=True)
+                    if one_drive:
+                        try:
+                            os.replace(s, d)
+                            rep["moved"] += 1
+                            done += size
+                            beat()
+                            continue
+                        except PermissionError:
+                            rep["in_use"].append(s)       # Windows: another program has it open
+                            done += size
+                            beat()
+                            continue
+                        except OSError as e:
+                            if getattr(e, "errno", None) != 18:     # EXDEV: not one drive after all - copy
+                                raise
+                            one_drive = False
+                    tmp = d + ".moving"
+                    base = done
+
+                    def step(n, base=base):
+                        nonlocal done
+                        done = base + n
+                        beat()
+                    try:
+                        _copy_with_progress(s, tmp, step)
+                        if os.path.getsize(tmp) != size:
+                            raise AgentError(f"{rel} came out the wrong size in the new folder, so the move "
+                                             "stopped. The original is untouched; try again.")
+                        os.replace(tmp, d)
+                    except BaseException:
+                        try:
+                            os.remove(tmp)
+                        except OSError:
+                            pass
+                        raise
+                    try:
+                        os.remove(s)
+                        rep["moved"] += 1
+                    except OSError:
+                        rep["in_use"].append(s)           # copied; the original goes on the next move
+                    done = base + size
+                    beat()
+                _prune_empty(src)
+                if mv.get("link") and not os.path.lexists(src):
+                    if _make_link(src, dst):
+                        rep["linked"].append(src)
+                elif os.path.isdir(src) and not _is_link(src) and _tree_files(src):
+                    rep["left"].append(src)
+            job.update(state="done", current=None, rate=0, done_bytes=done, result=rep)
+        except AgentError as e:
+            job.update(state="failed", error=str(e), rate=0, result=rep)
+        except OSError as e:
+            self.log(f"models move {jid} failed:\n" + traceback.format_exc())
+            full = getattr(e, "errno", None) == 28 or getattr(e, "winerror", None) in (39, 112)
+            job.update(state="failed", rate=0, result=rep, error=(
+                "The new folder's drive is full, so the move stopped. Files already moved are in the new "
+                "folder; free some space and save again to move the rest." if full else
+                f"The move stopped ({e.strerror or e}). Files already moved are in the new folder; save again "
+                "to move the rest."))
+        except Exception as e:  # noqa: BLE001
+            self.log(f"models move {jid} failed:\n" + traceback.format_exc())
+            job.update(state="failed", error=f"The move stopped ({str(e)[:200]}). Save again to move the rest.",
+                       rate=0, result=rep)
+        job["beat"] = time.time()
+        _save(path, job)
+        return {"ok": job["state"] == "done"}
 
     # ========================================================================= engines
     def _engines_lock(self) -> FileLock:
@@ -1867,6 +2346,9 @@ class Host:
         out = self._output_dir()
         if out:
             args += ["--output-directory", out]             # (the owner's folder, Host settings > Settings)
+        paths = self._comfy_paths_file()
+        if paths:
+            args += ["--extra-model-paths-config", paths]   # (the owner's models folder, likewise)
         if port != cfg["base_port"]:
             # A second ComfyUI must not share the first one's database or temp folder (ComfyUI
             # empties its temp folder when it starts).
@@ -1977,11 +2459,21 @@ class Host:
             ans["note"] = note
         return ans
 
-    @staticmethod
-    def _ollama_models():
-        """(extra environment, plain note or None) for a private `ollama serve`: on Linux, the
-        models of the Ollama service when that's where this computer's models are (see
-        linux_models_env). Nothing elsewhere, or when OLLAMA_MODELS is already set."""
+    def _ollama_models(self):
+        """(extra environment, plain note or None) for a private `ollama serve`: the owner's models
+        folder (<folder>/Ollama, not on a Mac: see _chat_dir); else on Linux the models of the Ollama
+        service when that's where this computer's models are (see linux_models_env). Nothing else, or
+        when OLLAMA_MODELS is already set."""
+        folder, kind = self._chat_dir()
+        if kind == "folder":
+            missing = self._models_missing()
+            if missing:
+                raise AgentError(missing)
+            try:
+                os.makedirs(folder, exist_ok=True)
+            except OSError:
+                raise AgentError(f"Couldn't make the chat models folder {folder}.") from None
+            return {"OLLAMA_MODELS": folder}, None
         if not sys.platform.startswith("linux") or os.environ.get("OLLAMA_MODELS"):
             return {}, None
         return linux_models_env(os.path.join(os.path.expanduser("~"), ".ollama", "models"),
@@ -2555,7 +3047,7 @@ class Host:
         return cache
 
     def _installed(self, folder: str, file: str) -> bool:
-        return os.path.isfile(os.path.join(self.models, folder, file))
+        return any(os.path.isfile(os.path.join(d, folder, file)) for d in self._model_dirs())
 
     def _build_catalog(self, refresh: bool = False) -> dict:
         tdir = self._templates_required()
@@ -2757,7 +3249,8 @@ class Host:
             raise AgentError(f"Not enough disk space on this computer: this needs {_gb(need)}{running}, "
                              f"and {_gb(free)} is free ({_gb(RESERVE_MARGIN)} is kept spare).")
 
-    def _new_job(self, label: str, files: list, template: str | None = None, kind: str = "install") -> str:
+    def _new_job(self, label: str, files: list, template: str | None = None, kind: str = "install",
+                 extra: dict | None = None) -> str:
         os.makedirs(self.jobs_dir, exist_ok=True)
         jid = time.strftime("%Y%m%d-%H%M%S") + "-" + str(os.getpid())
         n = 1
@@ -2768,6 +3261,7 @@ class Host:
         job = {"id": jid, "label": label, "template": template, "kind": kind, "state": "queued", "files": files,
                "started": now, "beat": now, "done_bytes": 0, "rate": 0, "error": None, "current": None,
                "total_bytes": sum(f.get("size") or 0 for f in files), "pid": None}
+        job.update(extra or {})
         path = self._job_path(jid)
         _save(path, job)
         with open(os.path.join(self.jobs_dir, jid + ".log"), "wb") as log:
@@ -2786,6 +3280,7 @@ class Host:
     def install(self, names: list) -> dict:
         if not names:
             raise AgentError("Say which template to download.")
+        self._downloads_ok()
         cat = {t["name"]: t for t in self.catalog(False)["templates"]}
         live = self._live_files()
         files, seen, waits, need = [], set(), set(), 0
@@ -2890,6 +3385,7 @@ class Host:
         folder = (folder or "auto").strip()
         if folder != "auto" and not re.fullmatch(r"[A-Za-z0-9_\-]+", folder):
             raise AgentError("That folder name isn't valid.")
+        self._downloads_ok()
         if file:
             file = file.strip()
             if ("/" in file or "\\" in file or file.startswith(".") or not file.lower().endswith(MODEL_EXTS)
@@ -2941,7 +3437,8 @@ class Host:
         live = self._live_files()
         if key in live:
             return {"job": live[key], "message": "already downloading", "folder": folder, "file": file}
-        dest = os.path.join(self.models, folder, file)
+        dest = next((p for p in (os.path.join(d, folder, file) for d in self._model_dirs()) if os.path.isfile(p)),
+                    os.path.join(self.models, folder, file))
         if os.path.isfile(dest):
             if size is None or os.path.getsize(dest) == size:
                 return {"job": None, "message": "already installed", "folder": folder, "file": file}
@@ -2996,6 +3493,14 @@ class Host:
                 return {"ok": True, "state": "done"}
             j.update(state="cancelled", rate=0)
             _save(path, j)
+            for mv in j.get("moves") or []:       # a models move: its unfinished copy (the original is untouched)
+                for base, _dirs, fnames in os.walk(mv.get("dst") or ""):
+                    for fn in fnames:
+                        if fn.endswith(".moving"):
+                            try:
+                                os.remove(os.path.join(base, fn))
+                            except OSError:
+                                pass
             for f in j.get("files") or []:        # free its file locks (the .part stays for a resume)
                 lk = os.path.join(self.models, f["folder"], f["file"]) + ".lock"
                 info = _load(lk, None)
@@ -3035,6 +3540,8 @@ class Host:
             return {"ok": True}                   # cancelled before it started
         job.update(state="running", worker_pid=os.getpid(), worker_start=proc_start(os.getpid()), beat=time.time())
         _save(path, job)
+        if job.get("kind") == "move":
+            return self._move_worker(jid, path, job)
         done_before = 0
         try:
             for f in job["files"]:
@@ -3158,16 +3665,22 @@ class Host:
                     used.setdefault((m["folder"], m["file"]), []).append(t["title"])
         except AgentError:
             pass                                  # no template library: list the files anyway
-        rows = []
-        if os.path.isdir(self.models):
-            for folder in sorted(os.listdir(self.models)):
-                base = os.path.join(self.models, folder)
+        rows, seen = [], set()
+        # (the models folder first; then ComfyUI's own while models there haven't been moved: both are used)
+        for top in self._model_dirs():
+            if not os.path.isdir(top):
+                continue
+            for folder in sorted(os.listdir(top)):
+                base = os.path.join(top, folder)
                 if not os.path.isdir(base):
                     continue
                 for root, _dirs, fnames in os.walk(base):
                     for fn in fnames:
                         full = os.path.join(root, fn)
                         rel = os.path.relpath(full, base).replace(os.sep, "/")
+                        if (folder, rel) in seen:
+                            continue
+                        seen.add((folder, rel))
                         low = fn.lower()
                         try:
                             size = os.path.getsize(full)
@@ -3186,8 +3699,9 @@ class Host:
         parts = rel.split("/")
         if len(parts) < 2 or any(p in ("", ".", "..") for p in parts):
             raise AgentError("Can only delete model files inside this computer's models folder.")
-        path = os.path.normpath(os.path.join(self.models, *parts))
-        real_models = os.path.normcase(os.path.realpath(self.models))
+        top = next((d for d in self._model_dirs() if os.path.isfile(os.path.join(d, *parts))), self.models)
+        path = os.path.normpath(os.path.join(top, *parts))
+        real_models = os.path.normcase(os.path.realpath(top))
         real_parent = os.path.normcase(os.path.realpath(os.path.dirname(path)))
         if not (real_parent == real_models or real_parent.startswith(real_models + os.sep)):
             raise AgentError("Can only delete model files inside this computer's models folder.")
@@ -3342,7 +3856,7 @@ class Host:
 
     # ======================================================================== dispatch
     def dispatch(self, cmd: str, args: list) -> dict:
-        opts, pos = _parse(args, flags=("--refresh", "--all", "--if-missing"),
+        opts, pos = _parse(args, flags=("--refresh", "--all", "--if-missing", "--move"),
                            valued=("--device", "--port", "--kind", "--b64", "--owner-pid", "--lease-pid",
                                    "--lease-name", "--lease-ttl", "--lease-role", "--lease-by", "--lease-label",
                                    "--lease", "--keep-warm", "--if-version"))
@@ -3367,6 +3881,10 @@ class Host:
             if len(pos) != 2:
                 raise AgentError("Usage: config-set KEY JSON")
             return self.config_set(pos[0], pos[1])
+        if cmd == "models-folder":
+            if len(pos) > 1:
+                raise AgentError("Usage: models-folder [FOLDER|null] [--move]")
+            return self.models_folder(pos[0] if pos else None, set_it=bool(pos), move="--move" in opts)
         if cmd == "engine-start":
             lease = self._lease_request(opts, owner_pid)
             return self.engine_start(opts.get("--kind") or "comfy", opts.get("--device"), port, owner_pid, lease)

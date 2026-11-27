@@ -44,6 +44,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import threading
 import time
 
@@ -942,6 +943,25 @@ def forget_cache(node_id: str | None = None) -> None:
 
 # --------------------------------------------------------------------------- this computer's models on disk
 def ollama_models_dir() -> str:
+    """This computer's chat models folder, as its host helper uses it (node/agent.py Host._chat_dir): the
+    owner's OLLAMA_MODELS in the host's chat engine settings, else the host's models folder (<folder>/Ollama,
+    Host settings > Settings; not on a Mac, where the Ollama app keeps its own), else OLLAMA_MODELS, else
+    Ollama's own ~/.ollama/models."""
+    try:
+        n = current()
+        home = (n.host_home() if n is not None and n.kind == "local" else None) \
+            or os.path.join(os.path.expanduser("~"), "ai-host")
+        with open(os.path.join(home, "node.json"), encoding="utf-8") as f:
+            raw = json.load(f)
+        raw = raw if isinstance(raw, dict) else {}
+        env = raw.get("ollama_env") if isinstance(raw.get("ollama_env"), dict) else {}
+        if isinstance(env.get("OLLAMA_MODELS"), str) and env["OLLAMA_MODELS"].strip():
+            return os.path.abspath(os.path.expanduser(env["OLLAMA_MODELS"].strip()))
+        folder = raw.get("models_folder")
+        if isinstance(folder, str) and folder.strip() and sys.platform != "darwin":
+            return os.path.join(os.path.abspath(os.path.expanduser(folder.strip())), "Ollama")
+    except (OSError, ValueError, AttributeError):
+        pass
     return os.path.abspath(os.path.expanduser(
         os.environ.get("OLLAMA_MODELS") or os.path.join("~", ".ollama", "models")))
 
