@@ -1,0 +1,1346 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Visual Builder</title>
+<style>
+  :root{--bg:#1f1e1d;--panel:#262523;--panel2:#2f2e2b;--line:#3a3835;--ink:#ecece9;
+    --muted:#a6a29b;--faint:#7c7871;--accent:#d97757;--accent-ink:#fff;--ok:#5fb87a;
+    --bad:#e0665f;--gate-line:#c9924e;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --mono:Consolas,"SFMono-Regular",Menlo,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px}
+  body{display:flex;flex-direction:column}
+  button{font-family:var(--sans);cursor:pointer}
+  button:disabled{cursor:default}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .brand{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 1 auto}
+  .brand .bt{font-size:17px;font-weight:650;white-space:nowrap}
+  /* "Running on <host> · <card>" line under the title */
+  .nodeline{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;white-space:nowrap;min-width:0}
+  .nodeline b{color:var(--ink);font-weight:600}
+  .nodeline .dev{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .nodeline select{padding:2px 6px;font-size:12px;border-radius:7px;max-width:300px;min-width:0}
+  .nodeline .warn{color:var(--gate-line)}
+  .nodeline .share{color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .nodeline .share.mine{color:var(--accent)}
+  .linkbtn{background:transparent;border:0;color:var(--accent);font-size:12px;padding:0 2px;white-space:nowrap}
+  .linkbtn:hover{text-decoration:underline}
+  .tabs{display:flex;gap:4px;margin-left:12px}
+  .tab{background:transparent;border:0;color:var(--muted);padding:7px 12px;border-radius:8px;font-size:13.5px}
+  .tab.on{background:var(--panel2);color:var(--ink)}
+  .grow{flex:1}
+  .disk{color:var(--faint);font-size:12px;white-space:nowrap}
+  input[type=search],input[type=text],select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;padding:8px 11px;font-size:13px;outline:none;font-family:var(--sans)}
+  input:focus,select:focus{border-color:var(--muted)}
+  select:disabled{opacity:.6}
+  #q{width:280px}
+  .bar{display:flex;align-items:center;gap:8px;padding:12px 20px 4px;flex-wrap:wrap}
+  .chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;
+    font-size:12.5px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .chip .n{opacity:.7;margin-left:4px}
+  .opts{display:flex;align-items:center;gap:10px;margin-left:auto;color:var(--muted);font-size:12.5px}
+  .opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .opts input{accent-color:var(--accent)}
+  main{flex:1;overflow-y:auto;padding:12px 20px 90px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;
+    display:flex;flex-direction:column;transition:border-color .15s,transform .15s}
+  .card:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .thumb{aspect-ratio:4/3;background:var(--panel2);display:flex;align-items:center;justify-content:center;
+    font-size:40px;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .cbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .ctitle{font-weight:600;font-size:13.5px;line-height:1.3}
+  .cdesc{color:var(--muted);font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+  .tag{font-size:11px;border-radius:6px;padding:2px 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .tag.ready{color:var(--ok);border-color:var(--ok)}
+  .tag.dl{color:var(--accent);border-color:var(--accent)}
+  .tag.slow{color:var(--gate-line);border-color:var(--gate-line)}
+  .empty{color:var(--muted);text-align:center;padding:60px 20px}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:7px;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  /* detail */
+  /* The downloads tray stays above the sheet's backdrop (so Cancel/Dismiss work while a sheet is open);
+     --trayh (set by renderTray) keeps the sheet clear of it. */
+  .modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:20;
+    padding-bottom:var(--trayh,0px)}
+  .modal.show{display:flex}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:760px;max-width:94vw;
+    max-height:calc(94vh - var(--trayh,0px));overflow:auto;box-shadow:0 24px 70px #000b}
+  .sheet .hero{aspect-ratio:16/7;background:var(--panel2);display:flex;align-items:center;justify-content:center;
+    font-size:56px;overflow:hidden}
+  .sheet .hero img{width:100%;height:100%;object-fit:cover}
+  .sbody{padding:18px 22px 22px;display:flex;flex-direction:column;gap:12px}
+  .shead{display:flex;align-items:flex-start;gap:12px}
+  .shead h2{margin:0;font-size:19px;flex:1}
+  .x{background:transparent;border:0;color:var(--muted);font-size:18px}
+  .sdesc{color:var(--muted);line-height:1.5;font-size:13.5px}
+  .sec{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .gives{display:flex;gap:6px;flex-wrap:wrap}
+  .give{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12.5px}
+  .files{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .file{display:flex;gap:10px;padding:7px 11px;border-bottom:1px solid var(--line);font-size:12px;align-items:center}
+  .file:last-child{border-bottom:0}
+  .file .fn{flex:1;font-family:var(--mono);font-size:11.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .fd{color:var(--faint)}
+  .file .fl{color:var(--gate-line)}
+  .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600}
+  .go:disabled{opacity:.55}
+  .ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:13px}
+  .ghost:disabled{opacity:.55}
+  .note{color:var(--faint);font-size:12px;line-height:1.45}
+  .note.warn{color:var(--gate-line)}
+  .err{color:var(--bad);font-size:12.5px;line-height:1.45}
+  .prog{height:7px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+  .prog div{height:100%;width:0;background:var(--accent);transition:width .4s}
+  .ptext{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;font-family:var(--mono);margin-top:4px}
+  /* downloads tray */
+  .tray{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
+    padding:10px 20px;display:none;flex-direction:column;gap:8px;max-height:40vh;overflow:auto;z-index:25}
+  .tray.show{display:flex}
+  .job{display:flex;align-items:center;gap:12px;font-size:12.5px}
+  .job .jl{width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .job .prog{flex:1}
+  .job .jt{width:240px;text-align:right;color:var(--muted);font-family:var(--mono);font-size:11.5px}
+  .job.msg .jl{flex:1;width:auto;white-space:normal;color:var(--muted)}
+  .job.msg.bad .jl{color:var(--bad)}
+  .job.msg.warn .jl{color:var(--gate-line)}
+  .job.msg.busy .jl{display:flex;align-items:center}
+  /* progress we can't confirm right now (the host isn't answering) */
+  .prog.stale div{background:var(--faint)}
+  .del .spin{width:10px;height:10px;margin-right:5px}
+  /* models view */
+  .two{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .panel h3{margin:0 0 10px;font-size:15px}
+  .mrow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+  .mrow:last-child{border-bottom:0}
+  .mrow .mn{flex:1;min-width:0}
+  .mrow .mn div:first-child{font-family:var(--mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mrow .mu{color:var(--faint);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mrow .mu.warn{color:var(--gate-line)}
+  .mrow .mu.err{color:var(--bad);white-space:normal}
+  .mrow .ms{color:var(--muted);font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+  .del{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:3px 9px;font-size:12px;white-space:nowrap}
+  .del.armed{border-color:var(--bad);color:var(--bad)}
+  .del:disabled{opacity:.55}
+  .fold{margin-top:10px;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .row input[type=text],.row input[type=search]{flex:1;min-width:0}
+  .hit{padding:8px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;cursor:pointer}
+  .hit:hover{border-color:var(--accent)}
+  .hit .hm{color:var(--faint);font-size:11.5px;margin-top:2px}
+  .hitfiles{margin:4px 0 10px 8px}
+  .hfw{padding:4px 0}
+  .hf{display:flex;gap:8px;align-items:center;font-size:12px}
+  .hf .fn{flex:1;font-family:var(--mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hf .fd{color:var(--faint);white-space:nowrap}
+  .hf select{padding:4px 6px;font-size:11.5px}
+  .hfmsg{font-size:11.5px;margin-top:2px}
+  .hfmsg:empty{display:none}
+  .small{padding:5px 12px;font-size:12px;border-radius:8px}
+  /* the host's graphics cards (popover from the header) */
+  .pop{position:fixed;top:60px;left:20px;width:440px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px #000a;
+    padding:12px 14px;display:none;z-index:30}
+  .pop.show{display:block}
+  .pop h4{margin:0 0 6px;font-size:14px}
+  .gpu{padding:8px 0;border-bottom:1px solid var(--line)}
+  .gpu:last-of-type{border-bottom:0}
+  .gpu .gn{display:flex;gap:8px;align-items:baseline}
+  .gpu .gn b{flex:1;font-size:13px;font-weight:600}
+  .gpu .gm{color:var(--faint);font-size:11.5px;font-family:var(--mono);white-space:nowrap}
+  .gpu .gr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--muted)}
+  .role{font-size:11px;border-radius:6px;padding:1px 7px;border:1px solid var(--line);color:var(--muted)}
+  .role.on{color:var(--ok);border-color:var(--ok)}
+  .role.bad{color:var(--bad);border-color:var(--bad)}
+  .gpu .here{color:var(--accent);font-size:11.5px}
+  .gpu .why{color:var(--faint);font-size:11.5px;margin-top:3px;line-height:1.4}
+  @media (max-width:900px){.two{grid-template-columns:1fr}#q{width:180px}.nodeline select{max-width:200px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <div class="bt">🧩 Visual Builder</div>
+    <div class="nodeline" id="nodeLine"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-v="apps" onclick="view('apps')">Apps</button>
+    <button class="tab" data-v="models" onclick="view('models')">Models</button>
+  </div>
+  <div class="grow"></div>
+  <input type="search" id="q" placeholder="Search apps (portrait, video, music, upscale…)" spellcheck="false">
+  <div class="disk" id="disk"></div>
+</div>
+
+<div id="appsView" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <div class="bar" id="sections"></div>
+  <div class="bar">
+    <div class="opts">
+      <label><input type="checkbox" id="readyOnly"> Ready to use only</label>
+      <select id="sort"><option value="popular">Most popular</option><option value="new">Newest</option>
+        <option value="small">Smallest download</option></select>
+    </div>
+  </div>
+  <main><div class="grid" id="grid"></div><div class="empty" id="empty"></div></main>
+</div>
+
+<div id="modelsView" style="display:none;flex:1;min-height:0">
+  <main>
+    <div class="two">
+      <div class="panel">
+        <h3>On <span class="where">the host</span></h3>
+        <div class="note" id="mSum">…</div>
+        <div id="mList"></div>
+      </div>
+      <div class="panel">
+        <h3>Add a model from Hugging Face</h3>
+        <div class="note" style="margin-bottom:10px">Search for image, video or audio models and LoRAs, or paste a link to a file. Anything that needs a Hugging Face login is skipped. Downloads go straight to <span class="where">the host</span>.</div>
+        <div class="err" id="dlOff" style="display:none;margin-bottom:10px"></div>
+        <div class="row"><input type="search" id="hfQ" placeholder="Search Hugging Face (e.g. flux lora, sdxl anime, upscaler)" spellcheck="false">
+          <button class="ghost small" onclick="hfSearch()">Search</button></div>
+        <div id="hfRes"></div>
+        <div class="fold">Or paste a link</div>
+        <div class="row" style="margin-top:6px"><input type="text" id="linkUrl" placeholder="https://huggingface.co/…/resolve/main/model.safetensors" spellcheck="false"></div>
+        <div class="row"><select id="linkFolder"><option value="auto" selected>Let it decide</option></select>
+          <button class="go small" id="linkBtn" onclick="addLink()">Download to <span class="where">the host</span></button></div>
+        <div class="note" id="linkMsg"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeDetail()">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="pop" id="cards"></div>
+<div class="tray" id="tray"></div>
+
+<script>
+// Visual Builder catalog page. It talks to window.pywebview.api (visual_builder.VBApi)
+// for ONE host ("node"): the Mac Studio, this computer, later any host on the LAN.
+// Every call goes through call(), which never throws: failures come back as
+// {error: "plain English"} so nothing technical ever reaches the screen.
+
+// ------------------------------------------------------------- basics
+function byId(i){ return document.getElementById(i); }
+function el(t,c,x){ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function txt(s){ return document.createTextNode(s); }
+function kids(e){ return Array.prototype.slice.call(e.childNodes); }
+// Tag an element with the key patch() matches it by. Every button that does something gets one
+// (or sits in a keyed row), so a repaint never turns, say, "Cancel download" into "Open" under the mouse.
+function dk(e, k){ e.setAttribute('data-k', k); return e; }
+// Repaint without swapping out what is on screen: make box's children match `fresh` (new
+// nodes built from state), keeping every existing element that still fits and changing only
+// its text, attributes and handlers. A button under the mouse is then still the same element
+// when the mouse comes up, so a repaint (one comes with every downloads poll) can't swallow
+// its click, and progress bars glide instead of jumping. Elements with a data-k attribute
+// (tray rows, catalog cards) are matched by that key; everything else by position and tag.
+const HANDLERS=['onclick','onchange','oninput','onkeydown'];
+function patch(box, fresh){
+  const keyed=Object.create(null), plain=[];
+  kids(box).forEach(function(n){ const k=n.nodeType===1 && n.getAttribute('data-k'); if(k && !keyed[k]) keyed[k]=n; else plain.push(n); });
+  let pi=0;
+  const want=fresh.map(function(f){
+    const k=f.nodeType===1 && f.getAttribute('data-k');
+    let o=null;
+    if(k){ o=keyed[k]||null; delete keyed[k]; }
+    else { while(pi<plain.length && plain[pi].nodeType===1 && plain[pi].getAttribute('data-k')) pi++; o=plain[pi++]||null; }
+    return o && o.nodeType===f.nodeType && o.nodeName===f.nodeName ? morph(o,f) : f;
+  });
+  const keep=new Set(want);
+  kids(box).forEach(function(n){ if(!keep.has(n)) box.removeChild(n); });
+  want.forEach(function(n,i){ const at=box.childNodes[i]; if(at!==n) box.insertBefore(n, at||null); });
+}
+function morph(o, f){
+  if(o.nodeType!==1){ if(o.nodeValue!==f.nodeValue) o.nodeValue=f.nodeValue; return o; }
+  for(let i=o.attributes.length-1;i>=0;i--){ const a=o.attributes[i].name; if(!f.hasAttribute(a)) o.removeAttribute(a); }
+  for(let i=0;i<f.attributes.length;i++){ const a=f.attributes[i]; if(o.getAttribute(a.name)!==a.value) o.setAttribute(a.name,a.value); }
+  HANDLERS.forEach(function(h){ if(o[h]!==f[h]) o[h]=f[h]; });
+  patch(o, kids(f));
+  return o;
+}
+function api(){ return window.pywebview && window.pywebview.api; }
+// Keep messages short and human: drop any Python traceback, keep its last line.
+function clean(s){
+  s=String(s==null?'':s);
+  const i=s.indexOf('Traceback (most recent call last)');
+  if(i>=0){ const lines=s.slice(i).trim().split(/\r?\n/); s=lines[lines.length-1]||''; }
+  s=s.replace(/^\s*(\w+(Error|Exception)):\s*/,'').trim();
+  return s.length>300 ? s.slice(0,297)+'…' : s;
+}
+function cap(s){ s=String(s||''); return s.charAt(0).toUpperCase()+s.slice(1); }
+function call(method){
+  const args=Array.prototype.slice.call(arguments,1), a=api();
+  if(!a || typeof a[method]!=='function')
+    return Promise.resolve({error:'This window lost its connection to AI Suite. Close it and open Visual Builder again.'});
+  let p;
+  try{ p=a[method].apply(a,args); }catch(e){ console.error(method,e); return Promise.resolve({error:'Something went wrong. Try again.'}); }
+  return Promise.resolve(p).then(function(r){ return r; }, function(e){
+    console.error(method,e);
+    return {error:'Something went wrong talking to '+where()+'. Try again.'};
+  });
+}
+// File sizes in decimal GB (what Hugging Face and disks show).
+function gb(n){ n=n||0; if(n>=1e9) return (n/1e9).toFixed(n>=1e11?0:1)+' GB'; if(n>=1e6) return Math.round(n/1e6)+' MB'; return Math.max(1,Math.round(n/1e3))+' KB'; }
+// Graphics memory in binary GB, the way cards are sold ("16 GB", "6 GB").
+function mem(n){
+  n=n||0; const g=n/1073741824;
+  if(g>=1) return (g>=10 || Math.abs(g-Math.round(g))<0.06 ? Math.round(g) : g.toFixed(1))+' GB';
+  return Math.max(1,Math.round(n/1048576))+' MB';
+}
+function count(n){ return n>=1e6 ? (n/1e6).toFixed(1)+'M' : n>=1e3 ? (n/1e3).toFixed(1)+'K' : String(n||0); }
+const MEDIA_ICON={image:'🖼', video:'🎬', audio:'🎵', '3d':'🧊'};
+const SLOW={'Make videos':1,'Video tools':1,'3D models':1};
+// open_app answers like this while an engine here starts/stops (a slow host's "took too long to answer"
+// is not retried: each try would join a sharing host's line and start its engine again)
+const BUSY=/busy|try again in a moment|ComfyUI is still shutting down|ComfyUI is taking a long time to start/i;
+const QS=new URLSearchParams(location.search);  // optional ?node=<id>&label=<label> from the Suite
+
+let CAT=null; window.CAT=null;                  // the loaded catalog (null until it loads); the Suite checks window.CAT
+let section='All', FOLDERS=[];
+let jobs={};               // job id -> job (running/queued downloads on the host)
+let wantOpen={};           // template name -> time: open it when its download is done
+const pendingInstall={};   // template name -> 'open' | 'dl' while install() is in flight
+const opening={};          // template name -> true while open_app() is in flight (incl. busy retries)
+const cancelling={};       // job id -> true while cancel() is in flight
+const pendingUrl={};       // url -> true while add_url() is in flight
+const urlMsg={};           // url -> {kind, text}: the last word on a Hugging Face / pasted download
+const urlName={};          // url -> the file name its messages use
+let urlDone={};            // url -> true once that file is on the host
+let notices=[];            // tray messages: {key, kind: 'bad'|'note'|'busy', text, until}
+
+// ------------------------------------------------------------- the host and its cards
+let NODE=null, nodeErr='', nodeLoading=false, switching=false, LABEL=QS.get('label')||'';
+let nodeAgain=null;        // {refresh}: another node_info was asked for while one was out; run it after
+let devSeq=0;              // bumps on every card picked here (so an older node_info answer can't undo it)
+function label(){ return LABEL || 'the host'; }
+// Mid-sentence form: "free on this computer", "Download to Mac Studio".
+function where(){ return label().replace(/^This\b/,'this'); }
+function applyLabel(){
+  document.querySelectorAll('.where').forEach(function(s){ s.textContent=where(); });
+  if(!CAT && byId('empty').dataset.state==='loading') showLoading();
+  setDisk(lastDisk);
+}
+// The card this window's apps run on: the one picked for this node, else the host's first choice.
+function effDevice(){
+  if(!NODE) return null;
+  if(NODE.device) return NODE.device;
+  return (NODE.gpus||[]).filter(function(d){ return d.usable!==false; })[0] || null;
+}
+function shortName(d){
+  if(!d) return '';
+  if(d.short) return d.short;
+  if(d.vendor==='cpu') return 'CPU';
+  let n=String(d.name||d.id||'graphics card');
+  n=n.replace(/\((TM|R|C)\)/gi,'').replace(/^(NVIDIA|AMD|Intel)\s+/i,'').replace(/^GeForce\s+/i,'')
+     .replace(/\s+(GPU|Graphics)$/i,'').replace(/\s{2,}/g,' ').trim();
+  return n || String(d.name||'graphics card');
+}
+function memText(d){ return !d ? '' : d.shared ? 'shared memory' : d.vram_bytes ? mem(d.vram_bytes) : ''; }
+// "9 GB in use" only when it matters (a game or another app is holding a good chunk).
+function inUse(d){
+  const u=d && d.memory_used_bytes;
+  if(!u || d.shared) return '';
+  return (u>=2147483648 || (d.vram_bytes && u>=0.25*d.vram_bytes)) ? mem(u)+' in use' : '';
+}
+function devText(d){ return d && d.label ? d.label : [shortName(d), memText(d), inUse(d)].filter(Boolean).join(' · '); }
+// A LAN host that keeps a line for its cards (docs/gpu-sharing.md 7.4): NODE.share is its line as this
+// computer sees it (node_info, then pushed by the Suite while this computer has a place or a turn).
+// "RTX 5070 Ti — Dad's turn, 6 min left, 1 waiting", "— you're 2nd in line, about 10–20 min", "— free"
+// (no brackets: the Automatic choice puts the whole thing in brackets).
+function shareCard(id){
+  const s=NODE && NODE.share;
+  if(!id || !s || s.error || !Array.isArray(s.cards)) return null;
+  return s.cards.find(function(c){ return c.id===id; }) || null;
+}
+function shareLeft(t){
+  if(t==null) return '';
+  const s=NODE && NODE.share, skew=s && typeof s.now==='number' ? s.now-Date.now()/1000 : 0;
+  const x=Math.max(0, Number(t)-(Date.now()/1000+skew));
+  return x<60 ? 'less than a minute left' : Math.ceil(x/60)+' min left';
+}
+function shareText(c){
+  if(!c) return '';
+  const m=c.mine;
+  // (bumping: the owner needs the card - Gaming, Use it now - and this computer is first when it's back; "given": he
+  // gave the card to someone else, and this computer is first after their turn. Behind older hand-backs - back_position
+  // above 1 -: "then you're 2nd in line when it's back")
+  // (problem: the card stopped working - the turn is paused, its time owed; clock_paused: its engine starts fresh mid-turn
+  // - restarting -, or an owner picture runs on it: no countdown)
+  const back=m && Number(m.back_position)>1 && m.back_ord ? m.back_ord+' in line' : 'first';
+  if(m && m.turn) return m.state==='draining' ? (m.bump_why==='given' ? 'the owner gave it to someone else — finishing your last picture, then you\'re '+back+' after their turn'
+    : m.bumping ? 'the owner needs it — finishing your last picture, then you\'re '+back+' when it\'s back'
+    : m.problem ? 'the card stopped working — your turn is paused; time is owed' : 'finishing your last picture')
+    : m.starting ? 'your turn, starting its picture engine…'
+    : m.clock_paused ? 'your turn, '+(m.restarting ? 'starting fresh — your clock is paused' : 'your clock is paused')
+    : 'your turn'+(c.ends_at!=null ? ', '+shareLeft(c.ends_at) : '');
+  // (parked: missed its turn, place kept; a card the host doesn't share with this computer now: its why, no estimate)
+  if(m && m.parked) return 'you missed your turn — your place is kept';
+  if(m && (c.state==='paused' || c.pause_why)) return 'you\'re '+m.ordinal+' in line — '+(c.pause_text || c.text);
+  if(m) return m.eta_text==='you\'re next' ? 'you\'re next' : 'you\'re '+m.ordinal+' in line, '+m.eta_text;
+  const extra=[];
+  if(c.ends_at!=null) extra.push(shareLeft(c.ends_at));
+  if(c.waiting) extra.push(c.waiting+' waiting');
+  // (someone's turn still runs on a card "Who can use my cards" keeps from this computer: the host's why)
+  if(c.pause_text && c.state!=='paused') extra.push(c.pause_text);
+  return [c.text].concat(extra).join(', ');
+}
+// The line changed: the picker's words. While it is open (focused) its options change in place - drawing it
+// again would close it under the mouse.
+function shareChanged(){
+  const p=byId('devPick');
+  if(p && document.activeElement===p && NODE){
+    const fresh=devicePicker(effDevice());
+    if(fresh.options.length===p.options.length){
+      for(let i=0;i<p.options.length;i++){
+        if(p.options[i].value===fresh.options[i].value && p.options[i].textContent!==fresh.options[i].textContent)
+          p.options[i].textContent=fresh.options[i].textContent;
+      }
+      return;
+    }
+  }
+  renderNode();
+}
+// Nothing pushes the line while this computer has no place in it, so the picker's words could be old: one
+// look when the window gets the focus or the mouse comes to the card line (at most every 15 s; never a timer).
+let shareLookAt=0;
+function shareLook(){
+  if(!NODE || !NODE.share || nodeLoading || Date.now()-shareLookAt<15000) return;
+  shareLookAt=Date.now();
+  call('share_state').then(function(r){
+    if(!r || r.error || !NODE) return;
+    if(r.share===null){ NODE.share=null; renderNode(); return; }
+    if(r.share && !r.share.error){ NODE.share=r.share; shareChanged(); }
+  });
+}
+function roles(d){
+  const a=d.assigned||[], out=[];
+  if(a.indexOf('image')>=0) out.push('Images');
+  if(a.indexOf('llm')>=0) out.push('Chat');
+  a.forEach(function(r){ if(r!=='image' && r!=='llm') out.push(cap(r)); });
+  return out;
+}
+// One node_info at a time. A request made while one is out (the hub changed the card, say)
+// runs once that one is back, so it isn't lost.
+function loadNode(refresh){
+  if(nodeLoading){ nodeAgain={refresh: !!refresh || !!(nodeAgain && nodeAgain.refresh)}; return; }
+  nodeLoading=true; renderNode(); renderCards();
+  const seq=devSeq;
+  call('node_info', !!refresh).then(function(r){
+    nodeLoading=false;
+    if(r && r.label) LABEL=r.label;
+    if(!r || r.error){
+      // Keep what we had (if anything); renderNode/renderCards say the re-check failed.
+      nodeErr=clean((r&&r.error)||'no answer');
+      if(!NODE) applyLabel();
+      renderNode(); renderCards();
+    } else {
+      // A card picked here after this call went out wins over the host's older answer.
+      if(seq!==devSeq && NODE){ r.device=NODE.device; r.device_pref=NODE.device_pref; }
+      NODE=r; nodeErr='';
+      applyLabel(); renderNode(); renderCards(); render(); paintActions(); restoreWantOpen(); dlPolicy();
+    }
+    const again=nodeAgain; nodeAgain=null;
+    if(again) loadNode(again.refresh);
+  });
+}
+// A paired computer may be barred from downloading onto a LAN host (its owner decides), and only
+// the owner deletes model files there. Unknown (no answer yet) counts as allowed: the host checks anyway.
+function noDownloads(){ return !!(NODE && NODE.can_download===false); }
+function noDeletes(){ return !!(NODE && NODE.can_delete===false); }
+let lastPolicy='';
+function dlPolicy(){
+  const off=noDownloads(), box=byId('dlOff');
+  box.style.display=off ? '' : 'none';
+  box.textContent=off ? 'The owner of '+label()+' has turned off downloads from other computers, so models can only be added there by its owner.' : '';
+  byId('linkBtn').disabled=off;
+  refreshGetButtons();
+  const sig=(off?'1':'0')+(noDeletes()?'1':'0');
+  if(sig!==lastPolicy){ const was=lastPolicy; lastPolicy=sig; if(was && byId('modelsView').style.display!=='none') loadModels(); }
+}
+function sep(box){ box.appendChild(el('span',null,'·')); }
+function renderNode(){
+  const box=byId('nodeLine'); box.innerHTML='';
+  box.appendChild(txt('Running on ')); box.appendChild(el('b',null,label()));
+  if(!NODE){
+    sep(box);
+    if(nodeLoading || !nodeErr){ box.appendChild(el('span','spin')); box.appendChild(el('span',null,'checking its graphics cards…')); return; }
+    const w=el('span','warn',"couldn't read its graphics cards"); w.title=nodeErr; box.appendChild(w);
+    const b=el('button','linkbtn','Try again'); b.onclick=function(){ loadNode(true); }; box.appendChild(b);
+    return;
+  }
+  const d=effDevice();
+  sep(box);
+  if(NODE.can_pick) box.appendChild(devicePicker(d));
+  else if(d){ const s=el('span','dev',devText(d)); s.title=d.name||''; box.appendChild(s); }
+  else { const w=el('span','warn','no graphics card is set up for images'); w.title=nodeErr||''; box.appendChild(w); }
+  const sc=d ? shareCard(d.id) : null;
+  if(sc && !NODE.can_pick){
+    const s=el('span','share'+(sc.mine ? ' mine' : ''),'— '+shareText(sc));
+    if(NODE.share.message) s.title='From the owner: “'+NODE.share.message+'”';
+    box.appendChild(s);
+  }
+  const all=NODE.all_gpus||NODE.gpus||[];
+  const b=el('button','linkbtn', all.length===1 ? '1 card' : all.length+' cards');
+  b.id='cardsBtn'; b.title='See every graphics card on '+where()+' and what it is used for'
+    +(NODE.summary ? ' ('+NODE.summary+')' : '');
+  b.onclick=function(ev){ ev.stopPropagation(); toggleCards(); };
+  box.appendChild(b);
+  if(noDownloads()){
+    const w=el('span','warn','downloads off');
+    w.title='The owner of '+label()+' has turned off downloads from other computers. Apps that are ready still open.';
+    box.appendChild(w);
+  }
+  // A re-check (Check again, or the card changed from the hub) can take a while: show it, and
+  // say so if it failed — what is on screen is then from the last good check.
+  if(nodeLoading){
+    const sp=el('span','spin'); sp.style.marginRight='0'; sp.title='Checking the graphics cards on '+where()+' again…';
+    box.appendChild(sp);
+  } else if(nodeErr){
+    const w=el('span','warn',"couldn't re-check them");
+    w.title="Couldn't re-check the graphics cards on "+where()+': '+nodeErr+' What is shown is from the last check.';
+    box.appendChild(w);
+    const t=el('button','linkbtn','Try again'); t.onclick=function(){ loadNode(true); }; box.appendChild(t);
+  }
+}
+// Cards this host lets image apps use; cards it can't use (or keeps for other jobs) show disabled with why.
+function devicePicker(cur){
+  const s=document.createElement('select'); s.id='devPick'; s.disabled=switching;
+  s.title='Which graphics card the apps you open from here run on';
+  const seen={};
+  const def=(NODE.gpus||[]).filter(function(d){ return d.id===NODE.default_device; })[0]
+            || (NODE.gpus||[]).filter(function(d){ return d.usable!==false; })[0];
+  const auto=!NODE.device_pref;
+  if(def){
+    const o=document.createElement('option'); o.value='';
+    const dsh=shareText(shareCard(def.id));
+    o.textContent='Automatic ('+shortName(def)+(dsh ? ' — '+dsh : '')+')'; o.title='Use whichever card '+where()+' prefers for images';
+    if(auto) o.selected=true;
+    s.appendChild(o);
+  }
+  function add(d, ok, why){
+    const o=document.createElement('option'); o.value=d.id;
+    const sh=ok ? shareText(shareCard(d.id)) : '';
+    o.textContent=devText(d)+(ok ? (sh ? ' — '+sh : '') : ' — '+why); o.disabled=!ok; if(why) o.title=why;
+    if(!auto && cur && d.id===cur.id) o.selected=true;
+    s.appendChild(o); seen[d.id]=1;
+  }
+  // The card picked earlier, even if the host no longer offers it, so the picker never lies.
+  if(cur && !(NODE.gpus||[]).some(function(d){ return d.id===cur.id; }))
+    add(cur, cur.usable!==false, cur.usable===false ? clean(cur.why||"can't be used") : '');
+  (NODE.gpus||[]).forEach(function(d){ add(d, d.usable!==false, d.usable===false ? clean(d.why||"can't be used") : ''); });
+  (NODE.all_gpus||[]).forEach(function(d){
+    if(seen[d.id] || d.vendor==='cpu') return;
+    add(d, false, d.usable===false ? clean(d.why||"can't be used") : 'not set up for images on '+where());
+  });
+  s.onchange=function(){ pickDevice(s.value); };
+  return s;
+}
+function pickDevice(id){
+  if(switching) return;
+  switching=true; renderNode();
+  call('set_device', id).then(function(r){
+    switching=false;
+    if(!r || r.error || r.ok===false){
+      notice('device','bad',"Couldn't switch the graphics card: "+clean((r&&(r.error||r.message))||'no answer'));
+    } else {
+      dropNotice('device');
+      devSeq++;
+      // Both halves of the pick: the card apps will run on, and whether that is the user's
+      // choice or "Automatic" (the picker shows device_pref, so it must not lag behind).
+      if(NODE){
+        NODE.device=r.device||null;
+        NODE.device_pref=('device_pref' in r) ? (r.device_pref||null) : (id||null);
+      }
+    }
+    renderNode(); renderCards(); render(); paintActions();
+    // Re-read what the host says (memory in use, assignments) — unless that is already on its
+    // way (the Suite calls VBNodeChanged before set_device returns).
+    if(!nodeLoading) loadNode();
+  });
+}
+function toggleCards(){
+  const p=byId('cards');
+  if(p.classList.contains('show')){ closeCards(); return; }
+  const b=byId('cardsBtn');
+  if(b){ const r=b.getBoundingClientRect(); p.style.top=(r.bottom+8)+'px'; p.style.left=Math.max(12,Math.min(r.left-40, window.innerWidth-460))+'px'; }
+  p.classList.add('show');
+  renderCards();
+}
+function closeCards(){ byId('cards').classList.remove('show'); }
+// What the client can see of the host's setup: every card, what the host uses it for, and why not.
+function renderCards(){
+  const p=byId('cards');
+  if(!p.classList.contains('show')) return;               // drawn when opened
+  p.innerHTML='';
+  p.appendChild(el('h4',null,'Graphics cards on '+where()));
+  const again=function(text){
+    const b=nodeLoading ? spinBtn('ghost small','Checking…') : el('button','ghost small',text);
+    b.style.marginTop='10px'; if(!nodeLoading) b.onclick=function(){ loadNode(true); };
+    p.appendChild(b);
+  };
+  if(!NODE){
+    if(nodeLoading || !nodeErr){ const w=el('div','note'); w.appendChild(el('span','spin')); w.appendChild(txt('Checking…')); p.appendChild(w); }
+    else p.appendChild(el('div','err',"Couldn't read them: "+nodeErr));
+    again('Try again');
+    return;
+  }
+  if(nodeLoading){
+    const w=el('div','note'); w.style.marginBottom='4px';
+    w.appendChild(el('span','spin')); w.appendChild(txt('Checking them again…')); p.appendChild(w);
+  } else if(nodeErr){
+    const e=el('div','err',"Couldn't re-check the graphics cards: "+nodeErr+' What you see below is from the last check and may be out of date.');
+    e.style.marginBottom='4px'; p.appendChild(e);
+  }
+  const here=effDevice(), all=(NODE.all_gpus||NODE.gpus||[]).slice();
+  if(!all.length) p.appendChild(el('div','note','No graphics cards were found.'));
+  all.forEach(function(d){
+    const g=el('div','gpu'), n=el('div','gn');
+    n.appendChild(el('b',null,d.name||shortName(d))); n.appendChild(el('span','gm',memText(d)));
+    g.appendChild(n);
+    const r=el('div','gr'), rs=roles(d);
+    if(d.usable===false) r.appendChild(el('span','role bad',"Can't be used"));
+    else if(rs.length) rs.forEach(function(x){ r.appendChild(el('span','role on',x)); });
+    else r.appendChild(el('span','role',d.vendor==='cpu' ? 'Not used' : 'Kept free'));
+    const u=d.memory_used_bytes && !d.shared ? mem(d.memory_used_bytes)+' in use right now' : '';
+    if(u) r.appendChild(el('span',null,u));
+    if(here && d.id===here.id) r.appendChild(el('span','here','← apps from this window run here'));
+    g.appendChild(r);
+    const why=d.usable===false ? clean(d.why||'') : (d.vendor==='cpu' && d.why ? clean(d.why) : '');
+    if(why) g.appendChild(el('div','why',why));
+    p.appendChild(g);
+  });
+  p.appendChild(el('div','note', cap(where())+' decides which cards each kind of job may use. '
+    +(NODE.can_pick ? 'Pick one of its image cards at the top; apps you open after that run on it, apps already open keep theirs.' : '')));
+  again('Check again');
+}
+
+// ------------------------------------------------------------- catalog
+let loading=false;
+function showLoading(){
+  const e=byId('empty'); e.style.display=''; e.innerHTML=''; e.dataset.state='loading';
+  e.appendChild(el('span','spin')); e.appendChild(txt('Loading the catalog from '+where()+'…'));
+}
+function load(){
+  if(loading || !api()) return;
+  loading=true; showLoading();
+  if(!NODE && !nodeLoading) loadNode();           // a retry also re-checks the cards
+  call('catalog').then(function(c){
+    loading=false;
+    const e=byId('empty');
+    if(!c || c.error || !Array.isArray(c.templates)){
+      CAT=null; window.CAT=null;
+      e.innerHTML=''; e.dataset.state='failed';
+      e.appendChild(el('div',null,"Couldn't load the catalog from "+where()+': '+clean((c&&c.error)||'no answer')));
+      const b=el('button','ghost small','Try again'); b.style.marginTop='14px'; b.onclick=load; e.appendChild(b);
+      return;
+    }
+    CAT=c; window.CAT=c; e.style.display='none'; e.dataset.state='';
+    setDisk(c.disk_free);
+    (c.jobs||[]).forEach(function(j){ if(j.state==='running'||j.state==='queued') adoptJob(j); });
+    restoreWantOpen();
+    renderSections(); render(); renderTray(); poll();
+  });
+}
+let lastDisk=null;
+function setDisk(free){ if(free==null) return; lastDisk=free; byId('disk').textContent=gb(free)+' free on '+where(); }
+function tpl(name){ return CAT ? CAT.templates.find(function(x){ return x.name===name; }) || null : null; }
+function renderSections(){
+  const counts={}; CAT.templates.forEach(function(t){ counts[t.section]=(counts[t.section]||0)+1; });
+  const order=['Make images','Fix & edit images','Make videos','Video tools','Music & audio','3D models','Characters & fashion','Product & ads','Brand & design','Vector art','Text AI','Basics'];
+  const names=['All'].concat(order.filter(function(s){ return counts[s]; }), Object.keys(counts).filter(function(s){ return order.indexOf(s)<0; }));
+  const bar=byId('sections'); bar.innerHTML='';
+  names.forEach(function(s){
+    const b=el('button','chip'+(s===section?' on':''), s);
+    b.appendChild(el('span','n', s==='All' ? CAT.templates.length : counts[s]));
+    b.onclick=function(){ section=s; renderSections(); render(); };
+    bar.appendChild(b);
+  });
+}
+function matches(t,q){
+  if(!q) return true;
+  const hay=(t.title+' '+t.description+' '+(t.tags||[]).join(' ')+' '+(t.model_names||[]).join(' ')+' '+t.section).toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(function(w){ return hay.indexOf(w)>=0; });
+}
+function render(){
+  if(!CAT) return;
+  const q=byId('q').value.trim(), ready=byId('readyOnly').checked, sort=byId('sort').value;
+  let list=CAT.templates.filter(function(t){ return (section==='All'||t.section===section) && (!ready||t.ready) && matches(t,q); });
+  list.sort(function(a,b){
+    if(sort==='new') return (b.date||'').localeCompare(a.date||'');
+    if(sort==='small') return (a.missing_bytes||0)-(b.missing_bytes||0);
+    return (b.ready-a.ready) || (b.usage||0)-(a.usage||0);
+  });
+  // Patched, not rebuilt: this runs while downloads progress, and a card swapped out
+  // mid-click would drop the click.
+  patch(byId('grid'), list.length ? list.map(function(t){ return card(t); }) : [el('div','empty','Nothing matches.')]);
+}
+function thumbEl(t, cls){
+  const box=el('div', cls);
+  if(t.thumb){ const im=document.createElement('img'); im.loading='lazy'; im.src=t.thumb; im.alt=''; box.appendChild(im); }
+  else box.textContent=MEDIA_ICON[(t.outputs||[])[0]] || (t.section==='Music & audio' ? '🎵' : '🧩');
+  return box;
+}
+// Will the biggest model file squeeze the card's own memory? (Shared memory, e.g. a Mac, is skipped.)
+function fit(t){
+  const d=effDevice();
+  if(!d || d.shared || !d.vram_bytes) return null;
+  const big=(t.models||[]).reduce(function(a,m){ return Math.max(a, m.size||0); }, 0);
+  if(big<=0.9*d.vram_bytes) return null;
+  const name=shortName(d);
+  return {tag:'Tight on '+name+' — slower',
+          note:'Tight on '+name+' — slower: its biggest model file ('+gb(big)+') is close to or larger than the card\'s '
+               +mem(d.vram_bytes)+' of graphics memory, so ComfyUI has to keep moving parts of it in and out. It still works, just more slowly.'};
+}
+function card(t){
+  const c=el('div','card'); c.onclick=function(){ detail(t); }; c.setAttribute('data-k','c:'+t.name);
+  c.appendChild(thumbEl(t,'thumb'));
+  const b=el('div','cbody');
+  b.appendChild(el('div','ctitle',t.title));
+  b.appendChild(el('div','cdesc',t.description));
+  const tags=el('div','tags');
+  const job=jobFor(t.name);
+  if(job) tags.appendChild(el('span','tag dl', job.state==='running' ? '⬇ '+pct(job)+'%' : 'Queued'));
+  else if(opening[t.name]) tags.appendChild(el('span','tag dl','Opening…'));
+  else if(t.ready) tags.appendChild(el('span','tag ready','Ready'));
+  else tags.appendChild(el('span','tag dl', t.missing_bytes ? '⬇ '+gb(t.missing_bytes) : '⬇ Download'));
+  (t.inputs||[]).filter(function(v,i,a){ return v && a.indexOf(v)===i; }).forEach(function(m){ tags.appendChild(el('span','tag',(MEDIA_ICON[m]||'')+' your '+m)); });
+  const f=fit(t);
+  if(f){ const x=el('span','tag slow',f.tag); x.title=f.note; tags.appendChild(x); }
+  if(SLOW[t.section]){ const x=el('span','tag slow','Slow'); x.title='Video and 3D are heavy: one result can take many minutes.'; tags.appendChild(x); }
+  b.appendChild(tags); c.appendChild(b);
+  return c;
+}
+function pct(j){ return j.total_bytes ? Math.min(100, Math.floor((j.done_bytes||0)/j.total_bytes*100)) : 0; }
+function jobNames(j){
+  const n=(j.templates||[]).slice();
+  if(j.template && n.indexOf(j.template)<0) n.push(j.template);
+  return n;
+}
+function jobFor(name){
+  for(const id in jobs){ const j=jobs[id]; if(jobNames(j).indexOf(name)>=0 || j.label===name) return j; }
+  return null;
+}
+function anyJobs(){ return Object.keys(jobs).length>0; }
+
+// ------------------------------------------------------------- detail sheet
+let current=null;
+function detail(t){
+  current=t;
+  const s=byId('sheet'); s.innerHTML='';
+  s.appendChild(thumbEl(t,'hero'));
+  const b=el('div','sbody');
+  const h=el('div','shead'); h.appendChild(el('h2',null,t.title));
+  const x=el('button','x','✕'); x.onclick=closeDetail; h.appendChild(x); b.appendChild(h);
+  b.appendChild(el('div','sdesc',t.description));
+  const gives=(t.app && t.app.inputs && t.app.inputs.length) ? t.app.inputs.map(function(i){ return i.label; })
+    : ['A description of what you want'].concat((t.inputs||[]).filter(Boolean).map(function(m){ return 'Your '+m; }));
+  const g=el('div'); g.appendChild(el('div','sec','You give it'));
+  const gl=el('div','gives'); gives.forEach(function(x){ gl.appendChild(el('span','give',x)); }); g.appendChild(gl); b.appendChild(g);
+  const models=t.models||[];
+  const f=el('div'); f.appendChild(el('div','sec', models.length ? 'Models it uses ('+gb(t.size)+' total)' : 'No model downloads needed'));
+  if(models.length){
+    const fl=el('div','files');
+    models.forEach(function(m){
+      const r=el('div','file'); r.appendChild(el('span','fn',m.file)); r.appendChild(el('span','fd',m.folder));
+      if(m.needs_login){ const l=el('span','fl','needs a login'); l.title='This file is already on '+where()+', but its download needs a Hugging Face login, so it can\'t be fetched again if it is deleted.'; r.appendChild(l); }
+      r.appendChild(el('span','fd',m.size ? gb(m.size) : '?'));
+      fl.appendChild(r);
+    });
+    f.appendChild(fl);
+  }
+  b.appendChild(f);
+  const notes=el('div'); notes.id='dnotes'; notes.style.display='flex'; notes.style.flexDirection='column'; notes.style.gap='8px';
+  b.appendChild(notes);
+  const acts=el('div','actions'); acts.id='acts'; b.appendChild(acts);
+  const prog=el('div'); prog.id='dprog'; b.appendChild(prog);
+  const msg=el('div','err'); msg.id='dmsg'; b.appendChild(msg);
+  s.appendChild(b);
+  paintActions();
+  byId('modal').classList.add('show');
+}
+function closeDetail(){ byId('modal').classList.remove('show'); current=null; }
+// Show a message about template `name`: in its sheet if that sheet is open, else in the tray.
+function say(name, text, kind, sheetOnly){
+  const m=byId('dmsg');
+  if(current && current.name===name && m){ m.className=kind==='bad'?'err':'note'; m.textContent=text; return; }
+  if(!sheetOnly && text) notice('t:'+name, kind, text);
+}
+function spinBtn(cls, text){ const b=el('button',cls); b.disabled=true; b.appendChild(el('span','spin')); b.appendChild(txt(text)); return b; }
+// Buttons are drawn from state (pendingInstall / opening / cancelling / jobs), so a repaint never
+// re-enables a button whose request is still running. It is built off-screen and patched in, so
+// the Cancel button under the mouse survives the repaint that comes with every poll.
+function paintActions(){
+  if(!current) return;
+  const acts=byId('acts'), prog=byId('dprog'), notes=byId('dnotes'); if(!acts || !prog) return;
+  const A=el('div'), P=el('div'), N=el('div');
+  buildActions(current, A, P, N);
+  patch(acts, kids(A)); patch(prog, kids(P)); if(notes) patch(notes, kids(N));
+}
+function buildActions(t, acts, prog, notes){
+  {                                              // these depend on the card, which can change while the sheet is open
+    const ft=fit(t);
+    if(ft) notes.appendChild(el('div','note warn',ft.note));
+    if(SLOW[t.section]) notes.appendChild(el('div','note warn','Heads up: video and 3D are heavy — a single result can take many minutes, even on a fast graphics card.'));
+  }
+  const job=jobFor(t.name);
+  if(job){
+    const lost=hostLost();
+    const p=el('div','prog'+(lost?' stale':'')); const f=el('div'); f.style.width=pct(job)+'%'; p.appendChild(f); prog.appendChild(p);
+    const tx=el('div','ptext'); tx.appendChild(el('span',null,progText(job)));
+    tx.appendChild(el('span',null, lost ? "can't reach "+where()+' right now — still trying'
+      : job.rate ? gb(job.rate)+'/s · '+eta(job) : (job.state==='queued' ? 'waiting…' : 'starting…'))); prog.appendChild(tx);
+    const c=el('button','ghost', cancelling[job.id] ? 'Cancelling…' : 'Cancel download'); c.disabled=!!cancelling[job.id];
+    c.onclick=function(){ cancelJob(job.id); }; acts.appendChild(dk(c,'cancel:'+job.id));
+    acts.appendChild(el('span','note', wantOpen[t.name] ? 'Opens automatically when the download finishes.'
+      : (NODE && NODE.kind==='local'
+         ? 'You can close this window, but keep the AI Suite open — closing it pauses the download (it picks up where it left off next time).'
+         : 'You can close this window — the download keeps going on '+where()+'.')));
+    return;
+  }
+  if(opening[t.name]){
+    acts.appendChild(dk(spinBtn('go','Opening on '+where()+'…'),'opening'));
+    acts.appendChild(el('span','note','The first open can take a minute while ComfyUI starts.'));
+    return;
+  }
+  const pend=pendingInstall[t.name];
+  if(t.ready && !pend){
+    const o=el('button','go','Open'); o.onclick=function(){ openApp(t); }; acts.appendChild(dk(o,'open'));
+    const d=effDevice();
+    acts.appendChild(el('span','note','Opens a simple app on '+where()+(d && NODE && NODE.can_pick ? ' ('+shortName(d)+')' : '')
+      +': fill in what you want on the right, press Run, the result shows in the middle.'));
+  } else if(!pend && noDownloads()){
+    acts.appendChild(el('span','note','This app needs '+(t.missing_bytes ? gb(t.missing_bytes)+' of models' : 'models')
+      +' that '+where()+' doesn\'t have yet, and its owner has turned off downloads from other computers. Ask the owner to download it there.'));
+  } else {
+    const label1=t.missing_bytes ? 'Download '+gb(t.missing_bytes)+' & open' : 'Download & open';
+    const d=pend==='open' ? spinBtn('go','Starting…') : el('button','go',label1);
+    const d2=pend==='dl' ? spinBtn('ghost','Starting…') : el('button','ghost','Just download');
+    d.disabled=d2.disabled=!!pend;
+    d.onclick=function(){ install(t, true); }; d2.onclick=function(){ install(t, false); };
+    acts.appendChild(dk(d,'dlopen')); acts.appendChild(dk(d2,'dlonly'));
+    acts.appendChild(el('span','note','Downloads to '+where()+'.'));
+  }
+}
+function eta(j){ if(!j.rate || !j.total_bytes) return ''; const s=(j.total_bytes-(j.done_bytes||0))/j.rate; return s>90 ? Math.round(s/60)+' min left' : Math.max(1,Math.round(s))+'s left'; }
+function progText(j){ return j.total_bytes ? pct(j)+'% · '+gb(j.done_bytes)+' of '+gb(j.total_bytes) : gb(j.done_bytes)+' so far'; }
+function install(t, thenOpen){
+  if(pendingInstall[t.name] || jobFor(t.name) || opening[t.name]) return;
+  pendingInstall[t.name]=thenOpen?'open':'dl';
+  say(t.name,'','note',true); paintActions();
+  call('install', t.name).then(function(r){
+    delete pendingInstall[t.name];
+    if(!r || r.error){ say(t.name, clean((r&&r.error)||'No answer from '+where()+'.'), 'bad'); paintActions(); return; }
+    if(!r.job){
+      t.ready=true; t.missing_bytes=0; render(); paintActions();
+      if(thenOpen) openApp(t); else say(t.name,'Everything it needs is already on '+where()+'.','note',true);
+      return;
+    }
+    // The host may hand back a job that is already fetching these files: join it.
+    const j=jobs[r.job] || {id:r.job, label:t.name, state:'queued', done_bytes:0, total_bytes:t.missing_bytes||0, rate:0, misses:0};
+    j.templates=jobNames(j); if(j.templates.indexOf(t.name)<0) j.templates.push(t.name);
+    if(!j.template) j.template=t.name;
+    jobs[r.job]=j;
+    if(thenOpen) want(t.name);
+    paintActions(); render(); renderTray(); poll();
+  });
+}
+// Open a template as an app. While an engine is busy starting/stopping, keep trying for ~3 minutes.
+function openApp(t){
+  if(opening[t.name]) return;
+  opening[t.name]=true; say(t.name,'','note',true); dropNotice('t:'+t.name);
+  paintActions(); render(); renderTray();
+  const deadline=Date.now()+180000;
+  (function attempt(){
+    call('open_app', t.name, t.title, t.output_nodes||[], t.app||null).then(function(r){
+      if(r && r.ok===false && BUSY.test(r.message||'') && Date.now()<deadline){ setTimeout(attempt, 4000); return; }
+      delete opening[t.name]; paintActions(); render(); renderTray();
+      if(!r || r.error || r.ok===false){
+        say(t.name, "Couldn't open "+t.title+': '+clean((r&&(r.message||r.error))||'no answer'), 'bad');
+        return;
+      }
+      // A LAN host that keeps a line for its cards: the window waits for the card and opens the app by
+      // itself on this computer's turn (waiting), or opened while waiting (looking).
+      if(r.waiting){ say(t.name, r.message || 'You\'re in line for the card. Your app opens by itself when it\'s your turn.', 'note'); return; }
+      say(t.name, r.already ? 'It\'s already open — check your taskbar.' : (r.looking && r.message) ? r.message : 'Opened in its own window.', 'note', true);
+    });
+  })();
+}
+function cancelJob(id){
+  if(cancelling[id] || !jobs[id]) return;
+  cancelling[id]=true; paintActions(); renderTray();
+  call('cancel', id).then(function(r){
+    delete cancelling[id];
+    const j=jobs[id];
+    if(r && r.ok){
+      if(j) delete jobs[id];
+      // The host never turns a finished download into a cancelled one: if it says done, treat it as done.
+      if(j && r.state==='done') jobsEnded([Object.assign({}, j, {state:'done'})]);
+      else { if(j){ jobNames(j).forEach(unwant); jobUrls(j).forEach(function(u){ setUrlMsg(u,'note','Download cancelled.'); }); } refreshStatus(); }
+    } else {
+      // Not cancelled: keep showing it (and polling) so nobody starts it a second time.
+      notice('c:'+id,'bad',"Couldn't cancel "+(j ? jobTitle(j) : 'the download')+': '+clean((r&&(r.error||r.message))||'no answer')+' It may still be downloading.');
+    }
+    paintActions(); render(); renderTray(); refreshGetButtons(); poll();
+  });
+}
+
+// ------------------------------------------------------------- downloads
+let polling=false, pollTimer=0;
+// jobs() failures in a row, and the last reason. Retrying never stops (the host may just be
+// asleep, and progress should pick up when it wakes), but it slows down, and after LOST_AFTER
+// misses the rows say the numbers on them can't be checked right now.
+let pollFails=0, pollErr='';
+const LOST_AFTER=3, POLL_BACKOFF=[5000, 10000, 15000, 30000], POLL_MAX=60000;
+function hostLost(){ return pollFails>=LOST_AFTER && anyJobs(); }
+// The job facts the catalog cards show (their "⬇ 45%" / "Queued" tags): render() only when these change.
+function cardJobsSig(){
+  return Object.keys(jobs).sort().map(function(id){
+    const j=jobs[id], names=jobNames(j);
+    if(!names.length && !tpl(j.label)) return '';
+    return id+'|'+names.join(',')+'|'+(j.label||'')+'|'+j.state+'|'+pct(j);
+  }).join('\n');
+}
+// Every Hugging Face / pasted link riding on this job (a "Get" can join a template's download, and back).
+function jobUrls(j){
+  const u=(j.urls||[]).slice();
+  if(j.url && u.indexOf(j.url)<0) u.unshift(j.url);
+  return u;
+}
+function adoptJob(j){
+  const old=jobs[j.id]||{};
+  const n=Object.assign({}, old, j);
+  n.templates=jobNames(old).concat(jobNames(j)).filter(function(v,i,a){ return a.indexOf(v)===i; });
+  if(!n.templates.length && tpl(j.label)) n.templates=[j.label];
+  n.template=old.template || j.template || n.templates[0] || null;
+  n.url=old.url || j.url || null;
+  n.urls=jobUrls(old).concat(jobUrls(j)).filter(function(v,i,a){ return a.indexOf(v)===i; });
+  n.misses=0;
+  jobs[j.id]=n; return n;
+}
+function jobTitle(j){ const t=j.template && tpl(j.template); return t ? t.title : (j.label || 'a download'); }
+// One jobs() call at a time; the call that is out re-schedules the next one (always, via finally).
+function poll(){
+  clearTimeout(pollTimer); pollTimer=0;
+  if(polling) return;
+  if(!anyJobs()){ pollFails=0; pollErr=''; return; }
+  polling=true;
+  if(hostLost()) renderTray();                             // its "Check now" turns into "Checking…"
+  let delay=2000;
+  const cardsBefore=cardJobsSig();
+  call('jobs').then(function(r){
+    try{
+      if(!r || r.error || !Array.isArray(r.jobs)){         // host slow or away: keep the rows, try again (slower)
+        pollFails++; pollErr=clean((r&&r.error)||'no answer');
+        delay=POLL_BACKOFF[pollFails-1] || POLL_MAX;
+        return;
+      }
+      pollFails=0; pollErr='';
+      const latest={}; r.jobs.forEach(function(j){ latest[j.id]=j; });
+      const ended=[];
+      Object.keys(jobs).forEach(function(id){
+        const old=jobs[id]; if(!old) return;               // cancelled while this call was out
+        const j=latest[id];
+        if(!j){                                            // not listed (yet / any more)
+          old.misses=(old.misses||0)+1;
+          if(old.misses>=5){ delete jobs[id]; ended.push(Object.assign({}, old, {state:'gone'})); }
+          return;
+        }
+        const n=adoptJob(j);
+        if(n.state==='done'||n.state==='failed'||n.state==='cancelled'||n.state==='stopped'){ delete jobs[id]; ended.push(n); }
+      });
+      if(ended.length) jobsEnded(ended);
+    } finally {
+      polling=false;
+      // All patched in place (see patch()), so the Cancel buttons and cards keep taking clicks.
+      paintActions(); renderTray(); refreshGetButtons();
+      if(cardJobsSig()!==cardsBefore) render();
+      if(anyJobs()) pollTimer=setTimeout(poll, delay);
+      else { pollFails=0; pollErr=''; }
+    }
+  });
+}
+// "Check now" while the host isn't answering: skip the back-off wait.
+function checkNow(){ poll(); }
+// A job can carry template names, links (Hugging Face "Get" / pasted), or both — when one joined
+// the other's download of the same file. Each kind gets told how it ended.
+function jobsEnded(list){
+  list.forEach(function(j){
+    const names=jobNames(j), urls=jobUrls(j);
+    const fileName=function(u){ return urlName[u] || j.label || 'the file'; };
+    if(j.state==='done' || j.state==='gone'){
+      urls.forEach(function(u){ urlDone[u]=true; setUrlMsg(u,'note','Finished: '+fileName(u)+' is on '+where()+'.'); });
+      if(!names.length) notice('j:'+j.id,'note','Downloaded '+(j.label||'a model')+' to '+where()+'.', 8000);
+    } else if(j.state==='cancelled'){
+      names.forEach(unwant);
+      urls.forEach(function(u){ setUrlMsg(u,'note','Download cancelled.'); });
+    } else {                                               // failed | stopped
+      names.forEach(unwant);
+      const why=j.state==='stopped' ? 'it stopped before finishing (the host may have restarted). Start it again to pick up where it left off.'
+                                    : clean(j.error||'unknown error');
+      const text='Download of '+jobTitle(j)+' failed: '+why;
+      urls.forEach(function(u){ setUrlMsg(u,'bad','Download of '+fileName(u)+' failed: '+why); });
+      if(names.length && current && names.indexOf(current.name)>=0) say(current.name, text, 'bad');
+      else notice('j:'+j.id,'bad',text);
+    }
+  });
+  refreshStatus(settleOpens);
+  if(byId('modelsView').style.display!=='none') loadModels();
+}
+function refreshStatus(cb){
+  call('status').then(function(st){
+    const ok=!!(st && st.templates && CAT);
+    if(ok){
+      CAT.templates.forEach(function(t){ const s=st.templates[t.name]; if(s){ t.ready=s.missing===0; t.missing_bytes=s.missing_bytes; } });
+      setDisk(st.disk_free);
+      render(); paintActions();
+    }
+    if(cb) cb(ok);
+  });
+}
+// "Download & open": open each wanted template once everything it needs is on the host.
+function settleOpens(statusOk){
+  Object.keys(wantOpen).forEach(function(name){
+    const t=tpl(name); if(!t){ unwant(name); return; }
+    if(jobFor(name)) return;                               // its own download is still going
+    if(t.ready || (!statusOk && !anyJobs())){ unwant(name); openApp(t); return; }
+    if(!anyJobs()){
+      unwant(name);
+      say(name, 'Some files for '+t.title+' didn\'t finish downloading, so it wasn\'t opened. Press “Download & open” again.', 'bad');
+    }                                                      // else: another download it shares files with is still going
+  });
+}
+// wantOpen survives closing and reopening this window (same Suite run), per host.
+function storeKey(){ const id=(NODE&&NODE.id)||QS.get('node'); return id ? 'vb.wantOpen.'+id : null; }
+function saveWant(){ const k=storeKey(); if(!k) return; try{ localStorage.setItem(k, JSON.stringify(wantOpen)); }catch(e){} }
+function want(name){ wantOpen[name]=Date.now(); saveWant(); paintActions(); }
+function unwant(name){ if(wantOpen[name]){ delete wantOpen[name]; saveWant(); } }
+let wantRestored=false;
+function restoreWantOpen(){
+  if(wantRestored || !CAT || !storeKey()) return;
+  wantRestored=true;
+  let saved={};
+  try{ saved=JSON.parse(localStorage.getItem(storeKey())||'{}')||{}; }catch(e){ saved={}; }
+  Object.keys(saved).forEach(function(name){
+    if(!wantOpen[name] && Date.now()-saved[name]<86400000 && jobFor(name)) wantOpen[name]=saved[name];
+  });
+  saveWant(); paintActions();
+}
+function notice(key, kind, text, ttl){
+  notices=notices.filter(function(n){ return n.key!==key; });
+  notices.push({key:key, kind:kind||'note', text:text, until: ttl ? Date.now()+ttl : 0});
+  renderTray();
+  if(ttl) setTimeout(renderTray, ttl+100);
+}
+function dropNotice(key){ const n=notices.length; notices=notices.filter(function(x){ return x.key!==key; }); if(n!==notices.length) renderTray(); }
+// Rows are keyed and patched in (see patch()): a poll repaints this every couple of seconds, and
+// a Cancel/Dismiss button replaced between mouse-down and mouse-up would lose the click.
+function renderTray(){
+  const tray=byId('tray'), rows=[];
+  const now=Date.now();
+  notices=notices.filter(function(n){ return !n.until || n.until>now; });
+  const ids=Object.keys(jobs), openingNames=Object.keys(opening), lost=hostLost();
+  if(lost){
+    const row=dk(el('div','job msg warn'),'lost');
+    const l=el('span','jl',"Can't reach "+where()+' right now, so the download progress below may be out of date. Still trying.');
+    if(pollErr) l.title=pollErr;
+    row.appendChild(l);
+    const c=polling ? spinBtn('del','Checking…') : el('button','del','Check now');
+    if(!polling) c.onclick=checkNow;
+    row.appendChild(c); rows.push(row);
+  }
+  ids.forEach(function(id){
+    const j=jobs[id], row=dk(el('div','job'),'j:'+id);
+    const l=el('span','jl','⬇ '+jobTitle(j)); if(j.current) l.title='Now: '+j.current; row.appendChild(l);
+    const p=el('div','prog'+(lost?' stale':'')); const f=el('div'); f.style.width=pct(j)+'%'; p.appendChild(f); row.appendChild(p);
+    // While the host isn't answering, show only where it was last seen (no live-looking rate).
+    const jt=lost ? (j.total_bytes ? pct(j)+'%' : j.done_bytes ? gb(j.done_bytes) : 'not started')+' at last check'
+                  : (j.state==='queued' && !j.done_bytes ? 'waiting…' : progText(j))+(j.rate?' · '+gb(j.rate)+'/s':'');
+    row.appendChild(el('span','jt',jt));
+    const c=el('button','del', cancelling[id] ? 'Cancelling…' : 'Cancel'); c.disabled=!!cancelling[id];
+    c.onclick=function(){ cancelJob(id); }; row.appendChild(c);
+    rows.push(row);
+  });
+  openingNames.forEach(function(name){
+    const t=tpl(name), row=dk(el('div','job msg busy'),'o:'+name), l=el('span','jl');
+    l.appendChild(el('span','spin')); l.appendChild(txt('Opening '+(t?t.title:name)+' on '+where()+'… (the first open can take a minute)'));
+    row.appendChild(l); rows.push(row);
+  });
+  notices.forEach(function(n){
+    const row=dk(el('div','job msg'+(n.kind==='bad'?' bad':'')),'n:'+n.key);
+    row.appendChild(el('span','jl',n.text));
+    const d=el('button','del','Dismiss'); d.onclick=function(){ dropNotice(n.key); }; row.appendChild(d);
+    rows.push(row);
+  });
+  patch(tray, rows);
+  tray.classList.toggle('show', rows.length>0);
+  document.documentElement.style.setProperty('--trayh', (tray.classList.contains('show') ? tray.offsetHeight : 0)+'px');
+}
+
+// ------------------------------------------------------------- models view
+function view(v){
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v')===v); });
+  byId('appsView').style.display = v==='apps' ? 'flex' : 'none';
+  byId('modelsView').style.display = v==='models' ? 'flex' : 'none';
+  byId('q').style.display = v==='apps' ? '' : 'none';
+  if(v==='models') loadModels();
+}
+let modelsSeq=0;
+function loadModels(){
+  const seq=++modelsSeq, sum=byId('mSum');
+  sum.className='note'; sum.innerHTML=''; sum.appendChild(el('span','spin')); sum.appendChild(txt('Reading '+where()+'…'));
+  call('models').then(function(r){
+    if(seq!==modelsSeq) return;                            // a newer request is on its way
+    const list=byId('mList'); list.innerHTML='';
+    if(!r || r.error || !Array.isArray(r.models)){ sum.className='err'; sum.textContent=clean((r&&r.error)||'No answer from '+where()+'.'); return; }
+    const done=r.models.filter(function(m){ return !m.partial; }), parts=r.models.filter(function(m){ return m.partial; });
+    const size=function(a){ return a.reduce(function(s,m){ return s+(m.size||0); },0); };
+    sum.className='note';
+    sum.textContent=done.length+' model files · '+gb(size(done))+' used'
+      +(parts.length ? ' · '+gb(size(parts))+' in unfinished downloads' : '')
+      +(r.disk_free!=null ? ' · '+gb(r.disk_free)+' free on '+where() : '');
+    if(r.disk_free!=null) setDisk(r.disk_free);
+    const byFolder={}; r.models.forEach(function(m){ (byFolder[m.folder]=byFolder[m.folder]||[]).push(m); });
+    Object.keys(byFolder).sort().forEach(function(fo){
+      list.appendChild(el('div','fold',fo));
+      byFolder[fo].sort(function(a,b){ return (a.partial?1:0)-(b.partial?1:0) || b.size-a.size; })
+        .forEach(function(m){ list.appendChild(modelRow(fo, m)); });
+    });
+    if(!r.models.length) list.appendChild(el('div','note','No model files yet.'));
+  });
+}
+function baseName(p){ return String(p||'').split(/[\\/]/).pop(); }
+// Is a download running right now writing this .part file?
+function liveJobFor(partFile){
+  const b=baseName(partFile).replace(/\.part$/,'');
+  for(const id in jobs){ if(jobs[id].current && baseName(jobs[id].current)===b) return jobs[id]; }
+  return null;
+}
+function modelRow(fo, m){
+  const row=el('div','mrow'), mn=el('div','mn');
+  mn.appendChild(el('div',null, m.partial ? String(m.file).replace(/\.part$/,'') : m.file));
+  const live=m.partial && (m.downloading || liveJobFor(m.file));
+  const sub=m.partial ? (live ? 'Downloading now' : 'Unfinished download — delete it to get the space back, or download it again to pick up where it stopped')
+                      : ((m.used_by||[]).length ? 'used by '+m.used_by.join(', ') : 'not used by any app');
+  const mu=el('div','mu'+(m.partial?' warn':''),sub); mu.title=sub; mn.appendChild(mu);
+  row.appendChild(mn); row.appendChild(el('span','ms',gb(m.size)+(m.partial?' so far':'')));
+  if(!live && !noDeletes()) row.appendChild(deleteButton(fo, m, mu));
+  return row;
+}
+// Two separate clicks to delete; a double-click (second click within 600 ms) doesn't count.
+function deleteButton(fo, m, mu){
+  const d=el('button','del','Delete'); let armedAt=0, timer=0;
+  function disarm(){ clearTimeout(timer); armedAt=0; d.classList.remove('armed'); d.textContent='Delete'; }
+  d.onclick=function(){
+    if(!armedAt){
+      armedAt=Date.now(); d.classList.add('armed'); d.textContent='Delete '+gb(m.size)+'?';
+      timer=setTimeout(disarm, 3000); return;
+    }
+    if(Date.now()-armedAt<600) return;
+    clearTimeout(timer); d.disabled=true; d.textContent='Deleting…';
+    call('delete', fo+'/'+m.file).then(function(x){
+      if(!x || x.error || x.ok===false){
+        d.disabled=false; disarm();
+        mu.className='mu err'; mu.textContent="Couldn't delete it: "+clean((x&&(x.error||x.message))||'no answer'); mu.title=mu.textContent;
+        return;
+      }
+      urlDone={};                                          // a deleted file can be fetched again
+      loadModels(); refreshStatus(); refreshGetButtons();
+    });
+  };
+  return d;
+}
+let hfSeq=0;
+function hfSearch(){
+  const seq=++hfSeq, box=byId('hfRes'); box.innerHTML='';
+  const w=el('div','note'); w.appendChild(el('span','spin')); w.appendChild(txt('Searching…')); box.appendChild(w);
+  call('hf_search', byId('hfQ').value).then(function(r){
+    if(seq!==hfSeq) return;
+    box.innerHTML='';
+    if(!r || r.error){ box.appendChild(el('div','err',clean((r&&r.error)||'Search failed.'))); return; }
+    if(!(r.results||[]).length){ box.appendChild(el('div','note','Nothing found (models that need a login are hidden).')); return; }
+    r.results.forEach(function(m){
+      const h=el('div','hit'); h.appendChild(el('div',null,m.id));
+      h.appendChild(el('div','hm',[m.kind, '♥ '+count(m.likes), '⬇ '+count(m.downloads)].filter(Boolean).join(' · ')));
+      const files=el('div','hitfiles'); files.style.display='none';
+      h.onclick=function(){
+        if(files.style.display!=='none'){ files.style.display='none'; return; }
+        files.style.display=''; files.innerHTML='';
+        const w2=el('div','note'); w2.appendChild(el('span','spin')); w2.appendChild(txt('Listing files…')); files.appendChild(w2);
+        call('hf_files', m.id, m.kind).then(function(fr){
+          files.innerHTML='';
+          if(!fr || fr.error || !(fr.files||[]).length){ files.appendChild(el('div','note',clean((fr&&fr.error)||'No model files in this repo.'))); return; }
+          fr.files.forEach(function(f){ files.appendChild(hfRow(f, fr.folders||FOLDERS)); });
+          refreshGetButtons();
+        });
+      };
+      box.appendChild(h); box.appendChild(files);
+    });
+  });
+}
+function hfRow(f, folders){
+  const wrap=el('div','hfw'), row=el('div','hf');
+  const fn=el('span','fn',f.path); fn.title=f.name && f.name!==baseName(f.path) ? f.path+'  →  saved as '+f.name : f.path; row.appendChild(fn);
+  row.appendChild(el('span','fd',f.size ? gb(f.size) : '?'));
+  const sel=folderSelect(folders, f.folder); row.appendChild(sel);
+  const go=el('button','go small','Get'); go.setAttribute('data-url', f.url);
+  go.onclick=function(ev){ ev.stopPropagation(); getFile(f, sel.value); };
+  row.appendChild(go);
+  const msg=el('div','hfmsg'); msg.setAttribute('data-url', f.url);
+  wrap.onclick=function(ev){ ev.stopPropagation(); };
+  wrap.appendChild(row); wrap.appendChild(msg);
+  return wrap;
+}
+function folderSelect(folders, pick){
+  const s=document.createElement('select');
+  (folders||[]).forEach(function(f){ const o=document.createElement('option'); o.value=f; o.textContent=f; if(f===pick) o.selected=true; s.appendChild(o); });
+  if(pick && (folders||[]).indexOf(pick)<0){ const o=document.createElement('option'); o.value=pick; o.textContent=pick; o.selected=true; s.insertBefore(o, s.firstChild); }
+  if(!s.options.length){ const o=document.createElement('option'); o.value='auto'; o.textContent='Let it decide'; s.appendChild(o); }
+  return s;
+}
+function urlJob(url){ for(const id in jobs){ if(jobUrls(jobs[id]).indexOf(url)>=0) return jobs[id]; } return null; }
+// Repaint every Get button and its message line from state (they survive collapse/expand).
+function refreshGetButtons(){
+  document.querySelectorAll('button[data-url]').forEach(function(b){
+    const u=b.getAttribute('data-url');
+    let text='Get', off=false;
+    if(pendingUrl[u]){ text='Starting…'; off=true; }
+    else if(urlJob(u)){ text='Downloading…'; off=true; }
+    else if(urlDone[u]){ text='Done'; off=true; }
+    else if(noDownloads()) off=true;
+    // Only touch what changed: this runs on every poll, and the button may be mid-click.
+    if(b.textContent!==text) b.textContent=text;
+    if(b.disabled!==off) b.disabled=off;
+  });
+  document.querySelectorAll('.hfmsg[data-url]').forEach(function(m){
+    const x=urlMsg[m.getAttribute('data-url')];
+    const cls='hfmsg'+(x && x.kind==='bad' ? ' err' : ' note'), text=x ? x.text : '';
+    if(m.className!==cls) m.className=cls;
+    if(m.textContent!==text) m.textContent=text;
+  });
+}
+let linkFor=null;          // the URL the paste-a-link message line is about
+function setUrlMsg(url, kind, text){
+  if(!url) return;
+  urlMsg[url]={kind:kind, text:text};
+  if(url===linkFor){ const m=byId('linkMsg'); m.className=kind==='bad'?'err':'note'; m.textContent=text; }
+  refreshGetButtons();
+}
+function getFile(f, folder){
+  const url=f.url;
+  if(pendingUrl[url] || urlJob(url)) return;
+  pendingUrl[url]=true; setUrlMsg(url,'note','');
+  call('add_url', url, folder, f.name||'').then(function(x){
+    delete pendingUrl[url];
+    handleAdd(x, url, f.name || baseName(f.path));
+  });
+}
+function addLink(){
+  const btn=byId('linkBtn'), url=byId('linkUrl').value.trim(), msg=byId('linkMsg');
+  if(noDownloads()){ msg.className='err'; msg.textContent='Only the owner of '+label()+' can add models there.'; return; }
+  if(btn.disabled) return;
+  if(!url){ msg.className='err'; msg.textContent='Paste a link to a model file first.'; return; }
+  if(urlJob(url)){ linkFor=url; setUrlMsg(url,'note','That file is already downloading — progress is in the bar at the bottom.'); return; }
+  btn.disabled=true; linkFor=url; pendingUrl[url]=true; setUrlMsg(url,'note','');
+  let name=url.split(/[?#]/)[0].split('/').pop()||'the file';
+  try{ name=decodeURIComponent(name); }catch(e){}
+  call('add_url', url, byId('linkFolder').value||'auto', '').then(function(x){
+    btn.disabled=noDownloads(); delete pendingUrl[url];
+    handleAdd(x, url, name);
+  });
+}
+function handleAdd(x, url, label){
+  if(!x || x.error){ setUrlMsg(url,'bad',clean((x&&x.error)||'No answer from '+where()+'.')); return; }
+  if(!x.job){
+    urlDone[url]=true; setUrlMsg(url,'note',cap(clean(x.message||'already installed')).replace(/\.?$/,'.'));
+    if(byId('modelsView').style.display!=='none') loadModels();
+    return;
+  }
+  // The host may hand back a download that is already fetching this file (for a template, or
+  // under another link): join it, and keep every link on it so each one hears how it ends.
+  const j=jobs[x.job] || {id:x.job, label:label, state:'queued', done_bytes:0, total_bytes:0, rate:0, misses:0};
+  urlName[url]=label;
+  j.urls=jobUrls(j); if(j.urls.indexOf(url)<0) j.urls.push(url);
+  if(!j.url) j.url=url;
+  jobs[x.job]=j;
+  setUrlMsg(url,'note','Downloading '+label+' to '+where()+' — progress is in the bar at the bottom.');
+  renderTray(); poll();
+}
+
+// ------------------------------------------------------------- startup
+byId('q').addEventListener('input', render);
+byId('readyOnly').addEventListener('change', render);
+byId('sort').addEventListener('change', render);
+byId('hfQ').addEventListener('keydown', function(e){ if(e.key==='Enter') hfSearch(); });
+byId('linkUrl').addEventListener('keydown', function(e){ if(e.key==='Enter') addLink(); });
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Escape') return;
+  if(byId('cards').classList.contains('show')) closeCards(); else closeDetail();
+});
+document.addEventListener('click', function(e){
+  const p=byId('cards');
+  if(!p.classList.contains('show')) return;
+  // The path is fixed when the click starts, so a button the popover redrew while handling this
+  // click (Check again shows a spinner) still counts as inside it.
+  const path=e.composedPath ? e.composedPath() : [];
+  if(path.indexOf(p)>=0 || p.contains(e.target)) return;
+  closeCards();
+});
+applyLabel(); renderNode(); showLoading();
+// Hooks the AI Suite calls: the card was changed from the hub, or a model link
+// clicked inside a ComfyUI window started a download on this host.
+window.VBNodeChanged=function(){ loadNode(true); };
+// Pushed by the Suite while this computer has a place in line or a turn on this host (docs 7.4).
+// gone: the host stopped sharing (its long-poll gave up) - the picker stops showing an old line.
+window.VBShare=function(s){
+  if(!NODE || !s) return;
+  if(s.gone){ NODE.share=null; renderNode(); return; }
+  if(s.error) return;
+  NODE.share=s; shareChanged();
+};
+window.addEventListener('focus', shareLook);
+byId('nodeLine').addEventListener('mouseenter', shareLook);
+window.VBTrackJob=function(id, label){
+  if(!id) return;
+  if(!jobs[id]) jobs[id]={id:id, label:label||'a model', state:'queued', done_bytes:0, total_bytes:0, rate:0, misses:0};
+  renderTray(); poll();
+};
+let started=false;
+function start(){
+  if(started || !api()) return;
+  started=true;
+  call('theme_js').then(function(js){
+    if(typeof js!=='string') return;
+    // The palette script declares consts; make them globals so this page can read them.
+    try{ (0,eval)(js.replace(/const (THEME_VARS|THEMES)=/g, 'window.$1='));
+      call('theme').then(function(t){
+        if(!t || t.error) return;
+        try{
+          const p=Object.assign({}, (window.THEMES||{})[t.name]||{}, t.custom||{});
+          (window.THEME_VARS||[]).forEach(function(k){ if(p[k]) document.documentElement.style.setProperty('--'+k, p[k]); });
+        }catch(e){}
+      }); }catch(e){}
+  });
+  call('folders').then(function(fs){
+    FOLDERS=Array.isArray(fs) ? fs : [];
+    const s=byId('linkFolder');
+    FOLDERS.forEach(function(f){ if(f==='auto') return; const o=document.createElement('option'); o.value=f; o.textContent=f; s.appendChild(o); });
+  });
+  loadNode();
+  load();
+}
+window.addEventListener('pywebviewready', start);
+// The bridge may have finished before this script ran; only trust it once its methods are there.
+if(api() && typeof api().catalog==='function') start();
+</script>
+</body>
+</html>

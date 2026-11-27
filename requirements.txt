@@ -1,0 +1,39 @@
+# Core engine (types, loop, tools, permissions) is pure stdlib.
+# These are only needed for the specific brain / tool you use.
+
+# GeminiBrain (V1 cloud brain)
+# Pin >=1.10.0: FunctionDeclaration must accept `parameters_json_schema`.
+# (GeminiBrain also falls back to building a types.Schema if an older, satisfied
+# version lacks that kwarg, and self-checks at startup so a mismatch fails loudly
+# instead of being masked as a per-step brain error.)
+google-genai>=1.10.0,<3
+
+# OllamaBrain (V3) talks to Ollama's native /api/chat with `requests` (listed
+# under web tools below). The OpenAI client is no longer used by the app; kept
+# so older scripts that import it keep working.
+openai>=1.30.0
+
+# ssh_exec tool
+paramiko>=3.4.0
+
+# Optional: auto-load a local .env file (config.py reads it at import if present)
+python-dotenv>=1.0.0
+
+# Bootleg Claude desktop GUI (gui.py). On Windows 11 it renders via the built-in
+# Edge WebView2 runtime — no extra install. Verified with 6.2.1.
+pywebview>=6.0
+
+# Build-only (NOT needed to run the GUI): produce dist\BootlegClaude.exe via
+# build.bat. Kept as an explicit build dependency; build.bat also self-installs.
+pyinstaller>=6.0
+
+# Web tools (web_search / web_fetch). Lazy-imported: the app runs without them,
+# web tools just return an install hint until present.
+ddgs>=6.0
+requests>=2.31
+trafilatura>=1.8
+
+# Reading dropped files (attachments.py): PDF text, plus scanned PDF pages and TIFF
+# pictures turned into images for vision models. Word/Excel/PowerPoint need nothing extra.
+pypdf>=4.0
+pillow>=10.0

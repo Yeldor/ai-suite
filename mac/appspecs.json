@@ -1,0 +1,6256 @@
+{
+ "image_z_image_turbo": {
+  "inputs": [
+   {
+    "node": "57",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "57",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "57",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_qwen_image_2_1_image_edit": {
+  "inputs": [
+   {
+    "node": "459",
+    "widget": "prompt",
+    "label": "Describe the change"
+   },
+   {
+    "node": "470",
+    "widget": "image",
+    "label": "Image 1 (main)"
+   },
+   {
+    "node": "475",
+    "widget": "image",
+    "label": "Image 2 (reference)"
+   }
+  ],
+  "outputs": [
+   "461"
+  ]
+ },
+ "image_p_h3_image_edit": {
+  "inputs": [
+   {
+    "node": "24",
+    "widget": "value",
+    "label": "Describe the change"
+   },
+   {
+    "node": "26",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   16
+  ]
+ },
+ "image_p_h3_t2i": {
+  "inputs": [
+   {
+    "node": "29",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "32",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   16
+  ]
+ },
+ "image_qwen_image_2_1_t2i": {
+  "inputs": [
+   {
+    "node": "459",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "13",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "459",
+    "widget": "switch",
+    "label": "Let AI improve my prompt"
+   }
+  ],
+  "outputs": [
+   461
+  ]
+ },
+ "image_krea2_turbo_t2i": {
+  "inputs": [
+   {
+    "node": "30",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "49",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   "29"
+  ]
+ },
+ "image_qwen_image_edit_2509": {
+  "inputs": [
+   {
+    "node": "433",
+    "widget": "prompt",
+    "label": "Describe the change"
+   },
+   {
+    "node": "78",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   "469"
+  ]
+ },
+ "image_qwen_image_2_1_turbo_image_edit": {
+  "inputs": [
+   {
+    "node": "459",
+    "widget": "prompt",
+    "label": "Describe the change"
+   },
+   {
+    "node": "470",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   "461"
+  ]
+ },
+ "image_qwen_image_2_1_turbo_t2i": {
+  "inputs": [
+   {
+    "node": "459",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "13",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "459",
+    "widget": "switch",
+    "label": "Let AI improve my prompt"
+   }
+  ],
+  "outputs": [
+   461
+  ]
+ },
+ "image_minimax_h3_t2i": {
+  "inputs": [
+   {
+    "node": "58",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "79",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   48
+  ]
+ },
+ "image_moss_image_t2i": {
+  "inputs": [
+   {
+    "node": "18",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "18",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "18",
+    "widget": "switch",
+    "label": "Let AI improve my prompt"
+   },
+   {
+    "node": "19",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_minimax_h3_image_t2i": {
+  "inputs": [
+   {
+    "node": "23",
+    "widget": "replace",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "14",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_minimax_h3_image_edit": {
+  "inputs": [
+   {
+    "node": "43",
+    "widget": "value",
+    "label": "Describe the change"
+   },
+   {
+    "node": "45",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_moss_image_base_t2i": {
+  "inputs": [
+   {
+    "node": "18",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "18",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "18",
+    "widget": "switch",
+    "label": "Let AI improve my prompt"
+   },
+   {
+    "node": "19",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_moss_image_t2i_bboxes": {
+  "inputs": [
+   {
+    "node": "27",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "18",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "19",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_moss_image_base_t2i_bboxes": {
+  "inputs": [
+   {
+    "node": "36",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "18",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "33",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_moss_image_edit": {
+  "inputs": [
+   {
+    "node": "39",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "8",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "36",
+    "widget": "prompt",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_moss_image_color_depth_control": {
+  "inputs": [
+   {
+    "node": "5",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "55",
+    "widget": "image",
+    "label": "Pose reference photo"
+   },
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   85
+  ]
+ },
+ "image_flux2": {
+  "inputs": [
+   {
+    "node": "68",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "46",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_qwen_image_edit_2511_int8": {
+  "inputs": [
+   {
+    "node": "170",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "41",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "170",
+    "widget": "prompt_1",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   "195"
+  ]
+ },
+ "image_krea2_turbo_t2i_int8": {
+  "inputs": [
+   {
+    "node": "30",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "49",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   29
+  ]
+ },
+ "image_krea2_turbo_int8_image_style_reference": {
+  "inputs": [
+   {
+    "node": "30",
+    "widget": "value_2",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "69",
+    "widget": "image",
+    "label": "Style reference image"
+   },
+   {
+    "node": "71",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   29
+  ]
+ },
+ "image_qwen_image_edit_2511": {
+  "inputs": [
+   {
+    "node": "170",
+    "widget": "prompt",
+    "label": "Describe the change"
+   },
+   {
+    "node": "41",
+    "widget": "image",
+    "label": "Image 1 (object)"
+   },
+   {
+    "node": "83",
+    "widget": "image",
+    "label": "Image 2 (material)"
+   },
+   {
+    "node": "170",
+    "widget": "prompt_1",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_z_image_turbo_int8": {
+  "inputs": [
+   {
+    "node": "57",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "57",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "57",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_firered_image_edit1_1": {
+  "inputs": [
+   {
+    "node": "192",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "143",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_flux2_text_to_image": {
+  "inputs": [
+   {
+    "node": "98",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "98",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "98",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_flux2_klein_image_edit_4b_base": {
+  "inputs": [
+   {
+    "node": "75",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "76",
+    "widget": "image",
+    "label": "Your image 1"
+   },
+   {
+    "node": "81",
+    "widget": "image",
+    "label": "Your image 2"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "image_flux2_klein_image_edit_4b_distilled": {
+  "inputs": [
+   {
+    "node": "75",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "76",
+    "widget": "image",
+    "label": "Your photo"
+   },
+   {
+    "node": "81",
+    "widget": "image",
+    "label": "Reference image"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "flux_fill_inpaint_example": {
+  "inputs": [
+   {
+    "node": "47",
+    "widget": "text",
+    "label": "Describe what to fill in"
+   },
+   {
+    "node": "17",
+    "widget": "image",
+    "label": "Image with area to fill"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "flux_kontext_dev_basic": {
+  "inputs": [
+   {
+    "node": "192",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "190",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   136
+  ]
+ },
+ "image_flux2_klein_text_to_image": {
+  "inputs": [
+   {
+    "node": "76",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "75",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "75",
+    "widget": "value_1",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_anima_base_v1": {
+  "inputs": [
+   {
+    "node": "90",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "90",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "91",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   46
+  ]
+ },
+ "image_anima_preview": {
+  "inputs": [
+   {
+    "node": "60",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "60",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "60",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   46
+  ]
+ },
+ "image_sdxl_simple": {
+  "inputs": [
+   {
+    "node": "10",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "11",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "13",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "13",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   7
+  ]
+ },
+ "image_qwen_Image_2512": {
+  "inputs": [
+   {
+    "node": "238",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "238",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "238",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "image_qwen_image_instantx_inpainting_controlnet": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "71",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   "163",
+   "60"
+  ]
+ },
+ "flux1_dev_uso_reference_image_gen": {
+  "inputs": [
+   {
+    "node": "112",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "47",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "112",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "112",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "flux1_krea_dev": {
+  "inputs": [
+   {
+    "node": "200",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "200",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "200",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "flux_dev_full_text_to_image": {
+  "inputs": [
+   {
+    "node": "194",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "194",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "194",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_fibo2_edit_turbo_pe": {
+  "inputs": [
+   {
+    "node": "13",
+    "widget": "value",
+    "label": "Describe the change"
+   },
+   {
+    "node": "10",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   7
+  ]
+ },
+ "image_fibo2_edit_dev_pe": {
+  "inputs": [
+   {
+    "node": "13",
+    "widget": "value",
+    "label": "Describe the change"
+   },
+   {
+    "node": "10",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   7
+  ]
+ },
+ "flux_canny_model_example": {
+  "inputs": [
+   {
+    "node": "23",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "17",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "flux_dev_checkpoint_example": {
+  "inputs": [
+   {
+    "node": "56",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "56",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "56",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_flux2_fp8": {
+  "inputs": [
+   {
+    "node": "62",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "46",
+    "widget": "image",
+    "label": "Design to apply"
+   },
+   {
+    "node": "42",
+    "widget": "image",
+    "label": "Product photo"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "flux_fill_outpaint_example": {
+  "inputs": [
+   {
+    "node": "23",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "17",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "44",
+    "widget": "left",
+    "label": "Extend left (px)"
+   },
+   {
+    "node": "44",
+    "widget": "right",
+    "label": "Extend right (px)"
+   },
+   {
+    "node": "44",
+    "widget": "top",
+    "label": "Extend top (px)"
+   },
+   {
+    "node": "44",
+    "widget": "bottom",
+    "label": "Extend bottom (px)"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "image_z_image": {
+  "inputs": [
+   {
+    "node": "76",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "76",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "94",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   95
+  ]
+ },
+ "image_ideogram4_t2i": {
+  "inputs": [
+   {
+    "node": "98",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "37",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   158
+  ]
+ },
+ "image_ideogram4_t2i_int8": {
+  "inputs": [
+   {
+    "node": "98",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "37",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   158
+  ]
+ },
+ "image_netayume_lumina_t2i": {
+  "inputs": [
+   {
+    "node": "48",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "48",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "48",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_z_image_turbo_fun_union_controlnet": {
+  "inputs": [
+   {
+    "node": "70",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "58",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "image_mage_flow_t2i_int8": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "12",
+    "widget": "negative_prompt",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "27",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   10
+  ]
+ },
+ "image_mage_flow_edit_turbo_int8": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "10"
+  ]
+ },
+ "image_mage_flow_turbo_t2i_int8": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "27",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   10
+  ]
+ },
+ "image_qwen_image_edit": {
+  "inputs": [
+   {
+    "node": "102",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "78",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "templates-image_to_real": {
+  "inputs": [
+   {
+    "node": "17",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "14",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   18
+  ]
+ },
+ "image_qwen_image_edit_2509_relight": {
+  "inputs": [
+   {
+    "node": "15",
+    "widget": "value",
+    "label": "Describe the lighting"
+   },
+   {
+    "node": "11",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   "12"
+  ]
+ },
+ "image_boogu_image_0_1_edit": {
+  "inputs": [
+   {
+    "node": "45",
+    "widget": "prompt",
+    "label": "Describe the change"
+   },
+   {
+    "node": "32",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   "44"
+  ]
+ },
+ "video_bernini_r_image_editing": {
+  "inputs": [
+   {
+    "node": "76",
+    "widget": "text",
+    "label": "Describe the change"
+   },
+   {
+    "node": "114",
+    "widget": "image",
+    "label": "Your photo"
+   }
+  ],
+  "outputs": [
+   "115"
+  ]
+ },
+ "image_qwen_image_2512_with_2steps_lora": {
+  "inputs": [
+   {
+    "node": "108",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "107",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "107",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   123
+  ]
+ },
+ "template_qwen_image_illustration_lora": {
+  "inputs": [
+   {
+    "node": "76",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "76",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "76",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "image_qwen_image": {
+  "inputs": [
+   {
+    "node": "76",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "76",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "76",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "image_qwen_image_instantx_controlnet": {
+  "inputs": [
+   {
+    "node": "111",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "71",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "60",
+   "73"
+  ]
+ },
+ "sd3.5_simple_example": {
+  "inputs": [
+   {
+    "node": "16",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "40",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "53",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "53",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "sdxl_simple_example": {
+  "inputs": [
+   {
+    "node": "51",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "50",
+    "widget": "value",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "5",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "5",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "19"
+  ]
+ },
+ "sdxlturbo_example": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "5",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "5",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "27"
+  ]
+ },
+ "sd3.5_large_depth": {
+  "inputs": [
+   {
+    "node": "57",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "45",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "33",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "33",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9",
+   "73"
+  ]
+ },
+ "sdxl_refiner_prompt_example": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "15",
+    "widget": "text",
+    "label": "Detail prompt (final pass)"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "5",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "5",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "19"
+  ]
+ },
+ "image_flux.1_fill_dev_OneReward": {
+  "inputs": [
+   {
+    "node": "108",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "17",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   62
+  ]
+ },
+ "image_hidream_o1": {
+  "inputs": [
+   {
+    "node": "171",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "213",
+    "widget": "image",
+    "label": "Your photo (if editing)"
+   },
+   {
+    "node": "154",
+    "widget": "value",
+    "label": "Edit my photo instead"
+   },
+   {
+    "node": "156",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "156",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   227
+  ]
+ },
+ "image_hidream_o1_dev": {
+  "inputs": [
+   {
+    "node": "171",
+    "widget": "value",
+    "label": "Describe the change"
+   },
+   {
+    "node": "213",
+    "widget": "image",
+    "label": "Your photo"
+   },
+   {
+    "node": "154",
+    "widget": "value",
+    "label": "Edit my photo"
+   }
+  ],
+  "outputs": [
+   227
+  ]
+ },
+ "hidream_e1_1": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "13",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "hidream_i1_dev": {
+  "inputs": [
+   {
+    "node": "16",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "53",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "53",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_newbieimage_exp0_1-t2i": {
+  "inputs": [
+   {
+    "node": "44",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "48",
+    "widget": "value",
+    "label": "Character tags (optional)"
+   },
+   {
+    "node": "41",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "41",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "flux_schnell_full_text_to_image": {
+  "inputs": [
+   {
+    "node": "41",
+    "widget": "t5xxl",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "41",
+    "widget": "clip_l",
+    "label": "Short version (keywords)"
+   },
+   {
+    "node": "27",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "27",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_chroma_text_to_image": {
+  "inputs": [
+   {
+    "node": "748",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "749",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "737",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "737",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   740
+  ]
+ },
+ "flux_redux_model_example": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "40",
+    "widget": "image",
+    "label": "Style reference image 1"
+   },
+   {
+    "node": "47",
+    "widget": "image",
+    "label": "Style reference image 2"
+   },
+   {
+    "node": "34",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "35",
+    "widget": "value",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "flux_schnell": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "27",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "27",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "image_mage_flow_edit_int8": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "10"
+  ]
+ },
+ "image-qwen_image_edit_2511_lora_inflation": {
+  "inputs": [
+   {
+    "node": "89",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "41",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_chrono_edit_14B": {
+  "inputs": [
+   {
+    "node": "97",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "97",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "97",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "image_z_image_int8": {
+  "inputs": [
+   {
+    "node": "76",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "76",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "94",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   95
+  ]
+ },
+ "image_lens_t2i": {
+  "inputs": [
+   {
+    "node": "34",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "34",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "35",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   43
+  ]
+ },
+ "image_lens_turbo_t2i": {
+  "inputs": [
+   {
+    "node": "34",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "35",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   43
+  ]
+ },
+ "image_longcat_image_edit": {
+  "inputs": [
+   {
+    "node": "22",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "13",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_qwen_Image_2512_controlnet": {
+  "inputs": [
+   {
+    "node": "86",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "121",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "image_boogu_image_0_1_turbo_t2i": {
+  "inputs": [
+   {
+    "node": "34",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "35",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   33
+  ]
+ },
+ "image_boogu_image_0_1_edit_int8": {
+  "inputs": [
+   {
+    "node": "45",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "32",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "55"
+  ]
+ },
+ "image_kandinsky5_t2i": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "12",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "12",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   16
+  ]
+ },
+ "image_qwen_image_union_control_lora": {
+  "inputs": [
+   {
+    "node": "84",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "73",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "image_qwen_image_controlnet_patch": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "71",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   "73",
+   "60"
+  ]
+ },
+ "hidream_i1_full": {
+  "inputs": [
+   {
+    "node": "91",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "85",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "86",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "86",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   90
+  ]
+ },
+ "hidream_e1_full": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe the change"
+   },
+   {
+    "node": "13",
+    "widget": "image",
+    "label": "Your photo"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_omnigen2_t2i": {
+  "inputs": [
+   {
+    "node": "42",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "42",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "42",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_omnigen2_image_edit": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe the change"
+   },
+   {
+    "node": "16",
+    "widget": "image",
+    "label": "Your photo"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_flux2_klein_9b_kv_image_edit": {
+  "inputs": [
+   {
+    "node": "135",
+    "widget": "text",
+    "label": "Describe the change"
+   },
+   {
+    "node": "76",
+    "widget": "image",
+    "label": "Image 1 (main photo)"
+   },
+   {
+    "node": "81",
+    "widget": "image",
+    "label": "Image 2 (reference)"
+   }
+  ],
+  "outputs": [
+   94
+  ]
+ },
+ "flux_depth_lora_example": {
+  "inputs": [
+   {
+    "node": "150",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "17",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "Image_capybara_v0_1_image_edit": {
+  "inputs": [
+   {
+    "node": "103",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "80",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   102
+  ]
+ },
+ "Image_capybara_v0_1_text_to_image": {
+  "inputs": [
+   {
+    "node": "103",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "103",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "103",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   102
+  ]
+ },
+ "image_chroma1_radiance_text_to_image": {
+  "inputs": [
+   {
+    "node": "762",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "762",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "762",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   740
+  ]
+ },
+ "image_ernie_image_turbo": {
+  "inputs": [
+   {
+    "node": "88",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "88",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "88",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   73
+  ]
+ },
+ "image_ernie_image": {
+  "inputs": [
+   {
+    "node": "88",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "88",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "88",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   73
+  ]
+ },
+ "sd3.5_large_canny_controlnet_example": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "45",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "33",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "33",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9",
+   "49"
+  ]
+ },
+ "sd3.5_large_blur": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "57",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "33",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "33",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "sdxl_revision_text_prompts": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "34",
+    "widget": "image",
+    "label": "Reference image 1"
+   },
+   {
+    "node": "38",
+    "widget": "image",
+    "label": "Reference image 2"
+   },
+   {
+    "node": "5",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "5",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "image_pixeldit_t2i": {
+  "inputs": [
+   {
+    "node": "44",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "44",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "46",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   43
+  ]
+ },
+ "image_longcat_text_to_image": {
+  "inputs": [
+   {
+    "node": "13",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "14",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "template_qwen_Image_2512_360_lora": {
+  "inputs": [
+   {
+    "node": "269",
+    "widget": "value",
+    "label": "Describe the 360 scene"
+   }
+  ],
+  "outputs": [
+   "60"
+  ]
+ },
+ "hidream_i1_fast": {
+  "inputs": [
+   {
+    "node": "85",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "84",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "84",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   88
+  ]
+ },
+ "image_ovis_text_to_image": {
+  "inputs": [
+   {
+    "node": "57",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "57",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "57",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "9"
+  ]
+ },
+ "template_sugar_coated_gummy_style_qwen": {
+  "inputs": [
+   {
+    "node": "76",
+    "widget": "string_a",
+    "label": "Animal or subject"
+   },
+   {
+    "node": "76",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "76",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   60
+  ]
+ },
+ "image_ming_image_01_design_image_edit": {
+  "inputs": [
+   {
+    "node": "93",
+    "widget": "high_level_description",
+    "label": "Describe the design"
+   },
+   {
+    "node": "49",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "93",
+    "widget": "background",
+    "label": "Describe the background"
+   },
+   {
+    "node": "93",
+    "widget": "style.art_style",
+    "label": "Art style"
+   },
+   {
+    "node": "93",
+    "widget": "aesthetics",
+    "label": "Mood / aesthetic"
+   }
+  ],
+  "outputs": [
+   "344"
+  ]
+ },
+ "image_ming_image_01_design_t2i": {
+  "inputs": [
+   {
+    "node": "80",
+    "widget": "value_2",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "75",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   }
+  ],
+  "outputs": [
+   84
+  ]
+ },
+ "image_anima_lllite_any_control_to_image": {
+  "inputs": [
+   {
+    "node": "88",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "91",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "88",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   46
+  ]
+ },
+ "image_anima_lllite_image_inpainting": {
+  "inputs": [
+   {
+    "node": "88",
+    "widget": "text",
+    "label": "Describe what goes there"
+   },
+   {
+    "node": "91",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "694",
+    "widget": "mask",
+    "label": "Paint the area to change"
+   },
+   {
+    "node": "88",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   46
+  ]
+ },
+ "image_anima_lllite_depth_control_to_image": {
+  "inputs": [
+   {
+    "node": "88",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "91",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "88",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   46
+  ]
+ },
+ "image_joyai_image_edit": {
+  "inputs": [
+   {
+    "node": "170",
+    "widget": "prompt",
+    "label": "Describe the change"
+   },
+   {
+    "node": "41",
+    "widget": "image",
+    "label": "Image to edit"
+   },
+   {
+    "node": "170",
+    "widget": "negative_prompt",
+    "label": "Leave out (optional)"
+   }
+  ],
+  "outputs": [
+   "182"
+  ]
+ },
+ "template_qwen_image_edit_2511_systms_action": {
+  "inputs": [
+   {
+    "node": "170",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "223",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "utility_seedvr2_7b_int8_upscale_image": {
+  "inputs": [
+   {
+    "node": "1",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "66",
+    "widget": "resize_type.multiplier",
+    "label": "Upscale factor"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "template_qwen_multiangle.app": {
+  "inputs": [
+   {
+    "node": "1",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "221",
+    "widget": "horizontal_angle",
+    "label": "Turn around subject (deg)"
+   },
+   {
+    "node": "221",
+    "widget": "vertical_angle",
+    "label": "Up/down angle (deg)"
+   },
+   {
+    "node": "221",
+    "widget": "zoom",
+    "label": "Zoom"
+   }
+  ],
+  "outputs": [
+   2
+  ]
+ },
+ "utility_z_image_turbo_2k_upscaler.app": {
+  "inputs": [
+   {
+    "node": "77",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "87",
+    "widget": "text",
+    "label": "Describe the image (optional)"
+   },
+   {
+    "node": "87",
+    "widget": "denoise",
+    "label": "Added detail (0-1)"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "image_marigold_v2_depth_estimation": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "23"
+  ]
+ },
+ "image_qwen_image_2_1_background_removal": {
+  "inputs": [
+   {
+    "node": "470",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "461"
+  ]
+ },
+ "utility_seedvr2_3b_int8_upscale_image": {
+  "inputs": [
+   {
+    "node": "1",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "66",
+    "widget": "resize_type.multiplier",
+    "label": "Upscale factor"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "utility_image_segment_sam3": {
+  "inputs": [
+   {
+    "node": "99",
+    "widget": "text",
+    "label": "What to select (e.g. guitar)"
+   },
+   {
+    "node": "79",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "106"
+  ]
+ },
+ "utility_moge3_geometry_estimation": {
+  "inputs": [
+   {
+    "node": "3",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "6"
+  ]
+ },
+ "image_qwen_image_layered": {
+  "inputs": [
+   {
+    "node": "74",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "116",
+    "widget": "value",
+    "label": "Describe the image"
+   },
+   {
+    "node": "83",
+    "widget": "layers",
+    "label": "Number of layers"
+   }
+  ],
+  "outputs": [
+   "60"
+  ]
+ },
+ "utility_birefnet_remove_background": {
+  "inputs": [
+   {
+    "node": "17",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "18"
+  ]
+ },
+ "utility_depth_anything3_image_depth_estimation": {
+  "inputs": [
+   {
+    "node": "85",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "6"
+  ]
+ },
+ "image_marigold_v2_surface_normal_estimation": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "23"
+  ]
+ },
+ "image_marigold_v2_albedo_estimation": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "23"
+  ]
+ },
+ "utility_sdpose_ood_image_to_pose": {
+  "inputs": [
+   {
+    "node": "667",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   669
+  ]
+ },
+ "utility_interpolation_image_upscale": {
+  "inputs": [
+   {
+    "node": "2",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "3",
+    "widget": "scale_by",
+    "label": "Scale by"
+   }
+  ],
+  "outputs": [
+   5
+  ]
+ },
+ "image_qwen_image_layered_control": {
+  "inputs": [
+   {
+    "node": "83",
+    "widget": "text",
+    "label": "What to separate (e.g. guitar)"
+   },
+   {
+    "node": "74",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "60"
+  ]
+ },
+ "image_lotus_depth_v1_1": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   9
+  ]
+ },
+ "utility_moge_depth_estimation": {
+  "inputs": [
+   {
+    "node": "9",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "17",
+   "26"
+  ]
+ },
+ "utility_sdpose_multi_person": {
+  "inputs": [
+   {
+    "node": "679",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "675",
+    "widget": "max_detections",
+    "label": "Max people to detect"
+   }
+  ],
+  "outputs": [
+   "680",
+   "685"
+  ]
+ },
+ "utility_pid_latent_upscale_dit": {
+  "inputs": [
+   {
+    "node": "232",
+    "widget": "value",
+    "label": "Describe what you want"
+   }
+  ],
+  "outputs": [
+   "96",
+   "233"
+  ]
+ },
+ "video_minimax_h3_i2v": {
+  "inputs": [
+   {
+    "node": "105",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "114",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "105",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_minimax_h3_r2v": {
+  "inputs": [
+   {
+    "node": "138",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "137",
+    "widget": "image",
+    "label": "Reference image 1"
+   },
+   {
+    "node": "139",
+    "widget": "image",
+    "label": "Reference image 2"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "132",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_minimax_h3_t2v": {
+  "inputs": [
+   {
+    "node": "140",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "140",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_pika_h3_flex_t2v": {
+  "inputs": [
+   {
+    "node": "140",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "140",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_pika_h3_flex_fl2va": {
+  "inputs": [
+   {
+    "node": "140",
+    "widget": "prompt",
+    "label": "Describe the motion"
+   },
+   {
+    "node": "148",
+    "widget": "image",
+    "label": "First frame"
+   },
+   {
+    "node": "147",
+    "widget": "image",
+    "label": "Last frame"
+   },
+   {
+    "node": "140",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_pika_h3_flex_ref2va": {
+  "inputs": [
+   {
+    "node": "138",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "149",
+    "widget": "image",
+    "label": "Reference image 1"
+   },
+   {
+    "node": "150",
+    "widget": "image",
+    "label": "Reference image 2"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "132",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_fasth3_ominiref_r2v": {
+  "inputs": [
+   {
+    "node": "138",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "137",
+    "widget": "image",
+    "label": "Reference image"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "132",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "92"
+  ]
+ },
+ "video_ltx2_3_i2v": {
+  "inputs": [
+   {
+    "node": "320",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "269",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "320",
+    "widget": "value_2",
+    "label": "Width"
+   },
+   {
+    "node": "320",
+    "widget": "value_3",
+    "label": "Height"
+   },
+   {
+    "node": "320",
+    "widget": "value_4",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "75"
+  ]
+ },
+ "video_wan2_2_14B_i2v": {
+  "inputs": [
+   {
+    "node": "129",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "97",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "129",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "129",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "129",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   108
+  ]
+ },
+ "video_fastvideo_fasth3_i2v": {
+  "inputs": [
+   {
+    "node": "105",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "136",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "105",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_fastvideo_fasth3_t2v": {
+  "inputs": [
+   {
+    "node": "105",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "143",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "105",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   92
+  ]
+ },
+ "video_ltx2_3_ia2v": {
+  "inputs": [
+   {
+    "node": "340",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "269",
+    "widget": "image",
+    "label": "Your photo"
+   },
+   {
+    "node": "276",
+    "widget": "audio",
+    "label": "Voice / audio clip"
+   },
+   {
+    "node": "340",
+    "widget": "value_4",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "340",
+    "widget": "value_1",
+    "label": "Width"
+   },
+   {
+    "node": "340",
+    "widget": "value_2",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   341
+  ]
+ },
+ "video_ltx2_3_t2v": {
+  "inputs": [
+   {
+    "node": "267",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "267",
+    "widget": "value_2",
+    "label": "Width"
+   },
+   {
+    "node": "267",
+    "widget": "value_3",
+    "label": "Height"
+   },
+   {
+    "node": "267",
+    "widget": "value_4",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   75
+  ]
+ },
+ "video_wan_animate2": {
+  "inputs": [
+   {
+    "node": "672",
+    "widget": "text_1",
+    "label": "Describe character & scene"
+   },
+   {
+    "node": "672",
+    "widget": "text_2",
+    "label": "Describe the motion"
+   },
+   {
+    "node": "189",
+    "widget": "image",
+    "label": "Character image"
+   },
+   {
+    "node": "240",
+    "widget": "file",
+    "label": "Motion video"
+   },
+   {
+    "node": "672",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "672",
+    "widget": "resize_type.width",
+    "label": "Width"
+   },
+   {
+    "node": "672",
+    "widget": "resize_type.height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "246",
+   "292"
+  ]
+ },
+ "video_wan_animate2_distilled": {
+  "inputs": [
+   {
+    "node": "605",
+    "widget": "value",
+    "label": "Describe the character"
+   },
+   {
+    "node": "604",
+    "widget": "value",
+    "label": "Describe the motion"
+   },
+   {
+    "node": "189",
+    "widget": "image",
+    "label": "Character image"
+   },
+   {
+    "node": "240",
+    "widget": "file",
+    "label": "Motion video"
+   },
+   {
+    "node": "261",
+    "widget": "resize_type.width",
+    "label": "Width"
+   },
+   {
+    "node": "261",
+    "widget": "resize_type.height_1",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "246",
+   "292"
+  ]
+ },
+ "video_wan21_scail2_character_replacement": {
+  "inputs": [
+   {
+    "node": "213",
+    "widget": "text",
+    "label": "Describe the new character"
+   },
+   {
+    "node": "262",
+    "widget": "text",
+    "label": "Repeat description (part 2)"
+   },
+   {
+    "node": "213",
+    "widget": "text_1",
+    "label": "Who to replace in the video"
+   },
+   {
+    "node": "262",
+    "widget": "text_1",
+    "label": "Who to replace (part 2)"
+   },
+   {
+    "node": "30",
+    "widget": "image",
+    "label": "New character image"
+   },
+   {
+    "node": "155",
+    "widget": "file",
+    "label": "Your video"
+   }
+  ],
+  "outputs": [
+   "271"
+  ]
+ },
+ "video_wan21_scail2_character_replacement_int8": {
+  "inputs": [
+   {
+    "node": "213",
+    "widget": "text",
+    "label": "Describe the new character"
+   },
+   {
+    "node": "262",
+    "widget": "text",
+    "label": "Repeat description (part 2)"
+   },
+   {
+    "node": "213",
+    "widget": "text_1",
+    "label": "Who to replace in the video"
+   },
+   {
+    "node": "262",
+    "widget": "text_1",
+    "label": "Who to replace (part 2)"
+   },
+   {
+    "node": "30",
+    "widget": "image",
+    "label": "New character image"
+   },
+   {
+    "node": "155",
+    "widget": "file",
+    "label": "Your video"
+   }
+  ],
+  "outputs": [
+   271
+  ]
+ },
+ "video_minimax_h3_multiframe_reference": {
+  "inputs": [
+   {
+    "node": "138",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "164",
+    "widget": "image",
+    "label": "Subject reference image"
+   },
+   {
+    "node": "157",
+    "widget": "image",
+    "label": "Frame at 1.5 seconds"
+   },
+   {
+    "node": "159",
+    "widget": "image",
+    "label": "Frame at 3 seconds"
+   },
+   {
+    "node": "167",
+    "widget": "image",
+    "label": "Frame at 5 seconds"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "132",
+    "widget": "value",
+    "label": "Length (seconds, 5 or more)"
+   }
+  ],
+  "outputs": [
+   "92"
+  ]
+ },
+ "video_minimax_h3_fun_controlnet_union": {
+  "inputs": [
+   {
+    "node": "138",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "174",
+    "widget": "file",
+    "label": "Motion video"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "132",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "707"
+  ]
+ },
+ "video_wan2_2_14B_t2v": {
+  "inputs": [
+   {
+    "node": "128",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "128",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "128",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "128",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "80"
+  ]
+ },
+ "video_wan_vace_inpainting": {
+  "inputs": [
+   {
+    "node": "306",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "306",
+    "widget": "text_1",
+    "label": "What to replace"
+   },
+   {
+    "node": "209",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "162",
+    "widget": "image",
+    "label": "Replacement reference image"
+   },
+   {
+    "node": "306",
+    "widget": "length",
+    "label": "Length (frames)"
+   },
+   {
+    "node": "306",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "306",
+    "widget": "value_1",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "69"
+  ]
+ },
+ "video_wan2_2_14B_flf2v": {
+  "inputs": [
+   {
+    "node": "90",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "80",
+    "widget": "image",
+    "label": "First frame"
+   },
+   {
+    "node": "89",
+    "widget": "image",
+    "label": "Last frame"
+   },
+   {
+    "node": "78",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "81",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "81",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "81",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "83"
+  ]
+ },
+ "video_wan2_2_5B_ti2v": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "55",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "55",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "55",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "58"
+  ]
+ },
+ "video_wan_vace_14B_v2v": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "145",
+    "widget": "file",
+    "label": "Control video"
+   },
+   {
+    "node": "134",
+    "widget": "image",
+    "label": "Reference image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "49",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "49",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "49",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   114
+  ]
+ },
+ "image_to_video_wan": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "50",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "50",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "50",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "56"
+  ]
+ },
+ "video_wan2_2_14B_fun_control": {
+  "inputs": [
+   {
+    "node": "99",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "145",
+    "widget": "image",
+    "label": "Start image"
+   },
+   {
+    "node": "158",
+    "widget": "file",
+    "label": "Control video"
+   },
+   {
+    "node": "91",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "160",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "160",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "160",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "98"
+  ]
+ },
+ "video_bernini_r_video_editing": {
+  "inputs": [
+   {
+    "node": "298",
+    "widget": "value",
+    "label": "Describe the change"
+   },
+   {
+    "node": "47",
+    "widget": "file",
+    "label": "Video to edit"
+   },
+   {
+    "node": "109",
+    "widget": "duration",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "298",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "298",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "46"
+  ]
+ },
+ "video_ltx2_3_flf2v": {
+  "inputs": [
+   {
+    "node": "129",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "31",
+    "widget": "image",
+    "label": "First frame"
+   },
+   {
+    "node": "39",
+    "widget": "image",
+    "label": "Last frame"
+   },
+   {
+    "node": "129",
+    "widget": "value_2",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "129",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "129",
+    "widget": "value_1",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   68
+  ]
+ },
+ "video_ltx2_3_id_lora": {
+  "inputs": [
+   {
+    "node": "340",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "269",
+    "widget": "image",
+    "label": "Person's photo"
+   },
+   {
+    "node": "276",
+    "widget": "audio",
+    "label": "Voice sample"
+   },
+   {
+    "node": "340",
+    "widget": "value_4",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "340",
+    "widget": "value_1",
+    "label": "Width"
+   },
+   {
+    "node": "340",
+    "widget": "value_2",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   341
+  ]
+ },
+ "video_ltx2_3_ic_lora": {
+  "inputs": [
+   {
+    "node": "129",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "199",
+    "widget": "file",
+    "label": "Control video"
+   },
+   {
+    "node": "200",
+    "widget": "image",
+    "label": "First frame image"
+   },
+   {
+    "node": "692",
+    "widget": "duration",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "129",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "129",
+    "widget": "value_1",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "68"
+  ]
+ },
+ "video_ltx2_i2v": {
+  "inputs": [
+   {
+    "node": "92",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "98",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "92",
+    "widget": "value",
+    "label": "Length (frames)"
+   },
+   {
+    "node": "102",
+    "widget": "resize_type.width",
+    "label": "Width"
+   },
+   {
+    "node": "102",
+    "widget": "resize_type.height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   75
+  ]
+ },
+ "video_ltx2_i2v_distilled": {
+  "inputs": [
+   {
+    "node": "92",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "98",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "92",
+    "widget": "value",
+    "label": "Length (frames)"
+   },
+   {
+    "node": "102",
+    "widget": "resize_type.width",
+    "label": "Width"
+   },
+   {
+    "node": "102",
+    "widget": "resize_type.height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "75"
+  ]
+ },
+ "video_ltx2_t2v": {
+  "inputs": [
+   {
+    "node": "92",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "92",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "92",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "92",
+    "widget": "value",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   75
+  ]
+ },
+ "video_ltx2_canny_to_video": {
+  "inputs": [
+   {
+    "node": "143",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "127",
+    "widget": "file",
+    "label": "Source video"
+   },
+   {
+    "node": "160",
+    "widget": "image",
+    "label": "First frame image"
+   },
+   {
+    "node": "168",
+    "widget": "value",
+    "label": "Length (frames)"
+   },
+   {
+    "node": "166",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "167",
+    "widget": "value",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "175"
+  ]
+ },
+ "video_hunyuan_video_1.5_720p_i2v": {
+  "inputs": [
+   {
+    "node": "44",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "80",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "93",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "78",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "78",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "78",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "102"
+  ]
+ },
+ "video_hunyuan_video_1.5_720p_t2v": {
+  "inputs": [
+   {
+    "node": "44",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "93",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "124",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "124",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "124",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   102
+  ]
+ },
+ "templates-6-key-frames": {
+  "inputs": [
+   {
+    "node": "140",
+    "widget": "text",
+    "label": "Describe motion (frames 1-2)"
+   },
+   {
+    "node": "62",
+    "widget": "image",
+    "label": "Key frame 1 (start)"
+   },
+   {
+    "node": "122",
+    "widget": "image",
+    "label": "Key frame 2"
+   },
+   {
+    "node": "124",
+    "widget": "image",
+    "label": "Key frame 3"
+   },
+   {
+    "node": "126",
+    "widget": "image",
+    "label": "Key frame 4"
+   },
+   {
+    "node": "128",
+    "widget": "image",
+    "label": "Key frame 5"
+   },
+   {
+    "node": "130",
+    "widget": "image",
+    "label": "Key frame 6 (end)"
+   }
+  ],
+  "outputs": [
+   "146"
+  ]
+ },
+ "video_wan2_2_14B_s2v": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "Your photo"
+   },
+   {
+    "node": "58",
+    "widget": "audio",
+    "label": "Voice or music"
+   },
+   {
+    "node": "93",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "93",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "113"
+  ]
+ },
+ "text_to_video_wan": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "40",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "40",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "40",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "50"
+  ]
+ },
+ "video_wan_vace_outpainting": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe the full scene"
+   },
+   {
+    "node": "71",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "137",
+    "widget": "value",
+    "label": "Output width"
+   },
+   {
+    "node": "139",
+    "widget": "value",
+    "label": "Output height"
+   },
+   {
+    "node": "131",
+    "widget": "value",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "69"
+  ]
+ },
+ "video_causal_forcing_i2v": {
+  "inputs": [
+   {
+    "node": "29",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "18",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "29",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "29",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "29",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "16"
+  ]
+ },
+ "video_wan_vace_14B_ref2v": {
+  "inputs": [
+   {
+    "node": "105",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "73",
+    "widget": "image",
+    "label": "Reference image"
+   },
+   {
+    "node": "158",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "159",
+    "widget": "value",
+    "label": "Height"
+   },
+   {
+    "node": "109",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "69"
+  ]
+ },
+ "wan2.1_fun_control": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "Starting image"
+   },
+   {
+    "node": "80",
+    "widget": "file",
+    "label": "Motion guide video"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "55",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "55",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "55",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "78"
+  ]
+ },
+ "video_wan_vace_flf2v": {
+  "inputs": [
+   {
+    "node": "220",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "144",
+    "widget": "image",
+    "label": "First frame"
+   },
+   {
+    "node": "147",
+    "widget": "image",
+    "label": "Last frame"
+   },
+   {
+    "node": "220",
+    "widget": "text_1",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "220",
+    "widget": "value_1",
+    "label": "Width"
+   },
+   {
+    "node": "220",
+    "widget": "value_2",
+    "label": "Height"
+   },
+   {
+    "node": "220",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   69
+  ]
+ },
+ "video_wan_dancer": {
+  "inputs": [
+   {
+    "node": "547",
+    "widget": "image",
+    "label": "Dancer photo"
+   },
+   {
+    "node": "548",
+    "widget": "audio",
+    "label": "Music"
+   },
+   {
+    "node": "696",
+    "widget": "choice",
+    "label": "Dance style"
+   },
+   {
+    "node": "696",
+    "widget": "choice_1",
+    "label": "How much movement"
+   },
+   {
+    "node": "696",
+    "widget": "choice_2",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "696",
+    "widget": "duration",
+    "label": "Music to use (seconds)"
+   }
+  ],
+  "outputs": [
+   "699"
+  ]
+ },
+ "video_wan2_2_14B_fun_camera": {
+  "inputs": [
+   {
+    "node": "107",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "97",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "99",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "108",
+    "widget": "camera_pose",
+    "label": "Camera move"
+   },
+   {
+    "node": "108",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "108",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "108",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "106"
+  ]
+ },
+ "video_wan2.1_fun_camera_v1.1_14B": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "57",
+    "widget": "camera_pose",
+    "label": "Camera move"
+   },
+   {
+    "node": "57",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "57",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "57",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "59"
+  ]
+ },
+ "video_wan2.1_fun_camera_v1.1_1.3B": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "57",
+    "widget": "camera_pose",
+    "label": "Camera move"
+   },
+   {
+    "node": "57",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "57",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "57",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "59"
+  ]
+ },
+ "video_kandinsky5_t2v": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "12",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "12",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "12",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "11"
+  ]
+ },
+ "video_wan2_1_infinitetalk": {
+  "inputs": [
+   {
+    "node": "188",
+    "widget": "text",
+    "label": "Describe the scene"
+   },
+   {
+    "node": "32",
+    "widget": "image",
+    "label": "Photo of the two people"
+   },
+   {
+    "node": "24",
+    "widget": "audio",
+    "label": "Person 1's voice"
+   },
+   {
+    "node": "90",
+    "widget": "audio",
+    "label": "Person 2's voice"
+   },
+   {
+    "node": "174",
+    "widget": "mask",
+    "label": "Paint over person 1"
+   },
+   {
+    "node": "175",
+    "widget": "mask",
+    "label": "Paint over person 2"
+   },
+   {
+    "node": "149",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "150",
+    "widget": "value",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   141
+  ]
+ },
+ "video_capybara_v0_1_video_edit": {
+  "inputs": [
+   {
+    "node": "103",
+    "widget": "text",
+    "label": "Describe the change"
+   },
+   {
+    "node": "127",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "103",
+    "widget": "value_1",
+    "label": "Width"
+   },
+   {
+    "node": "103",
+    "widget": "value",
+    "label": "Height"
+   },
+   {
+    "node": "103",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   114
+  ]
+ },
+ "video_capybara_v0_1_image_to_video": {
+  "inputs": [
+   {
+    "node": "103",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "126",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "103",
+    "widget": "value_1",
+    "label": "Width"
+   },
+   {
+    "node": "103",
+    "widget": "value",
+    "label": "Height"
+   },
+   {
+    "node": "103",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   114
+  ]
+ },
+ "ltxv_image_to_video": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "78",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "77",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "77",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "77",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "81"
+  ]
+ },
+ "ltxv_text_to_video": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "70",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "70",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "70",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "79"
+  ]
+ },
+ "template_ltx2_3_style_transition": {
+  "inputs": [
+   {
+    "node": "139",
+    "widget": "text",
+    "label": "Describe the transition"
+   },
+   {
+    "node": "138",
+    "widget": "image",
+    "label": "First image"
+   },
+   {
+    "node": "137",
+    "widget": "image",
+    "label": "Last image"
+   },
+   {
+    "node": "139",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "139",
+    "widget": "value_1",
+    "label": "Height"
+   },
+   {
+    "node": "139",
+    "widget": "value_2",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   68
+  ]
+ },
+ "video_humo": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "49",
+    "widget": "image",
+    "label": "Person's photo"
+   },
+   {
+    "node": "58",
+    "widget": "audio",
+    "label": "Voice audio"
+   },
+   {
+    "node": "65",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "65",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "65",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "59"
+  ]
+ },
+ "video_kandinsky5_i2v": {
+  "inputs": [
+   {
+    "node": "69",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "11",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "69",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "69",
+    "widget": "value_1",
+    "label": "Height"
+   },
+   {
+    "node": "69",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "10"
+  ]
+ },
+ "video_wan2_2_5B_fun_control": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "70",
+    "widget": "image",
+    "label": "Starting image"
+   },
+   {
+    "node": "66",
+    "widget": "file",
+    "label": "Motion guide video"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "60",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "60",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "60",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "58"
+  ]
+ },
+ "wan2.1_flf2v_720_f16": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "First frame"
+   },
+   {
+    "node": "72",
+    "widget": "image",
+    "label": "Last frame"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "83",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "83",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "83",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "92"
+  ]
+ },
+ "video_wan_vace_14B_t2v": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "49",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "49",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "49",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "114"
+  ]
+ },
+ "video_wanmove_480p": {
+  "inputs": [
+   {
+    "node": "257",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "238",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "235"
+  ]
+ },
+ "video_wan_ati": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "240",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "247",
+    "widget": "value",
+    "label": "Motion paths (JSON)"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "248",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "248",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "248",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "258"
+  ]
+ },
+ "wan2.1_fun_inp": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "image",
+    "label": "First frame"
+   },
+   {
+    "node": "72",
+    "widget": "image",
+    "label": "Last frame"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "76",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "76",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "76",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "80"
+  ]
+ },
+ "video_wan2.1_alpha_t2v_14B": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "40",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "40",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "40",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "80"
+  ]
+ },
+ "video_ltx2_i2v_lora": {
+  "inputs": [
+   {
+    "node": "92",
+    "widget": "text",
+    "label": "Describe it (keep 'squish it')"
+   },
+   {
+    "node": "98",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "92",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "92",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "92",
+    "widget": "value",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   75
+  ]
+ },
+ "video_ltx2_t2v_distilled": {
+  "inputs": [
+   {
+    "node": "177",
+    "widget": "value",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "177",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "177",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "177",
+    "widget": "value_1",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "104"
+  ]
+ },
+ "video_ltx2_depth_to_video": {
+  "inputs": [
+   {
+    "node": "143",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "183",
+    "widget": "file",
+    "label": "Video to copy motion from"
+   },
+   {
+    "node": "160",
+    "widget": "image",
+    "label": "Starting image"
+   },
+   {
+    "node": "168",
+    "widget": "value",
+    "label": "Length (frames)"
+   },
+   {
+    "node": "166",
+    "widget": "value",
+    "label": "Width"
+   },
+   {
+    "node": "167",
+    "widget": "value",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "175"
+  ]
+ },
+ "txt_to_image_to_video": {
+  "inputs": [
+   {
+    "node": "18",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "19",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "12",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "12",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "12",
+    "widget": "video_frames",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "21",
+   "24"
+  ]
+ },
+ "hunyuan_video_text_to_video": {
+  "inputs": [
+   {
+    "node": "44",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "45",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "45",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "45",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "80"
+  ]
+ },
+ "video_minimax_h3_i2v_continuation": {
+  "inputs": [
+   {
+    "node": "105",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "114",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "115",
+    "widget": "aspect_ratio",
+    "label": "Shape"
+   },
+   {
+    "node": "105",
+    "widget": "value_1",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "92"
+  ]
+ },
+ "video_wan2_2_5B_fun_inpaint": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "70",
+    "widget": "image",
+    "label": "Start image"
+   },
+   {
+    "node": "74",
+    "widget": "image",
+    "label": "End image"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "73",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "73",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "73",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "58"
+  ]
+ },
+ "video_wan2_2_14B_fun_inpaint": {
+  "inputs": [
+   {
+    "node": "99",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "110",
+    "widget": "image",
+    "label": "Start image"
+   },
+   {
+    "node": "112",
+    "widget": "image",
+    "label": "End image"
+   },
+   {
+    "node": "91",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "111",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "111",
+    "widget": "height",
+    "label": "Height"
+   },
+   {
+    "node": "111",
+    "widget": "length",
+    "label": "Length (frames)"
+   }
+  ],
+  "outputs": [
+   "158"
+  ]
+ },
+ "utility_seedvr2_3b_int8_upscale_video": {
+  "inputs": [
+   {
+    "node": "73",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "66",
+    "widget": "resize_type.multiplier_1",
+    "label": "Upscale factor"
+   }
+  ],
+  "outputs": [
+   76
+  ]
+ },
+ "utility_relayvsr_video_x2_upscale": {
+  "inputs": [
+   {
+    "node": "1",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "202",
+    "widget": "duration",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   106
+  ]
+ },
+ "utility-gan_upscaler": {
+  "inputs": [
+   {
+    "node": "9",
+    "widget": "file",
+    "label": "Your video"
+   }
+  ],
+  "outputs": [
+   "12"
+  ]
+ },
+ "utility_depth_anything3_video_depth_estimation": {
+  "inputs": [
+   {
+    "node": "87",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "14",
+    "widget": "duration",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "88"
+  ]
+ },
+ "utility_video_segment_sam3": {
+  "inputs": [
+   {
+    "node": "114",
+    "widget": "text",
+    "label": "Object to isolate"
+   },
+   {
+    "node": "115",
+    "widget": "file",
+    "label": "Your video"
+   }
+  ],
+  "outputs": [
+   95
+  ]
+ },
+ "utility_video_frame_interpolation": {
+  "inputs": [
+   {
+    "node": "4",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "16",
+    "widget": "value",
+    "label": "Frame multiplier"
+   }
+  ],
+  "outputs": [
+   7
+  ]
+ },
+ "utility_void_video_inpainting": {
+  "inputs": [
+   {
+    "node": "4",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "167",
+    "widget": "sam3_text_prompt",
+    "label": "Object to remove"
+   },
+   {
+    "node": "167",
+    "widget": "positive_prompt",
+    "label": "What to fill the gap with"
+   },
+   {
+    "node": "167",
+    "widget": "duration_seconds",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   38,
+   48
+  ]
+ },
+ "utility_sdpose_ood_video_to_pose_map": {
+  "inputs": [
+   {
+    "node": "679",
+    "widget": "file",
+    "label": "Your video"
+   }
+  ],
+  "outputs": [
+   680
+  ]
+ },
+ "utility_sdpose_multi_person_video": {
+  "inputs": [
+   {
+    "node": "694",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "675",
+    "widget": "max_detections",
+    "label": "Max people to detect"
+   }
+  ],
+  "outputs": [
+   "697",
+   "699"
+  ]
+ },
+ "audio_minimax_music_3": {
+  "inputs": [
+   {
+    "node": "37",
+    "widget": "caption",
+    "label": "Describe the song"
+   },
+   {
+    "node": "37",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "37",
+    "widget": "max_duration",
+    "label": "Max length (seconds)"
+   }
+  ],
+  "outputs": [
+   "35"
+  ]
+ },
+ "audio_yue2_music_cover": {
+  "inputs": [
+   {
+    "node": "33",
+    "widget": "value",
+    "label": "Style"
+   },
+   {
+    "node": "33",
+    "widget": "value_1",
+    "label": "Lyrics"
+   },
+   {
+    "node": "45",
+    "widget": "audio",
+    "label": "Song to cover"
+   }
+  ],
+  "outputs": [
+   "10"
+  ]
+ },
+ "audio_yue2_text2music": {
+  "inputs": [
+   {
+    "node": "33",
+    "widget": "value",
+    "label": "Style"
+   },
+   {
+    "node": "33",
+    "widget": "value_1",
+    "label": "Lyrics"
+   },
+   {
+    "node": "33",
+    "widget": "max_duration",
+    "label": "Max length (seconds)"
+   }
+  ],
+  "outputs": [
+   "10"
+  ]
+ },
+ "audio_stable_audio_3_medium_base": {
+  "inputs": [
+   {
+    "node": "52",
+    "widget": "user_input",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "duration",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "52",
+    "widget": "category",
+    "label": "Type of sound"
+   }
+  ],
+  "outputs": [
+   "57"
+  ]
+ },
+ "audio_stable_audio_3_medium": {
+  "inputs": [
+   {
+    "node": "52",
+    "widget": "user_input",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "52",
+    "widget": "duration",
+    "label": "Length (seconds)"
+   },
+   {
+    "node": "52",
+    "widget": "category",
+    "label": "Type of sound"
+   }
+  ],
+  "outputs": [
+   "57"
+  ]
+ },
+ "audio_ace_step1_5_xl_base": {
+  "inputs": [
+   {
+    "node": "94",
+    "widget": "tags",
+    "label": "Describe the music"
+   },
+   {
+    "node": "94",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "99",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "111"
+  ]
+ },
+ "audio_ace_step1_5_xl_turbo": {
+  "inputs": [
+   {
+    "node": "94",
+    "widget": "tags",
+    "label": "Describe the music"
+   },
+   {
+    "node": "94",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "99",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "111"
+  ]
+ },
+ "audio_ace_step1_5_xl_sft": {
+  "inputs": [
+   {
+    "node": "94",
+    "widget": "tags",
+    "label": "Describe the music"
+   },
+   {
+    "node": "94",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "99",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "110"
+  ]
+ },
+ "audio_ace_step_1_5_split_4b": {
+  "inputs": [
+   {
+    "node": "94",
+    "widget": "tags",
+    "label": "Describe the music"
+   },
+   {
+    "node": "94",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "99",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "107"
+  ]
+ },
+ "audio_ace_step_1_5_split": {
+  "inputs": [
+   {
+    "node": "94",
+    "widget": "tags",
+    "label": "Describe the music"
+   },
+   {
+    "node": "94",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "99",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "107"
+  ]
+ },
+ "audio_ace_step_1_5_checkpoint": {
+  "inputs": [
+   {
+    "node": "94",
+    "widget": "tags",
+    "label": "Describe the music"
+   },
+   {
+    "node": "94",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "99",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "106"
+  ]
+ },
+ "audio_stable_audio_example": {
+  "inputs": [
+   {
+    "node": "6",
+    "widget": "text",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "7",
+    "widget": "text",
+    "label": "Leave out (optional)"
+   },
+   {
+    "node": "11",
+    "widget": "seconds",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "20"
+  ]
+ },
+ "audio_ace_step_1_m2m_editing": {
+  "inputs": [
+   {
+    "node": "64",
+    "widget": "audio",
+    "label": "Song to edit"
+   },
+   {
+    "node": "14",
+    "widget": "tags",
+    "label": "Describe the new style"
+   },
+   {
+    "node": "14",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "52",
+    "widget": "denoise",
+    "label": "Change strength"
+   }
+  ],
+  "outputs": [
+   "74"
+  ]
+ },
+ "audio_ace_step_1_t2a_song": {
+  "inputs": [
+   {
+    "node": "14",
+    "widget": "tags",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "14",
+    "widget": "lyrics",
+    "label": "Lyrics"
+   },
+   {
+    "node": "17",
+    "widget": "seconds",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "75"
+  ]
+ },
+ "audio_ace_step_1_t2a_instrumentals": {
+  "inputs": [
+   {
+    "node": "14",
+    "widget": "tags",
+    "label": "Music style"
+   },
+   {
+    "node": "14",
+    "widget": "lyrics",
+    "label": "Song sections (optional)"
+   },
+   {
+    "node": "17",
+    "widget": "seconds",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "59"
+  ]
+ },
+ "3d_pixal3d_trellis2_image_to_model": {
+  "inputs": [
+   {
+    "node": "122",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "207",
+   "208",
+   "164",
+   "262",
+   "302",
+   "246",
+   "226",
+   "235",
+   "322",
+   "323"
+  ]
+ },
+ "utility_sam3d_body": {
+  "inputs": [
+   {
+    "node": "85",
+    "widget": "file",
+    "label": "Your video"
+   },
+   {
+    "node": "15",
+    "widget": "text",
+    "label": "Who to track (e.g. person)"
+   },
+   {
+    "node": "125",
+    "widget": "duration",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   "135",
+   "143"
+  ]
+ },
+ "3d_pixal3d_multi_views": {
+  "inputs": [
+   {
+    "node": "364",
+    "widget": "image",
+    "label": "Turnaround sheet image"
+   }
+  ],
+  "outputs": [
+   "207",
+   "208",
+   "164",
+   "262",
+   "246",
+   "226",
+   "235",
+   "323",
+   "340",
+   "343",
+   "344",
+   "346",
+   "372"
+  ]
+ },
+ "3d_triposplat_image_to_gaussian_splat": {
+  "inputs": [
+   {
+    "node": "99",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "51",
+   "42"
+  ]
+ },
+ "3d_idol_image_to_gaussian_splat": {
+  "inputs": [
+   {
+    "node": "99",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "51",
+   "42",
+   "67"
+  ]
+ },
+ "3d_hunyuan3d-v2.1": {
+  "inputs": [
+   {
+    "node": "2",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "10"
+  ]
+ },
+ "3d_hunyuan3d_image_to_model": {
+  "inputs": [
+   {
+    "node": "56",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "82"
+  ]
+ },
+ "3d_hunyuan3d_multiview_to_model": {
+  "inputs": [
+   {
+    "node": "56",
+    "widget": "image",
+    "label": "Front view"
+   },
+   {
+    "node": "80",
+    "widget": "image",
+    "label": "Back view"
+   }
+  ],
+  "outputs": [
+   "83"
+  ]
+ },
+ "3d_hunyuan3d_multiview_to_model_turbo": {
+  "inputs": [
+   {
+    "node": "56",
+    "widget": "image",
+    "label": "Front view"
+   },
+   {
+    "node": "82",
+    "widget": "image",
+    "label": "Back view"
+   }
+  ],
+  "outputs": [
+   "67"
+  ]
+ },
+ "3d_moge_panorama_to_mesh": {
+  "inputs": [
+   {
+    "node": "28",
+    "widget": "image",
+    "label": "360\u00b0 panorama image"
+   }
+  ],
+  "outputs": [
+   "7"
+  ]
+ },
+ "3d_moge_perspective_to_mesh": {
+  "inputs": [
+   {
+    "node": "9",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "46",
+   "47",
+   "21"
+  ]
+ },
+ "llm_qwen3vl_text_gen": {
+  "inputs": [
+   {
+    "node": "10",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "8",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "7"
+  ]
+ },
+ "llm_gemma4_text_gen": {
+  "inputs": [
+   {
+    "node": "1",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "2",
+    "widget": "image",
+    "label": "Your image"
+   },
+   {
+    "node": "5",
+    "widget": "audio",
+    "label": "Your audio"
+   },
+   {
+    "node": "6",
+    "widget": "file",
+    "label": "Your video"
+   }
+  ],
+  "outputs": [
+   "4"
+  ]
+ },
+ "llm_qwen3_5_text_gen": {
+  "inputs": [
+   {
+    "node": "3",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   },
+   {
+    "node": "2",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "4"
+  ]
+ },
+ "llm_qwen3_text_gen": {
+  "inputs": [
+   {
+    "node": "7",
+    "widget": "prompt",
+    "label": "Describe what you want"
+   }
+  ],
+  "outputs": [
+   "5"
+  ]
+ },
+ "basic_image_color_adjustment": {
+  "inputs": [
+   {
+    "node": "180",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "182",
+   "183",
+   "184",
+   "187",
+   "188",
+   "189",
+   "190",
+   "193",
+   "194",
+   "191",
+   "192",
+   "181",
+   "186"
+  ]
+ },
+ "basic_datatype_conversion": {
+  "inputs": [
+   {
+    "node": "2",
+    "widget": "value",
+    "label": "Text value"
+   },
+   {
+    "node": "8",
+    "widget": "value",
+    "label": "Whole number"
+   },
+   {
+    "node": "10",
+    "widget": "value",
+    "label": "Decimal number"
+   }
+  ],
+  "outputs": [
+   "6",
+   "11",
+   "12",
+   "13",
+   "15",
+   "16",
+   "17",
+   "20",
+   "21",
+   "22",
+   "5",
+   "24",
+   "9"
+  ]
+ },
+ "basic_mask_operations_and_compositing": {
+  "inputs": [
+   {
+    "node": "374",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "326",
+   "367",
+   "2",
+   "368"
+  ]
+ },
+ "basic_switch_node": {
+  "inputs": [
+   {
+    "node": "66",
+    "widget": "value",
+    "label": "Pixel art style on/off"
+   },
+   {
+    "node": "67",
+    "widget": "value",
+    "label": "Prompt when style is off"
+   },
+   {
+    "node": "68",
+    "widget": "value",
+    "label": "Prompt when style is on"
+   },
+   {
+    "node": "64",
+    "widget": "width",
+    "label": "Width"
+   },
+   {
+    "node": "64",
+    "widget": "height",
+    "label": "Height"
+   }
+  ],
+  "outputs": [
+   "63",
+   "4",
+   "8"
+  ]
+ },
+ "utility_image_stitch": {
+  "inputs": [
+   {
+    "node": "12",
+    "widget": "image",
+    "label": "Your image 1"
+   },
+   {
+    "node": "13",
+    "widget": "image",
+    "label": "Your image 2"
+   },
+   {
+    "node": "14",
+    "widget": "image",
+    "label": "Your image 3"
+   },
+   {
+    "node": "15",
+    "widget": "image",
+    "label": "Your image 4"
+   }
+  ],
+  "outputs": [
+   19
+  ]
+ },
+ "template_ltx2_3_ic_lora_ingredients": {
+  "inputs": [
+   {
+    "node": "129",
+    "widget": "text",
+    "label": "Describe the sheet & action"
+   },
+   {
+    "node": "724",
+    "widget": "image",
+    "label": "Reference sheet image"
+   },
+   {
+    "node": "715",
+    "widget": "value",
+    "label": "Length (seconds)"
+   }
+  ],
+  "outputs": [
+   68
+  ]
+ },
+ "templates-1_click_multiple_character_angles-v1.0": {
+  "inputs": [
+   {
+    "node": "25",
+    "widget": "image",
+    "label": "Your image"
+   }
+  ],
+  "outputs": [
+   "373",
+   "374",
+   "376",
+   "377",
+   "379",
+   "380",
+   "381",
+   "424"
+  ]
+ },
+ "templates_rob_portrait_light_migration.app": {
+  "inputs": [
+   {
+    "node": "7",
+    "widget": "image",
+    "label": "Your photo"
+   },
+   {
+    "node": "6",
+    "widget": "image",
+    "label": "Lighting reference image"
+   }
+  ],
+  "outputs": [
+   5
+  ]
+ },
+ "templates-portrait_light_migration": {
+  "inputs": [
+   {
+    "node": "7",
+    "widget": "image",
+    "label": "Your portrait"
+   },
+   {
+    "node": "6",
+    "widget": "image",
+    "label": "Lighting reference image"
+   }
+  ],
+  "outputs": [
+   "5"
+  ]
+ },
+ "templates-1_click_multiple_scene_angles-v1.0": {
+  "inputs": [
+   {
+    "node": "25",
+    "widget": "image",
+    "label": "Your scene image"
+   }
+  ],
+  "outputs": [
+   "43",
+   "47",
+   "45",
+   "41",
+   "31",
+   "34",
+   "36",
+   "38"
+  ]
+ }
+}

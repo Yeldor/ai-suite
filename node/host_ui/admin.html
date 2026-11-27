@@ -1,0 +1,2219 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Host settings</title>
+<style>
+  :root{--bg:#1f1e1d;--panel:#262523;--panel2:#2f2e2b;--line:#3a3835;--ink:#ecece9;
+    --muted:#a6a29b;--faint:#7c7871;--accent:#d97757;--accent-ink:#fff;--ok:#5fb87a;
+    --bad:#e0665f;--warn:#c9924e;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --mono:Consolas,"SFMono-Regular",Menlo,monospace;color-scheme:dark}
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f6f5f2;--panel:#ffffff;--panel2:#f0eee9;--line:#dcd8d0;--ink:#1f1e1d;--muted:#5f5b55;
+      --faint:#8a857d;--accent:#c4613f;--accent-ink:#fff;--ok:#2f8a4f;--bad:#c2413a;--warn:#98681f;color-scheme:light}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px}
+  body{display:flex;flex-direction:column}
+  button{font-family:var(--sans);cursor:pointer}
+  button:disabled{cursor:default;opacity:.55}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);
+    background:var(--panel);flex-wrap:wrap}
+  .brand{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .brand .bt{font-size:17px;font-weight:650;white-space:nowrap}
+  .sub{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub b{color:var(--ink);font-weight:600}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tab{background:transparent;border:0;color:var(--muted);padding:7px 12px;border-radius:8px;font-size:13.5px}
+  .tab.on{background:var(--panel2);color:var(--ink)}
+  main{flex:1;overflow-y:auto;padding:16px 20px 60px}
+  .wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .panel h3{margin:0 0 6px;font-size:15px}
+  .intro{color:var(--muted);font-size:12.5px;line-height:1.5;margin:0 0 10px}
+  .note{color:var(--faint);font-size:12px;line-height:1.45}
+  .err{color:var(--bad);font-size:12.5px;line-height:1.45;white-space:pre-wrap}
+  .ok{color:var(--ok)}
+  .row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .row:last-child{border-bottom:0}
+  .row .main{flex:1;min-width:0}
+  .row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .m{color:var(--faint);font-size:12px;margin-top:2px;line-height:1.4}
+  .row .m.why{white-space:normal}
+  .mono{font-family:var(--mono);font-size:12px}
+  .num{color:var(--muted);font-family:var(--mono);font-size:12px;white-space:nowrap}
+  .chip{font-size:11px;border-radius:6px;padding:1px 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .chip.ok{color:var(--ok);border-color:var(--ok)}
+  .chip.bad{color:var(--bad);border-color:var(--bad)}
+  .chip.warn{color:var(--warn);border-color:var(--warn)}
+  .chip.acc{color:var(--accent);border-color:var(--accent)}
+  .gpu{padding:12px 0;border-bottom:1px solid var(--line)}
+  .gpu:last-child{border-bottom:0}
+  .gpu .gn{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .gpu .gn b{flex:1;font-size:14px;min-width:160px}
+  .toggles{display:flex;gap:16px;margin-top:8px;flex-wrap:wrap}
+  .sw{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;user-select:none}
+  .sw input{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:999px;background:var(--panel2);
+    border:1px solid var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+  .sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:var(--muted);transition:left .15s,background .15s}
+  .sw input:checked{background:var(--accent);border-color:var(--accent)}
+  .sw input:checked::after{left:16px;background:var(--accent-ink)}
+  .sw input:disabled{opacity:.45;cursor:default}
+  .sw.off{color:var(--faint);cursor:default}
+  input[type=text]{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:8px 11px;font-size:13px;outline:none;font-family:var(--sans);min-width:0}
+  input[type=text]:focus{border-color:var(--muted)}
+  .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .line input[type=text]{flex:1}
+  .go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 18px;font-size:13.5px;font-weight:600}
+  .ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px}
+  .small{padding:4px 11px;font-size:12px;border-radius:8px}
+  .del{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:4px 10px;font-size:12px;white-space:nowrap}
+  .del.armed{border-color:var(--bad);color:var(--bad)}
+  /* Settings > Delete all history */
+  .panel.dz h3{color:var(--bad)}
+  .hgroup{border-top:1px solid var(--line);padding:11px 0 9px}
+  .hgroup:first-child{border-top:0;padding-top:2px}
+  .hitems{margin:7px 0 0 42px;display:flex;flex-direction:column;gap:2px}
+  .hrow{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+  .hnum{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .hpath{color:var(--faint);font-size:11.5px;word-break:break-all;margin-bottom:5px}
+  .hgroup.off .hitems{opacity:.55}
+  .bad-btn{background:transparent;color:var(--bad);border:1px solid var(--bad);border-radius:10px;padding:8px 14px;
+    font-size:13px;font-weight:600}
+  .bad-go{background:var(--bad);color:#fff;border:0;border-radius:10px;padding:9px 18px;font-size:13.5px;font-weight:600}
+  .hconfirm{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px 14px;font-size:13px;
+    line-height:1.5;background:var(--panel2)}
+  .hconfirm b{color:var(--bad)}
+  .prog{height:7px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+  .prog div{height:100%;width:0;background:var(--accent);transition:width .4s}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .loading{color:var(--muted);padding:30px 0;text-align:center}
+  .empty{color:var(--muted);padding:18px 0;text-align:center;font-size:13px}
+  .code{font-family:var(--mono);font-size:38px;letter-spacing:6px;font-weight:600;margin:6px 0}
+  .fold{margin-top:12px;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .kv{display:grid;grid-template-columns:170px 1fr;gap:6px 12px;font-size:13px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+  .banner{background:var(--panel2);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:12.5px}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:9px 16px;font-size:13px;box-shadow:0 10px 30px #0006;display:none;max-width:90vw;z-index:50}
+  .toast.show{display:block}
+  .toast.bad{border-color:var(--bad);color:var(--bad)}
+  .login{max-width:460px;margin:60px auto;display:flex;flex-direction:column;gap:10px}
+  /* ---- Sharing tab */
+  select,input[type=number]{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:7px 9px;font-size:13px;font-family:var(--sans);outline:none;max-width:100%;min-width:0}
+  select:focus,input[type=number]:focus{border-color:var(--muted)}
+  select:disabled,input:disabled{opacity:.55;cursor:default}
+  input[type=number]{width:78px}
+  .unit{color:var(--muted);font-size:12.5px}
+  .soon{color:var(--faint);font-size:11.5px;font-weight:400;white-space:nowrap}
+  .scard{padding:12px 0;border-bottom:1px solid var(--line)}
+  .scard:last-child{border-bottom:0}
+  .scard .gn{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .scard .gn b{font-size:14px}
+  .scard .hold{margin-top:6px;font-size:13px;line-height:1.45}
+  .scard .hold .note{display:block}
+  .bar{height:6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:6px;max-width:420px}
+  .bar div{height:100%;background:var(--accent);transition:width .9s linear}
+  .bar.warn div{background:var(--warn)}
+  .lnhead{margin-top:10px;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .tk{padding:7px 0}
+  .tk .pos{font-family:var(--mono);color:var(--muted);min-width:20px;text-align:right;font-size:12.5px}
+  .tk .t{white-space:normal}
+  .star{color:var(--warn)}
+  .more{padding:2px 10px;font-size:15px;line-height:1.2;letter-spacing:1px}
+  .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .ghost.armed{border-color:var(--bad);color:var(--bad)}
+  .menu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 10px 30px #0006;padding:4px;min-width:210px;max-width:calc(100vw - 24px);display:none}
+  .menu.show{display:block}
+  .menu .mh{color:var(--faint);font-size:11px;padding:6px 12px 3px;text-transform:uppercase;letter-spacing:.4px}
+  .menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--ink);
+    padding:8px 12px;border-radius:7px;font-size:13px;line-height:1.35}
+  .menu button:hover:not(:disabled),.menu button:focus-visible{background:var(--panel2);outline:none}
+  .menu button.danger{color:var(--bad)}
+  .menu button .m{display:block;color:var(--faint);font-size:11.5px;margin-top:1px}
+  .set{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .set:last-child{border-bottom:0}
+  .set .main{flex:1;min-width:0}
+  .set .t{font-weight:600;line-height:1.4}
+  .set .m{color:var(--faint);font-size:12px;margin-top:2px;line-height:1.4}
+  .set.off .t{color:var(--muted);font-weight:500}
+  /* (an option that isn't built yet never looks switched on) */
+  .set.off .sw input:checked{background:var(--panel2);border-color:var(--line)}
+  .set.off .sw input:checked::after{background:var(--faint)}
+  /* (an honest note on something that isn't built yet: "Games aren't detected yet — …") */
+  .honest{color:var(--warn);font-size:12px;line-height:1.45;margin-top:3px}
+  .scard .ask{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;
+    font-size:13px;background:var(--panel2)}
+  .scard .ask .btns{margin-top:6px}
+  .set .ctl{flex-shrink:0;display:flex;gap:6px;align-items:center;justify-content:flex-end;max-width:55%}
+  .set .ctl select{max-width:100%}
+  .set .ctl input[type=text]{width:240px}
+  details.grp{border-top:1px solid var(--line)}
+  details.grp:first-of-type{border-top:0}
+  details.grp>summary{font-size:13.5px;color:var(--ink);padding:11px 0;font-weight:600;list-style-position:inside}
+  details.grp>summary .soon{margin-left:6px}
+  details.grp[open]>summary{padding-bottom:4px}
+  .topline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .topline+.topline{margin-top:10px}
+  .topline label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+  .topline input[type=text]{flex:1;min-width:180px}
+  .person{flex-wrap:wrap}
+  .person .main{min-width:160px}
+  .person .nick{width:100%;max-width:240px;padding:5px 9px;font-weight:600}
+  .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pctl select{padding:5px 7px;font-size:12.5px;width:150px}
+  .pctl select[data-pk=block]{width:200px}
+  .pctl .sw{min-width:118px}
+  .vipb{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+  .vipb.on{border-color:var(--warn);color:var(--warn);background:var(--panel2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--line);display:inline-block;flex-shrink:0}
+  .dot.on{background:var(--ok)}
+  @media (max-width:640px){.kv{grid-template-columns:1fr}.code{font-size:30px}
+    .set{flex-wrap:wrap}.set .ctl{max-width:100%;justify-content:flex-start;width:100%}
+    .set .ctl input[type=text]{width:100%}.person .pctl{width:100%}
+    .pctl select,.pctl select[data-pk=block]{width:auto;flex:1 1 130px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <div class="bt">🖥️ Host settings</div>
+    <div class="sub" id="sub">Connecting…</div>
+  </div>
+  <div class="tabs" id="tabs" hidden>
+    <button class="tab" data-v="sharing">Sharing</button>
+    <button class="tab" data-v="gpus">Graphics cards</button>
+    <button class="tab" data-v="engines">Engines</button>
+    <button class="tab" data-v="chat">Chat models</button>
+    <button class="tab" data-v="images">Image models</button>
+    <button class="tab" data-v="clients">Computers</button>
+    <button class="tab" data-v="settings">Settings</button>
+  </div>
+</div>
+<main id="main"><div class="loading"><span class="spin"></span>Connecting to the host…</div></main>
+<div class="menu" id="menu" role="menu"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOKEN = null, ME = null, SET = null, VIEW = 'gpus', SEQ = 0;
+let TIMERS = [];           // per-view timers, cleared when the view changes
+let PULL = null;           // AbortController of a running chat-model download
+let PULLST = null;         // what its progress row shows {name, text, pct}, kept across tab switches
+let GP = null;             // last gpus answer
+let POLLS = [];            // AbortControllers of the Sharing tab's long-polls (aborted with the timers)
+
+// ------------------------------------------------------------------ helpers
+function gb(n){
+  n = Number(n) || 0;
+  if (n < 1e6) return (n / 1e3).toFixed(0) + ' KB';
+  if (n < 1e9) return (n / 1e6).toFixed(0) + ' MB';
+  return (n / 1e9).toFixed(n < 10e9 ? 1 : 0) + ' GB';
+}
+function ago(t){
+  if (!t) return 'never';
+  const s = Math.max(0, Date.now() / 1000 - t);
+  if (s < 90) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + ' minutes ago';
+  if (s < 86400 * 2) return Math.round(s / 3600) + ' hours ago';
+  return new Date(t * 1000).toLocaleDateString();
+}
+function when(t){ return t ? new Date(t * 1000).toLocaleString() : '—'; }
+function plural(n, word){ return `${n} ${word}${n === 1 ? '' : 's'}`; }
+function shortName(n){ return String(n || '').replace(/\((TM|R)\)/g, '').replace(/^(NVIDIA\s+GeForce\s+|NVIDIA\s+|AMD\s+|Intel\s+)/, '').trim(); }
+function loading(t){ return `<div class="loading"><span class="spin"></span>${esc(t)}</div>`; }
+function toast(t, bad, ms){
+  const el = $('#toast'); el.textContent = t; el.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.className = 'toast', ms || (bad ? 6000 : 2500));
+}
+function every(ms, fn){ TIMERS.push(setInterval(fn, ms)); }
+// (Leaving a view also ends its long-polls and closes an open ⋯ / ▾ menu.)
+function clearTimers(){
+  TIMERS.forEach(clearInterval); TIMERS = [];
+  const p = POLLS; POLLS = []; p.forEach(c => { try { c.abort(); } catch (e) {} });
+  closeMenu();
+}
+// A button that needs a second click (within 4 s) before it acts.
+function armed(btn, label){
+  if (btn.dataset.armed === '1') return true;
+  const old = btn.textContent;
+  btn.dataset.armed = '1'; btn.textContent = label; btn.classList.add('armed');
+  setTimeout(() => { if (btn.isConnected && btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = old; btn.classList.remove('armed'); } }, 4000);
+  return false;
+}
+
+// ---------------------------------------------------------------- talking to the host
+// The key was refused: forget it (it would be refused again, even after a reload) and ask for
+// one. The returned error has .auth set, so callers leave the key box on screen. Every tab holds
+// its own copy of the key, so each one drops it on its own first refusal. SEQ moves on, so a view
+// still loading (a second request of it) doesn't draw over the key box.
+function keyRefused(msg){
+  TOKEN = null; SEQ++;
+  try { sessionStorage.removeItem('aihost_token'); } catch (e) {}
+  const why = msg || 'This page needs the owner key.';
+  showLogin(why);
+  const err = new Error(why); err.auth = true;
+  return err;
+}
+// (signal: an AbortController's, for the long-polls; an abort is passed on as it is. A refusal's
+// error carries .status, and .key for a setting the host turned down.)
+async function call(method, path, body, signal){
+  if (!TOKEN) {                           // already refused (the key box is up): don't redraw it
+    if (!$('#key')) showLogin();
+    const err = new Error('This page needs the owner key.'); err.auth = true;
+    throw err;
+  }
+  const h = {'Authorization': 'Bearer ' + TOKEN};
+  const opt = {method, headers: h, cache: 'no-store'};
+  if (signal) opt.signal = signal;
+  if (body !== undefined) { h['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(path, opt); }
+  catch (e) {
+    if (signal && signal.aborted) throw e;
+    throw new Error('Can’t reach the host server. Is it still running?');
+  }
+  let j = null;
+  try { j = await r.json(); } catch (e) { if (signal && signal.aborted) throw e; }
+  // (the host's own words with the page's apostrophes - curly(): "isn’t", never "isn't" next to the page's own)
+  if (r.status === 401) throw keyRefused(j && j.error ? curly(j.error) : null);
+  if (!r.ok) {
+    const err = new Error(j && j.error ? curly(j.error) : `The host answered with error ${r.status}.`);
+    err.status = r.status; if (j && j.key) err.key = j.key;
+    throw err;
+  }
+  return j;
+}
+async function agent(...args){
+  const j = await call('POST', '/v1/agent', {args: args.map(String)});
+  if (j && j.error) throw new Error(curly(j.error));
+  return j;
+}
+
+// ------------------------------------------------------------------ start-up
+function initToken(){
+  const qs = new URLSearchParams(location.search);
+  const t = qs.get('token');
+  if (t) {
+    TOKEN = t;
+    try { sessionStorage.setItem('aihost_token', t); } catch (e) {}
+    history.replaceState(null, '', location.pathname);       // the key never stays in the address bar
+  } else {
+    try { TOKEN = sessionStorage.getItem('aihost_token'); } catch (e) {}
+  }
+}
+function showLogin(why){
+  clearTimers();
+  $('#tabs').hidden = true;
+  $('#sub').textContent = 'Not connected';
+  main.innerHTML = `<div class="login panel">
+    <h3>This page needs the host’s owner key</h3>
+    <p class="intro">Open it with the <b>Host settings</b> button in the AI Suite, or paste the key from the
+      host’s <span class="mono">admin_token</span> file.</p>
+    ${why ? `<div class="err">${esc(why)}</div>` : ''}
+    <div class="line"><input type="text" id="key" placeholder="Owner key" autocomplete="off" spellcheck="false">
+      <button class="go" data-act="login">Open</button></div>
+    <p class="intro">Not the owner? <a href="/join">Join this host with a pairing code</a> — use its cards from
+      this browser.</p></div>`;
+  const k = $('#key'); if (k) k.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+}
+function login(){
+  const v = ($('#key').value || '').trim();
+  if (!v) return;
+  TOKEN = v;
+  try { sessionStorage.setItem('aihost_token', v); } catch (e) {}
+  boot();
+}
+async function boot(){
+  if (!TOKEN) return showLogin();
+  try {
+    ME = await call('GET', '/v1/me');
+    SET = await call('GET', '/v1/settings');
+  } catch (e) {
+    if (e.auth) return;                   // the key box is showing: leave it there
+    main.innerHTML = `<div class="wrap"><div class="panel"><div class="err">${esc(e.message)}</div>
+      <p><button class="ghost" data-act="boot">Try again</button></p></div></div>`;
+    return;
+  }
+  header();
+  $('#tabs').hidden = false;
+  let v = 'sharing';
+  try { v = sessionStorage.getItem('aihost_view') || 'sharing'; } catch (e) {}
+  view(v);
+  // A chat-model download that ended while the key box was up: the Chat tab shows how it went;
+  // anywhere else, say it now.
+  if (PULLST && PULLST.done && VIEW !== 'chat') { toast(PULLST.text, !PULLST.ok); PULLST = null; }
+}
+function header(){
+  const where = SET.shared_on_network ? 'shared on your network' : 'only this computer can use it';
+  $('#sub').innerHTML = `<b>${esc(SET.name)}</b> · ${esc(SET.os || '')} · ${esc(where)}`;
+  document.title = 'Host settings — ' + SET.name;
+}
+function ownerBanner(){
+  return ME && ME.role !== 'admin'
+    ? `<div class="banner">This key belongs to a computer that uses this host. You can look, but only the host’s owner can change things.</div>` : '';
+}
+function view(v){
+  if (!document.querySelector(`.tab[data-v="${v}"]`)) v = 'sharing';
+  VIEW = v; SEQ++; clearTimers();
+  try { sessionStorage.setItem('aihost_view', v); } catch (e) {}
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  ({sharing: viewSharing, gpus: viewGpus, engines: viewEngines, chat: viewChat, images: viewImages,
+    clients: viewClients, settings: viewSettings})[v]();
+}
+function fail(e, seq){
+  if (e && e.auth) return;                // the key box is showing: leave it there
+  if (seq !== undefined && seq !== SEQ) return;
+  main.innerHTML = `<div class="wrap">${ownerBanner()}<div class="panel"><div class="err">${esc(e.message || e)}</div>
+    <p><button class="ghost" data-act="reload">Try again</button></p></div></div>`;
+}
+
+// -------------------------------------------------------------------- sharing
+// The line, turns, VIPs and the owner's override (docs/gpu-sharing.md 7.1). The board long-polls
+// /v1/share/state only while this tab shows and the page is visible; leaving the tab aborts it (POLLS,
+// cleared with the TIMERS). Use it now / Gaming / Pause / Take all my cards back go to
+// /v1/share/owner, which the host takes only from the host computer itself, so on any other address
+// they show disabled. End turn, +10 min and the ⋯ menu go to /v1/share/admin. Settings and the
+// More options groups are drawn from the host's schema; an option that isn't built yet shows disabled
+// with "(coming soon)".
+const LOOPBACK = /^(127(\.\d{1,3}){3}|localhost|\[::1\])$/i.test(location.hostname);
+const NOT_HERE = 'Only on the host computer itself';
+let SH = null, SHREV = 0, SHSKEW = 0;  // last state view, its rev, the host's clock minus this one (s)
+let SHSET = null;                        // {settings, schema}
+let SHPPL = null, SHPPL_AT = 0;          // people (owner only) and when they were read (ms)
+let SHPOLL = 0;                          // the SEQ whose long-poll loop is running (0: none)
+let SHLOST = 0;                          // when the long-poll started failing (ms), 0 while it works
+let SHTICK = 0;                          // the countdown's next timer
+let ARM = null;                          // a board button waiting for its second click {key, until}
+let MENU = null;                         // the open ⋯ / ▾ menu {key, items, sig}
+let ASK_CLOSE = null;                    // after Gaming: "Close your ComfyUI on this card too?" {card}
+const GRP_OPEN = {};                     // More options groups opened or closed by the owner
+const TOP_KEYS = ['access', 'message'];  // (shown in the top bar, not again under Basics)
+const HELD = ['ready', 'in_use', 'ending', 'draining'];
+const CSTATE = {off: ['Not shared', ''], free: ['Free', 'ok'], ready: ['Starting', 'acc'], in_use: ['In use', 'acc'],
+  ending: ['Ending soon', 'warn'], draining: ['Finishing up', 'warn'], owner: ['Yours', 'acc'], gaming: ['Gaming', 'warn'],
+  paused: ['Paused', 'warn'], error: ['Not working', 'bad']};
+const CSTATE_GUEST = {owner: ['The owner is using it', 'warn'], gaming: ['The owner is using it', 'warn'], paused: ['Paused by the owner', 'warn']};
+const MODE_WORDS = {turns: 'Pictures: one person at a time, the others wait in line.',
+  all_at_once: 'Pictures: everyone’s pictures take turns.', all: 'Pictures: everyone’s pictures take turns.'};
+const CAN_USE = [['both', 'Pictures and chat'], ['pictures', 'Pictures only'], ['chat', 'Chat only'], ['nothing', 'Nothing']];
+
+function isOwner(){ return !!(ME && ME.role === 'admin'); }
+function nowS(){ return Date.now() / 1000 + SHSKEW; }
+function isMacHost(){ return /mac|darwin/i.test((SET && SET.os) || ''); }
+function whoName(x){ return x && x.you ? 'You' : (x && x.name) || 'Someone'; }
+function whose(x){ return x && x.you ? 'Your' : `${(x && x.name) || 'Someone'}’s`; }
+function star(x){ return x && x.vip ? '<span class="star" title="VIP">★</span> ' : ''; }
+function secsLeft(t){ return Math.max(0, Math.round(Number(t) - nowS())); }
+function leftText(t){ const s = secsLeft(t); return s < 60 ? `${s} s left` : `${Math.ceil(s / 60)} min left`; }
+function clockText(t){ const s = secsLeft(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function hhmm(t){ return new Date(t * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); }
+function whenShort(t){                     // "9:00 PM", "tomorrow 3:00 AM", "Sat 3:00 AM"
+  const d = new Date((t - SHSKEW) * 1000), n = new Date();
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(d) - day(n)) / 86400000);
+  const tm = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+  return diff <= 0 ? tm : diff === 1 ? `tomorrow ${tm}` : `${d.toLocaleDateString([], {weekday: 'short'})} ${tm}`;
+}
+function untilPhrase(t, forever){ return !t || t - nowS() > 300 * 86400 ? forever : `until ${whenShort(t)}`; }
+function etaText(e){
+  if (!Array.isArray(e) || e.length < 2 || e[0] == null || e[1] == null) return '';
+  const a = Math.round(e[0]), b = Math.round(e[1]);
+  if (b <= 0) return 'next';
+  return a === b ? `about ${a} min` : `about ${a}–${b} min`;
+}
+function cardName(id){
+  const c = ((SH && SH.cards) || []).find(x => x.id === id);
+  return (c && (shortName(c.name) || c.name)) || 'card';      // (callers say "the …": never "the the card")
+}
+function schemaItem(key){
+  for (const g of (SHSET && SHSET.schema) || []) if (!g.per_person) for (const it of g.items || []) if (it.key === key) return it;
+  return null;
+}
+function personItem(key){                  // (the schema's per-person group: labels for the People table)
+  const g = ((SHSET && SHSET.schema) || []).find(x => x && x.per_person);
+  return g ? (g.items || []).find(it => it.key === key) || null : null;
+}
+function groupOf(id){ return ((SHSET && SHSET.schema) || []).find(g => g.group === id) || null; }
+function sval(it){ const s = (SHSET && SHSET.settings) || {}; return it.key in s ? s[it.key] : it.default; }
+// What a control shows: an option that isn't built yet never looks switched on (a switch is off, a
+// number that can be off is off), whatever its default says.
+function shownVal(it){
+  if (it.active !== false) return sval(it);
+  if (it.type === 'bool') return false;
+  if (['int', 'minutes', 'seconds', 'number'].includes(it.type) && offable(it)) return offVal(it);
+  return sval(it);
+}
+// Honest notes for what isn't built yet but matters on first use (shown while the host says it isn't built).
+const GAMES_NOTE = 'Games aren’t detected yet — press Gaming before you play.';
+const PICTURES_NOTE = 'Other computers can see pictures made on this host for now.';
+function honestNote(it){
+  if (!it || it.active !== false) return '';
+  if (it.key === 'game_guard') return isMacHost() ? '' : GAMES_NOTE;
+  if (it.key === 'private_pictures') return PICTURES_NOTE;
+  return '';
+}
+// (On the board: the owner on a Windows host whose game guard isn't built, with a card shared for pictures.)
+function gamesNoteOnBoard(){
+  if (!isOwner() || isMacHost() || !SHSET) return false;
+  const gg = schemaItem('game_guard');
+  if (gg && gg.active !== false) return false;
+  return ((SH && SH.cards) || []).some(c => c.state !== 'off');
+}
+// A card the owner has (state owner / gaming) or is taking back (draining toward the owner's hold).
+function ownerHolds(c){ return c.state === 'owner' || c.state === 'gaming' || !!(c.hold && typeof c.hold === 'object' && c.state === 'draining'); }
+function gamingOn(c){ return c.state === 'gaming' || !!(c.state === 'draining' && c.hold && c.hold.kind === 'gaming'); }
+function armed2(key){ return !!(ARM && ARM.key === key && Date.now() < ARM.until); }
+// A board button that needs a second click within 4 s; survives the board being redrawn meanwhile
+// (the redraw draws it still asking). When the 4 s are up the board is drawn again without the question.
+function armBtn(btn, key, label){
+  if (armed2(key)) { ARM = null; return true; }
+  ARM = {key, until: Date.now() + 4000};
+  btn.textContent = label; btn.classList.add('armed');
+  TIMERS.push(setTimeout(() => {
+    if (ARM && ARM.key === key && Date.now() >= ARM.until) ARM = null;
+    if (!armed2(key)) shareRedraw();
+  }, 4100));
+  return false;
+}
+
+// ---- a click is never lost to a redraw
+// The top bar and the board are patched in place (patch), not replaced: a button that is still there
+// stays the same element, so a click on it or the keyboard focus isn't lost. And while a mouse button
+// (or Space / Enter on a button) is down, a new state waits and is drawn right after the click
+// (shareRedraw), at most 8 s later.
+function nodeKey(n){
+  if (n.nodeType !== 1) return '#' + n.nodeType;
+  const d = n.dataset || {};
+  return [n.nodeName, n.id, d.card, d.mk, d.ak, d.act, d.a, d.ticket, d.pid, d.menu].map(x => x || '').join('|');
+}
+function keyed(n){ return n.nodeType === 1 && nodeKey(n) !== n.nodeName + '|'.repeat(9); }
+function patchNode(a, b){
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  [...a.attributes].forEach(x => { if (!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
+  [...b.attributes].forEach(x => { if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); });
+  patchKids(a, b);
+}
+function patchKids(live, fresh){
+  const want = [...fresh.childNodes];
+  want.forEach((nb, i) => {
+    let na = live.childNodes[i] || null;
+    const k = nodeKey(nb);
+    if (na && nodeKey(na) !== k && keyed(nb)) {       // the same element further on: drop what's between
+      let hit = na.nextSibling;
+      while (hit && nodeKey(hit) !== k) hit = hit.nextSibling;
+      if (hit) { while (na !== hit) { const nx = na.nextSibling; live.removeChild(na); na = nx; } }
+    }
+    if (na && nodeKey(na) === k) patchNode(na, nb);
+    else live.insertBefore(nb, na);
+  });
+  while (live.childNodes.length > want.length) live.removeChild(live.lastChild);
+}
+function patch(box, html){
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  patchKids(box, t.content);
+}
+let DOWN = 0, DRAW_LATER = false, DRAW_TIMER = 0;
+function holding(){ return DOWN > 0 && Date.now() - DOWN < 8000; }
+function pressStart(){ DOWN = Date.now(); }
+function pressEnd(){
+  if (!DOWN) return;
+  setTimeout(() => { DOWN = 0; flushDraw(); }, 0);    // (after this press's click event)
+}
+function flushDraw(){
+  if (!DRAW_LATER) return;
+  DRAW_LATER = false; clearTimeout(DRAW_TIMER); DRAW_TIMER = 0;
+  shareRedraw();
+}
+document.addEventListener('pointerdown', pressStart, true);
+document.addEventListener('pointerup', pressEnd, true);
+document.addEventListener('pointercancel', pressEnd, true);
+document.addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.closest && e.target.closest('button')) pressStart();
+}, true);
+document.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') pressEnd(); }, true);
+window.addEventListener('blur', pressEnd);
+function shareRedraw(){
+  if (VIEW !== 'sharing' || !SH) return;
+  if (holding()) {
+    if (!DRAW_LATER) { DRAW_LATER = true; DRAW_TIMER = setTimeout(() => { DOWN = 0; flushDraw(); }, 8100); }
+    return;
+  }
+  drawStatus(); drawBoard(); maybePeople();
+}
+// The owner's notices, said once as they happen (the board shows the state too): a card that stopped
+// working, Gaming that goes on by itself because a game still seems to be running when it was due to end,
+// and his own Stop of a card's picture engine that ended someone's turn there (the card is then his until
+// Give it back).
+let NOTE_SEEN = null;
+// (that last notice: the host's kind "stop_hold" - share.py _owner_stop_hold -, or another kind naming the
+// Stop, or, whatever its kind, words saying the picture engine ended a turn; the owner's quiet kinds never count)
+const OWNER_QUIET = ['card_problem', 'gaming_extended', 'hold_ended', 'waiting_on_your_hold', 'approval_request'];
+function ownerStopNotice(n){
+  if (!n || OWNER_QUIET.includes(n.kind)) return false;
+  return /stop/i.test(String(n.kind || '')) || /picture engine\b[^.]*\bended\b[^.]*\bturn\b/i.test(String(n.text || ''));
+}
+// A card that went offline while his own ComfyUI window had it open: the host can't give that ComfyUI back
+// (it is his), so he is asked to close the window - the next turn then starts a fresh one. Any kind naming his
+// window, or, whatever its kind, words saying the card went offline while his ComfyUI window had it.
+function ownerWindowNotice(n){
+  if (!n || OWNER_QUIET.includes(n.kind) || ownerStopNotice(n)) return false;
+  return /window/i.test(String(n.kind || '')) || /\bwent offline\b[^.]*\bComfyUI window\b/i.test(String(n.text || ''));
+}
+// The host's words with the page's apostrophes ("isn’t", as the page's own).
+function curly(s){ return String(s).replace(/'/g, '’'); }
+// The host's settings schema with its words curled - group titles, labels, help, the off word, choice labels -
+// as the page shows them (keys and values stay as they are: they go back to the host).
+function curlSchema(schema){
+  const w = x => (typeof x === 'string' ? curly(x) : x);
+  const item = it => (it && typeof it === 'object' ? Object.assign({}, it, {label: w(it.label), help: w(it.help), zero_label: w(it.zero_label),
+    choices: Array.isArray(it.choices) ? it.choices.map(c => (c && typeof c === 'object' ? Object.assign({}, c, {label: w(c.label)}) : c)) : it.choices}) : it);
+  return (Array.isArray(schema) ? schema : []).map(g => (g && typeof g === 'object'
+    ? Object.assign({}, g, {title: w(g.title), note: w(g.note), items: Array.isArray(g.items) ? g.items.map(item) : g.items}) : g));
+}
+// Notices that ask something of him are still news when the page opens under a minute after them (opened or
+// reloaded on the Engines tab, then Sharing), and so is any that came after the page opened, however long it then
+// stayed on another tab (OPENED_AT, this page's clock: the host's is SHSKEW on from it) - unless this tab has
+// toasted them already (kept across a reload).
+const FRESH_NOTE_S = 60;
+const OPENED_AT = Date.now() / 1000;
+function toastedIds(){ try { const v = JSON.parse(sessionStorage.getItem('aihost_toasted')); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function markToasted(id){
+  try { const v = toastedIds().filter(x => x !== id); v.push(id); sessionStorage.setItem('aihost_toasted', JSON.stringify(v.slice(-40))); } catch (e) {}
+}
+function newNotices(st){
+  const list = Array.isArray(st && st.notices) ? st.notices : [];
+  if (!NOTE_SEEN) {                                 // (old news when the page opened - but for his fresh asks)
+    const now = st && typeof st.now === 'number' ? st.now : nowS(), done = toastedIds(), since = OPENED_AT + SHSKEW - 2;
+    const fresh = n => isOwner() && (ownerStopNotice(n) || ownerWindowNotice(n))
+      && (now - (Number(n.at) || 0) < FRESH_NOTE_S || (Number(n.at) || 0) >= since) && !done.includes(n.id);
+    NOTE_SEEN = new Set(list.filter(n => n && !fresh(n)).map(n => n && n.id));
+  }
+  // (several at once - a page that stayed on Engines while both cards were stopped - share one toast, so none is
+  // drawn over by the next)
+  const say = [];
+  const add = (t, bad, ms) => say.push({t, bad, ms});
+  list.forEach(n => {
+    if (!n || !n.id || NOTE_SEEN.has(n.id)) return;
+    NOTE_SEEN.add(n.id);
+    if (n.kind === 'card_problem' && isOwner())
+      add(curly(n.text || `The ${cardName(n.card)} isn’t working right now. Turns on it are paused.`), true, 9000);
+    else if (n.kind === 'gaming_extended' && isOwner())
+      add(curly(n.text || `A game still seems to be running, so Gaming on the ${cardName(n.card)} goes on a while longer. `
+        + 'Press Done gaming when you’re finished.'), false, 12000);
+    else if (isOwner() && ownerStopNotice(n)) {
+      add(curly(n.text || `Stopping the ${cardName(n.card)}’s picture engine ended a turn on it, so the card is yours `
+        + 'until you press Give it back.'), false, 12000);
+      markToasted(n.id);
+    } else if (isOwner() && ownerWindowNotice(n)) {
+      add(curly(n.text || `The ${cardName(n.card)} went offline while your own ComfyUI window had it open. Close that window `
+        + 'so the next turn starts a fresh ComfyUI.'), true, 15000);
+      markToasted(n.id);
+    }
+  });
+  if (say.length) toast(say.map(x => x.t).join(' '), say.some(x => x.bad), Math.max(...say.map(x => x.ms)));
+}
+
+async function viewSharing(){
+  const my = SEQ;
+  SHTICK = 0;
+  main.innerHTML = loading('Looking at who is using your cards…');
+  let st, s, ppl = null, pplErr = '';
+  try {
+    [st, s] = await Promise.all([call('GET', '/v1/share/state?since=0&wait=0'), call('GET', '/v1/share/settings')]);
+    if (isOwner()) {
+      try { ppl = (await call('GET', '/v1/share/people')).people || []; }
+      catch (e) { if (e.auth) return; pplErr = e.message; }
+    }
+  } catch (e) {
+    if (!e.auth && e.status === 404 && my === SEQ) {
+      main.innerHTML = `<div class="wrap">${ownerBanner()}<div class="panel"><h3>Sharing</h3>
+        <p class="intro" style="margin:0">This host’s version doesn’t have the line and turns yet. Update it from the AI Suite.</p></div></div>`;
+      return;
+    }
+    return fail(e, my);
+  }
+  if (my !== SEQ) return;
+  takeState(st);
+  newNotices(st);
+  SHSET = (s && typeof s === 'object') ? {settings: s.settings || {}, schema: curlSchema(s.schema)} : {settings: {}, schema: []};
+  SHPPL = ppl; SHPPL_AT = Date.now();
+  SHACC = null;
+  const owner = isOwner();
+  main.innerHTML = `<div class="wrap">${ownerBanner()}
+    <div class="panel" id="shTop"></div>
+    <div class="panel" id="shBoard"></div>
+    <div class="panel" id="shBasics"></div>
+    ${owner ? '<div class="panel" id="shPeople"></div>' : ''}
+    <div class="panel" id="shMore"></div>
+    <div class="panel" id="shUsage"><h3>Usage</h3>
+      <p class="note" style="margin:0">Who used your cards in the last 7 days, and for how long <span class="soon">(coming soon)</span></p></div>
+  </div>`;
+  drawTop(); drawStatus(); drawBoard(); drawBasics(); if (owner) drawPeople(pplErr); drawMore();
+  sharePoll(my);
+}
+function takeState(st){
+  if (!st || typeof st !== 'object') return;
+  SH = st; SHREV = Number(st.rev) || 0;
+  if (typeof st.now === 'number') SHSKEW = st.now - Date.now() / 1000;
+}
+// One long-poll at a time per view: answers at once when the rev moved, else after up to 25 s.
+// Errors back off 2, 5, 10, then 30 s. Leaving the tab (or the page going hidden) aborts it.
+async function sharePoll(my){
+  if (SHPOLL === my) return;
+  SHPOLL = my;
+  let fails = 0;
+  const nap = ms => new Promise(res => TIMERS.push(setTimeout(res, ms)));
+  try {
+    while (VIEW === 'sharing' && my === SEQ && TOKEN) {
+      if (document.hidden) return;
+      const ctl = new AbortController(); POLLS.push(ctl);
+      let late = false, st = null, err = null;
+      const guard = setTimeout(() => { late = true; ctl.abort(); }, 40000);
+      try { st = await call('GET', `/v1/share/state?since=${encodeURIComponent(SHREV)}&wait=25`, undefined, ctl.signal); }
+      catch (e) { err = e; }
+      clearTimeout(guard);
+      POLLS = POLLS.filter(c => c !== ctl);
+      if (VIEW !== 'sharing' || my !== SEQ) return;
+      if (err) {
+        if (err.auth) return;                          // the key box is up
+        if (ctl.signal.aborted && !late) continue;     // hidden (the loop ends above) or visible again
+        fails++;
+        if (!SHLOST) SHLOST = Date.now();
+        showLost(true);
+        await nap([2, 5, 10, 30][Math.min(fails - 1, 3)] * 1000);
+        continue;
+      }
+      fails = 0;
+      if (SHLOST) { SHLOST = 0; showLost(false); }
+      if (st && typeof st === 'object') {
+        const moved = Number(st.rev) !== SHREV;
+        takeState(st);
+        if (moved) { newNotices(st); shareRedraw(); }
+      }
+    }
+  } finally { if (SHPOLL === my) SHPOLL = 0; }
+}
+function showLost(on){
+  const el = $('#shLost');
+  if (!el) return;
+  el.hidden = !on;
+  el.textContent = on ? (Date.now() - SHLOST > 60000 ? 'Lost touch with the host for a while now. Still trying…'
+                                                    : 'Can’t reach the host right now. Trying again…') : '';
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    const p = POLLS; POLLS = []; p.forEach(c => { try { c.abort(); } catch (e) {} });
+  } else if (VIEW === 'sharing' && SH && SHPOLL !== SEQ) {
+    sharePoll(SEQ);
+    scheduleTick();
+  }
+});
+// The countdowns and time-left bars move once a second while one is showing and the page is visible.
+function scheduleTick(){
+  if (SHTICK || document.hidden || VIEW !== 'sharing') return;
+  if (!document.querySelector('[data-ends],[data-bar]')) return;
+  const my = SEQ;
+  SHTICK = setTimeout(() => {
+    SHTICK = 0;
+    if (my !== SEQ || VIEW !== 'sharing') return;
+    document.querySelectorAll('[data-ends]').forEach(el => {
+      el.textContent = el.dataset.fmt === 'clock' ? clockText(el.dataset.ends) : leftText(el.dataset.ends);
+    });
+    document.querySelectorAll('[data-bar]').forEach(el => {
+      const d = el.firstElementChild; if (d) d.style.width = barPct(Number(el.dataset.bar), Number(el.dataset.len)) + '%';
+    });
+    scheduleTick();
+  }, 1000);
+  TIMERS.push(SHTICK);
+}
+function barPct(end, len){ return Math.max(0, Math.min(100, 100 * (end - nowS()) / (len || 1))); }
+
+// ---- top bar
+function drawTop(){
+  const box = $('#shTop');
+  if (!box) return;
+  const owner = isOwner(), s = SHSET.settings || {};
+  const acc = schemaItem('access'), msg = schemaItem('message');
+  box.innerHTML = `<div class="topline" id="shStatus"></div>
+    ${acc ? `<div class="topline"><label for="sk-access">${esc(acc.label || 'Who can use my cards')}${acc.active === false ? ' <span class="soon">(coming soon)</span>' : ''}</label>
+      ${control(acc, shownVal(acc), !owner || acc.active === false)}</div>` : ''}
+    <div class="topline"><input type="text" id="shMsg" maxlength="${esc((msg && msg.max) || 200)}" spellcheck="true"
+        placeholder="${esc((msg && msg.label) || 'Message for people using my cards')} (for example: Gaming after 9 pm)"
+        value="${esc(s.message || '')}" aria-label="${esc((msg && msg.label) || 'Message for people using my cards')}" ${owner ? '' : 'disabled'}>
+      ${owner ? '<button class="ghost small" data-act="sh-msg">Save message</button>' : ''}</div>
+    ${owner && !LOOPBACK ? `<div class="note" style="margin-top:8px">${NOT_HERE}: Use it now, ${isMacHost() ? '' : 'Gaming, '}Pause and Take all my cards back. Open this page on the host computer for those.</div>` : ''}
+    <div class="err" id="shLost" style="margin-top:8px" hidden></div>`;
+  const m = $('#shMsg');
+  if (m) m.addEventListener('keydown', e => { if (e.key === 'Enter') saveMessage(); });
+}
+function pausedUntil(){ return SH.paused_until || (SH.paused && typeof SH.paused === 'object' ? SH.paused.until : null); }
+// "Who can use my cards" now (everyone / vip_only / nobody): the host's state says it, else the settings.
+function accessNow(){ return (SH && SH.access) || ((SHSET && SHSET.settings) || {}).access || 'everyone'; }
+// The "Who can use my cards" select follows the host's state on each redraw - also a change made somewhere
+// else (the AI Suite, another admin page) - unless the owner is choosing in it right now: its list is open
+// (he pressed it, or Alt+Down / F4), and he hasn't picked yet. Merely focused - it keeps the focus after his
+// pick, or after he closed its list without a change - it follows at once. Only a value the host moved to is
+// followed, so his own save still on its way isn't undone by an older state.
+let SHACC = null;                        // the host's access the select last followed
+let ACC_BUSY = 0, ACC_LATER = 0;         // when he began a choice in it not yet made; the look after it
+let ACC_OPEN = false;                    // (a browser without :open) his mouse click opened its list
+const ACC_BUSY_MS = 30000;               // (a list left open longer than this doesn't hold the select back)
+// (Edge and Chrome say whether a select's list is open - :open; an older browser: from his presses and keys)
+const OPEN_CSS = (() => { try { document.createElement('select').matches(':open'); return true; } catch (e) { return false; } })();
+function listOpen(sel){ try { return sel.matches(':open'); } catch (e) { return false; } }
+function accBusy(sel){
+  if (document.activeElement !== sel) return false;
+  if (OPEN_CSS) {
+    if (!listOpen(sel)) return ACC_BUSY > 0 && Date.now() - ACC_BUSY < 400;   // (pressed just now: it is opening)
+    if (!ACC_BUSY) ACC_BUSY = Date.now();
+  }
+  return ACC_BUSY > 0 && Date.now() - ACC_BUSY < ACC_BUSY_MS;
+}
+function syncAccess(){
+  const sel = $('#sk-access'), a = SH && SH.access;
+  if (!sel || typeof a !== 'string' || a === SHACC) return;
+  if (accBusy(sel)) {
+    // (the change waits for his choice: looked at again each second while his list is open - it can close
+    // with no event, F4 - and at most until 30 s after he opened it; an older browser looks once, then)
+    if (!ACC_LATER) ACC_LATER = setTimeout(() => { ACC_LATER = 0; syncAccess(); },
+      OPEN_CSS ? 1000 : ACC_BUSY_MS - (Date.now() - ACC_BUSY) + 50);
+    return;
+  }
+  SHACC = a;
+  if (SHSET && SHSET.settings) SHSET.settings.access = a;
+  if (sel.value !== a && [...sel.options].some(o => o.value === a)) sel.value = a;
+}
+function accDone(){ ACC_BUSY = 0; ACC_OPEN = false; setTimeout(syncAccess, 0); }
+const onAccess = e => !!(e.target && e.target.id === 'sk-access');
+// (an older browser: when each key's keydown on the select was seen - event time, ms. While its list is open the
+// list takes a key's keydown - and the keyup of the press that opened it -: only the keyup of the press that
+// closes it reaches the page. So a keyup with no keydown seen - Alt+Up, Alt+Down, F4 -, or one long after its
+// keydown - that keydown opened the list, the same key closed it -, is a press that closed the list.)
+const ACC_KD = {};
+const ACC_PRESS_MS = 250;     // (a person's quick re-press - Alt+Down twice within 0.3 s - is still a press that closed it)
+const MOD_KEYS = ['Alt', 'Control', 'Shift', 'Meta', 'AltGraph', 'CapsLock'];
+document.addEventListener('pointerdown', e => { if (onAccess(e)) ACC_BUSY = Date.now(); }, true);
+document.addEventListener('keydown', e => {
+  if (!onAccess(e)) return;
+  ACC_KD[e.key] = e.timeStamp;
+  if (e.key === 'Escape' || e.key === 'Tab') accDone(); else ACC_BUSY = Date.now();
+}, true);
+// (While its list is open only a key's keyup reaches the page: Escape, or Enter on the same value, closed it.)
+document.addEventListener('keyup', e => {
+  if (!onAccess(e)) return;
+  const kd = ACC_KD[e.key];
+  delete ACC_KD[e.key];
+  if (e.key === 'Escape' || e.key === 'Enter') return accDone();
+  if (!OPEN_CSS && ACC_BUSY && !MOD_KEYS.includes(e.key) && (kd === undefined || e.timeStamp - kd > ACC_PRESS_MS)) accDone();
+}, true);
+// (A mouse click opens its list; the next click on it - a second press, or Enter in the list - closed it.)
+document.addEventListener('click', e => {
+  if (!onAccess(e)) return;
+  if (ACC_OPEN) accDone(); else ACC_OPEN = e.detail > 0;
+}, true);
+document.addEventListener('change', e => { if (onAccess(e)) { ACC_BUSY = 0; ACC_OPEN = false; } }, true);   // (picked: his save goes)
+document.addEventListener('focusout', e => { if (onAccess(e)) accDone(); });
+function drawStatus(){
+  const box = $('#shStatus');
+  if (!box || !SH) return;
+  const owner = isOwner(), dis = LOOPBACK ? '' : ` disabled title="${NOT_HERE}"`;
+  const cards = (SH.cards || []).filter(c => c.state !== 'off');
+  // (a card finishing someone's last picture before it is the owner's counts as the owner's already, so
+  // "Take all my cards back" goes at once instead of lingering and then vanishing under the mouse)
+  const mine = cards.filter(ownerHolds).length;
+  const mode = MODE_WORDS[SH.mode || (SHSET.settings || {}).mode] || '';
+  let h = '';
+  if (SH.paused) {
+    h += `<span class="chip warn">Sharing: Paused</span><span class="note">${esc(untilPhrase(pausedUntil(), 'until you resume'))}</span>`;
+    if (owner) h += `<button class="go small" data-act="sh-resume"${dis}>Resume sharing</button>`;
+  } else if (owner) {
+    h += `<button class="ghost small" data-act="sh-menu" data-menu="pause" data-mk="pause" aria-haspopup="menu"${dis}><span class="dot on"></span> Sharing: On ▾</button>`;
+  } else h += '<span class="chip ok">Sharing: On</span>';
+  if (mode) h += `<span class="note">${esc(mode)}</span>`;
+  if (owner && cards.length) {
+    // Give first: when Take all goes away, Give it back stays where it is (nothing jumps under the mouse).
+    if (mine) h += `<button class="ghost small" data-act="sh-give-all"${dis}>Give ${mine > 1 ? 'them all' : 'it'} back</button>`;
+    if (mine < cards.length) {
+      const on = armed2('takeall');
+      h += `<button class="ghost small${on ? ' armed' : ''}" data-act="sh-take-all" data-ak="takeall"${dis}>${on ? 'Take every card back now?' : 'Take all my cards back'}</button>`;
+    }
+  }
+  patch(box, h);
+  if (MENU) reanchorMenu();
+  syncAccess();
+}
+async function saveMessage(){
+  const m = $('#shMsg');
+  if (!m || !isOwner()) return;
+  const v = (m.value || '').trim().slice(0, 200);
+  if (await saveShare({message: v}, v ? 'Message saved' : 'Message removed')) m.value = (SHSET.settings || {}).message || '';
+}
+
+// ---- the live board
+function drawBoard(){
+  const box = $('#shBoard');
+  if (!box || !SH) return;
+  const cards = Array.isArray(SH.cards) ? SH.cards : [];
+  if (ASK_CLOSE) {
+    // Asked once that card is gaming (not while it still finishes someone's last picture) with the owner's
+    // window open. The states saying so may come a moment later: the ask waits while the card drains
+    // toward Gaming, and up to 15 s once it is gaming (else 15 s after the click); once shown, it stays
+    // until answered or the card isn't gaming with the owner's window any more.
+    const c = cards.find(x => x.id === ASK_CLOSE.card), now = Date.now();
+    if (c && c.state === 'gaming' && !ASK_CLOSE.gaming) ASK_CLOSE.gaming = now;
+    const late = ASK_CLOSE.gaming ? now - ASK_CLOSE.gaming > 15000 : !(c && gamingOn(c)) && now - ASK_CLOSE.at > 15000;
+    if (c && askClose(c) && (ASK_CLOSE.seen || !late)) ASK_CLOSE.seen = true;
+    else if (ASK_CLOSE.seen || !c || late) ASK_CLOSE = null;
+  }
+  patch(box, `<h3>${isOwner() ? 'Your cards right now' : 'Cards on this host right now'}</h3>
+    ${gamesNoteOnBoard() ? `<div class="honest" id="shGamesNote">${esc(GAMES_NOTE)}</div>` : ''}
+    ${cards.length ? cards.map(cardHtml).join('')
+      : '<div class="empty">No cards are shared. Switch a card on for Image generation in the Graphics cards tab.</div>'}
+    ${chatHtml()}`);
+  if (MENU) reanchorMenu();
+  scheduleTick();
+}
+// After a restart of the host the card waits a few minutes for the person whose turn (or place at the front)
+// it was, until they're back: a newer host shows it "ready" for them with holder.away (or restored) - or with
+// their own place first in line, away and first when it's back -, an older one shows it "free" with that
+// place first while others wait. {name, vip, by (when it goes to the next person, or null)}, or null.
+// (The owner's view also gives that holder no turn - turn: null -, which a real offered turn always has.)
+function waitsFor(c){
+  const h = c && c.holder, l = Array.isArray(c && c.line) ? c.line : [], f = l[0];
+  const away = !!(f && !f.you && f.state === 'away' && f.hand_back && !f.parked);
+  const noTurn = !!(h && 'turn' in h && h.turn == null && h.kind === 'hand_back');
+  if (h && !h.you && c.state === 'ready' && !h.started
+      && (h.away === true || h.restored === true || noTurn
+          || (away && h.kind === 'hand_back' && (f.name || null) === (h.name || null))))
+    return {name: h.name || null, vip: h.vip, by: h.ready_by || null};
+  if (c.state === 'free' && !h && away && l.length >= 2) return {name: f.name || null, vip: f.vip, by: null};
+  return null;
+}
+// A card that stopped working while someone's last picture still finishes on it ("draining"): the host's flag
+// (card_problem / problem: true, or its reason), else - an older host - its card_problem notice under a minute
+// old. A host that sends the flag is trusted when it says false (Check again cleared it). A sentence, or ''.
+function cardProblem(c){
+  if (!c || c.state !== 'draining') return '';
+  const f = c.card_problem || c.problem;
+  if (typeof f === 'string' && f.trim()) return `It stopped working: ${curly(f.trim().replace(/[.\s]+$/, ''))}.`;
+  if (f) return 'It stopped working.';
+  if ('problem' in c || 'card_problem' in c) return '';
+  const now = SH && typeof SH.now === 'number' ? SH.now : nowS();
+  const recent = ((SH && SH.notices) || []).some(n => n && n.kind === 'card_problem' && n.card === c.id && now - (Number(n.at) || 0) < 60);
+  return recent ? 'It stopped working.' : '';
+}
+function cardHtml(c){
+  const owner = isOwner();
+  // (a guest's paused card that isn't the owner's Pause - Nobody, Only my VIPs - says so in the host's why
+  // below; the owner's card paused with no Pause of his own - "Who can use my cards" is Nobody - too)
+  const st = (waitsFor(c) ? ['Held', 'acc'] : null) || (cardProblem(c) ? ['Not working', 'bad'] : null)
+    || (!owner && c.state === 'paused' && c.why && !/^paused by the owner/i.test(String(c.why)) ? ['Not shared right now', 'warn'] : null)
+    || (owner && c.state === 'paused' && !c.paused_info && !SH.paused ? ['Not shared right now', 'warn'] : null)
+    || (!owner && CSTATE_GUEST[c.state]) || CSTATE[c.state] || [c.state || 'Unknown', ''];
+  const svc = (Array.isArray(c.services) ? c.services : []).map(x => x === 'image' ? 'pictures' : x === 'llm' ? 'chat' : x).join(' · ');
+  const line = Array.isArray(c.line) ? c.line : [];
+  const someone = HELD.includes(c.state) || c.state === 'owner' || c.state === 'gaming';
+  return `<div class="scard" data-card="${esc(c.id)}">
+    <div class="gn"><b>${esc(shortName(c.name) || c.name || c.id)}</b><span class="chip ${st[1]}">${esc(st[0])}</span>${svc ? `<span class="num">${esc(svc)}</span>` : ''}</div>
+    <div class="hold">${holdHtml(c)}</div>
+    ${jobsHtml(c)}
+    ${line.length ? `<div class="lnhead">Waiting (${line.length})</div>${line.map(t => ticketHtml(c, t, line.length)).join('')}`
+      : someone ? '<div class="note" style="margin-top:6px">Nobody is waiting.</div>' : ''}
+    ${bookingsHtml(c)}
+    ${owner ? cardButtons(c) : ''}
+    ${owner && ASK_CLOSE && ASK_CLOSE.card === c.id && askClose(c) ? askCloseHtml(c) : ''}
+  </div>`;
+}
+// Gaming step 5 (docs 4.8): the owner's own ComfyUI window is open on a card they game on: ask once
+// whether to close it too (it keeps the card's memory in use). Nothing of the owner's is closed unasked.
+// Only once the card is gaming: while it still finishes a guest's last picture (draining toward Gaming),
+// stopping its engine would kill that picture.
+function askClose(c){ return isOwner() && c.owner_window === true && c.state === 'gaming'; }
+function askCloseHtml(c){
+  const id = esc(c.id);
+  return `<div class="ask" data-ask="${id}" role="group" aria-label="Close your ComfyUI on this card too?">
+      Close your ComfyUI on this card too? <span class="note">While it’s open, it keeps using the card’s memory.</span>
+      <div class="btns"><button class="go small" data-act="sh-close-mine" data-card="${id}">Close it</button>
+        <button class="ghost small" data-act="sh-keep-mine" data-card="${id}">Keep it open</button></div></div>`;
+}
+// "Close it": stops this card's picture engine (the owner's own ComfyUI on it), as the Engines tab's Stop.
+// Only while the card is gaming (asked again after the engines look): otherwise it is left open.
+function gamingNow(card){ const c = ((SH && SH.cards) || []).find(x => x.id === card); return !!(c && c.state === 'gaming'); }
+function notGamingNow(card, name){
+  const c = ((SH && SH.cards) || []).find(x => x.id === card);
+  const drain = !!(c && gamingOn(c));   // (still finishing a guest's last picture: asked again once it's gaming)
+  if (!drain) ASK_CLOSE = null;
+  else if (ASK_CLOSE && ASK_CLOSE.card === card) ASK_CLOSE.seen = false;
+  shareRedraw();
+  toast(drain ? `The ${name} is still finishing someone’s last picture, so your ComfyUI on it was left open for now.`
+              : `The ${name} isn’t set to Gaming now, so your ComfyUI on it was left open.`, false, 5000);
+}
+async function closeMine(btn){
+  const card = btn.dataset.card, name = cardName(card);
+  if (!gamingNow(card)) return notGamingNow(card, name);
+  btn.disabled = true;
+  try {
+    const r = await agent('engines');
+    if (!gamingNow(card)) return notGamingNow(card, name);
+    const mine = ((r && r.engines) || []).filter(e => e && e.alive !== false && (e.kind || 'comfy') === 'comfy' && e.device === card);
+    for (const e of mine) await agent('engine-stop', '--port', String(e.port));
+    toast(mine.length ? `Your ComfyUI on the ${name} is closed, so its memory is free. You can close its window.`
+                      : `Your ComfyUI on the ${name} isn’t running any more.`, false, 6000);
+    ASK_CLOSE = null;
+    shareRedraw();
+  } catch (e) { if (!e.auth) toast(e.message, true); }
+  finally { if (btn.isConnected) btn.disabled = false; }
+}
+// (The host's "why" is written for the people waiting; the owner's own words come from hold / paused_info.)
+function holdHtml(c){
+  const h = c.holder || null, owner = isOwner();
+  const hold = c.hold && typeof c.hold === 'object' ? c.hold : null;
+  const till = hold && hold.until ? ` until ${whenShort(hold.until)}` : '';
+  const wf = waitsFor(c);
+  if (wf) return `Held for ${star(wf)}<b>${esc(wf.name || 'Someone')}</b> until they’re back · `
+    + (wf.by ? `it waits up to <span data-ends="${esc(wf.by)}" data-fmt="clock">${clockText(wf.by)}</span>, then it goes to the next person`
+             : 'it waits a few minutes, then it goes to the next person');
+  switch (c.state) {
+    case 'off': return '<span class="note">Not shared. Switch it on for a service in the Graphics cards tab.</span>';
+    case 'free': return 'Free. Nobody is using it.' + (owner && accessNow() === 'vip_only'
+      ? ` <span class="note">${esc('Only your VIPs can start on it (“Who can use my cards”).')}</span>` : '')
+      + (c.engine && c.engine.running === false ? ' <span class="note">Its engine starts when someone needs it.</span>' : '');
+    case 'ready': {
+      const by = h && (h.ready_by || h.ends_at);
+      return `Held for ${star(h)}<b>${esc(whoName(h))}</b>` + (by
+        ? ` · starts within <span data-ends="${esc(by)}" data-fmt="clock">${clockText(by)}</span>, or it goes to the next person` : '');
+    }
+    case 'in_use': case 'ending': return turnHtml(c, h);
+    case 'draining': {
+      // (the card stopped working meanwhile: said here too, not only in the toast)
+      const prob = cardProblem(c);
+      if (prob) return `Finishing ${esc(h && h.you ? 'your' : whose(h))} last picture. <span class="err">${esc(prob)}</span>`
+        + (owner ? '<span class="note">Nobody new starts on it until it works again. Check again looks at it once more.</span>' : '');
+      return `Finishing ${esc(h && h.you ? 'your' : whose(h))} last picture.`
+        + (owner && hold && hold.kind === 'gaming' ? ' Then Gaming starts.' : owner && hold ? ' Then it’s yours.' : '');
+    }
+    case 'owner':
+      if (!owner) return esc(c.why ? curly(c.why) : 'The owner is using it. No estimate.');
+      if (hold && hold.kind === 'presence') return esc('Yours: you are using it from this computer. It goes back to the others '
+        + 'a little while after you close your last window.');
+      return esc(`Yours${till || ' until you give it back'}. The others wait.`);
+    case 'gaming':
+      if (!owner) return esc(c.why ? curly(c.why) : 'The owner is using it. No estimate.');
+      return esc(`Gaming${till || ' until you press Done gaming'}. Other people’s pictures are stopped and saved.`);
+    case 'paused': {
+      // (the host's why - "STUDIO-PC isn't sharing its cards right now" - as a sentence, with the page's apostrophes)
+      if (!owner) return esc(c.why ? String(c.why).trim().replace(/'/g, '’').replace(/([^.!?…”"])$/, '$1.') : 'Paused by the owner.');
+      const pi = c.paused_info && typeof c.paused_info === 'object' ? c.paused_info : null;
+      const nobody = accessNow() === 'nobody';
+      // (not paused by a Pause: "Who can use my cards" is Nobody - there is no Resume, the setting is the way back)
+      if (!pi && !SH.paused) return esc(nobody
+        ? 'Not shared right now: “Who can use my cards” is set to Nobody. Nobody new starts on it; a turn already running finishes.'
+        : 'Not shared right now. Nobody new starts on it; a turn already running finishes.');
+      const u = (pi && pi.until) || (SH.paused ? pausedUntil() : null);
+      return esc(`Paused ${untilPhrase(u, 'until you resume')}. Nobody new starts on it; a turn already running finishes.`
+        + (nobody ? ' “Who can use my cards” is also set to Nobody, so it stays unshared after that.' : ''));
+    }
+    case 'error': return `<span class="err">${esc(c.why ? curly(c.why) : 'Not working right now.')}</span>`
+      + (owner ? '<span class="note">Nobody new starts on it until it works again. Check again looks at it once more.</span>' : '');
+  }
+  return esc(c.why ? curly(c.why) : '');
+}
+// The turn's clock is paused (holder.clock_paused): its picture engine starting fresh, or his own picture running.
+// (An older host sends it to the owner only: for others a turn that has started and whose engine is being started
+// again is paused.)
+function clockPaused(h){
+  if (!h) return false;
+  if ('clock_paused' in h) return h.clock_paused === true;
+  return h.starting === true && !!h.started;
+}
+function turnLen(h){
+  if (Number(h.length_s) > 0) return Number(h.length_s);
+  if (Number(h.started) > 0 && h.ends_at > h.started) return h.ends_at - h.started;
+  const s = (SHSET && SHSET.settings) || {};
+  const x = h.vip ? (Number(s.vip_turn_x) || 1) : 1;
+  return Math.max(60, (Number(s.turn_minutes) || 15) * 60 * x);
+}
+function turnHtml(c, h){
+  const kind = {given: ' (given by you)', hand_back: ' (back after a pause)', booking: ' (booked)',
+                until_booker: ' (until the booker arrives)'}[h && h.kind] || '';
+  let t = `${star(h)}<b>${esc(whose(h))} turn</b>${esc(kind)}`;
+  if (h && h.ends_at && clockPaused(h)) {
+    // (its clock is paused - its picture engine starting fresh after it went away mid-turn, or his own picture
+    // running on the card -: the time left stands still, no countdown)
+    const len = turnLen(h), fresh = !!(c.engine && c.engine.running === false) || h.restarting === true || h.starting === true;
+    t += ` · ${esc(leftText(h.ends_at))} · <span class="note" style="display:inline">${esc(fresh
+      ? 'clock paused while its ComfyUI starts fresh' : `clock paused while ${isOwner() ? 'your' : 'the owner’s'} picture runs`)}</span>`;
+    t += `<div class="bar"><div style="width:${barPct(h.ends_at, len)}%"></div></div>`;
+  } else if (h && h.ends_at) {
+    const len = turnLen(h), warn = c.state === 'ending' || h.ending;
+    t += ` · <span data-ends="${esc(h.ends_at)}" data-fmt="left">${leftText(h.ends_at)}</span>`;
+    t += `<div class="bar${warn ? ' warn' : ''}" data-bar="${esc(h.ends_at)}" data-len="${esc(len)}"><div style="width:${barPct(h.ends_at, len)}%"></div></div>`;
+  } else t += ' · <span class="note" style="display:inline">no time limit while nobody waits</span>';
+  return t;
+}
+function jobsHtml(c){
+  const j = c.jobs || c.pictures;
+  if (!j || typeof j !== 'object') return '';
+  const r = Number(j.running) || 0, w = Number(j.waiting != null ? j.waiting : j.queued) || 0, sv = Number(j.saved) || 0;
+  const bits = [];
+  if (r) bits.push(`${plural(r, 'picture')} running`);
+  if (w) bits.push(`${w} waiting`);
+  if (sv) bits.push(`${sv} saved`);
+  return bits.length ? `<div class="note" style="margin-top:4px">${esc(bits.join(' · '))}</div>` : '';
+}
+function ticketChip(t, c){
+  if (t.state === 'ready') return '<span class="chip acc">Their turn is starting</span>';
+  if (t.state === 'away') return '<span class="chip warn">Away</span>';
+  if (t.state === 'asking') return '<span class="chip">Asking you</span>';
+  // A missed turn before the minutes chip: missing a hand-back loses the place at the front, not the minutes
+  // still owed. Minutes owed alone are no hand-back. The host's hand_back says it (it sends missed as true /
+  // false); an older host (missed as a count) says hand_back whenever minutes are owed, so there a miss
+  // wins - unless the card is away from the line, when a later bump made them first again.
+  const mins = Number(t.saved_minutes) > 0 ? Math.round(t.saved_minutes) : 0;
+  const back = !!(t.hand_back || t.state === 'bumped');
+  const away = !!(c && (['owner', 'gaming', 'error', 'draining'].includes(c.state) || (c.holder && c.holder.kind === 'given')));
+  if (t.missed && !(back && (typeof t.missed === 'boolean' || away)))
+    return `<span class="chip warn">Missed a turn${mins ? ` · ${mins} min still theirs` : ''}</span>`;
+  // (a hand-back behind an older one - two turns paused, a given turn's person bumped too - comes back 2nd, 3rd…)
+  const pos = Math.floor(Number(t.position)) || 0;
+  if (back) return `<span class="chip acc">Comes back ${pos > 1 ? ordinal(pos) : 'first'}${mins ? ` · ${mins} min left` : ''}</span>`;
+  return '';
+}
+function ordinal(n){ const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th'); }
+// Why a place has no estimate while the card itself is fine, in a few words, or '': the host's reason on the line
+// entry (no_eta: a word, or a sentence written for that person), else - an older host - what this page can tell
+// (the owner's view: blocked, may not make pictures, not a VIP under Only my VIPs, its turn on the other card).
+// Away and a missed turn have their own chips.
+const NOETA_SHORT = {blocked: 'blocked', can_use: 'can’t make pictures', chat_only: 'can’t make pictures', pictures_off: 'can’t make pictures',
+  other_card: 'has the other card', one_card: 'has the other card', one_card_each: 'has the other card', kept_out: 'not a VIP',
+  vip_only: 'not a VIP', nobody: ''};
+function noEtaShort(c, t){
+  if (!t || t.eta !== null || etaText(t.eta)) return '';
+  const r = t.no_eta || t.eta_why || t.no_eta_why || t.eta_reason || '';
+  if (typeof r === 'string' && /\s/.test(r.trim())) return 'no estimate';
+  const code = typeof r === 'string' ? r.trim().toLowerCase() : '';
+  if (code) return code in NOETA_SHORT ? (NOETA_SHORT[code] ? NOETA_SHORT[code] + ' · no estimate' : 'no estimate')
+    : ['away', 'parked', 'missed', 'owner', 'gaming', 'paused', 'error'].includes(code) ? '' : 'no estimate';
+  if (t.state === 'away' || t.parked || !isOwner()) return '';
+  const p = t.id ? findPerson(t.id) : null;
+  if (p && isBlocked(p.blocked_until)) return 'blocked · no estimate';
+  if (p && p.can_use && !['both', 'pictures'].includes(p.can_use)) return 'can’t make pictures · no estimate';
+  if (accessNow() === 'vip_only' && !t.vip) return 'not a VIP · no estimate';
+  const other = ((SH && SH.cards) || []).some(o => o && o.id !== c.id && o.holder && t.id && o.holder.id === t.id && ['ready', 'in_use', 'ending'].includes(o.state));
+  return other ? 'has the other card · no estimate' : '';
+}
+function ticketHtml(c, t, n){
+  const nm = t.you ? 'You' : t.name || 'Someone';
+  const eta = etaText(t.eta) || (t.eta === null && ['owner', 'gaming', 'paused', 'error'].includes(c.state) ? 'no estimate' : '')
+    || noEtaShort(c, t);
+  const bits = [t.app, eta, Number(t.saved) > 0 ? `${t.saved} saved` : ''].filter(Boolean);
+  return `<div class="row tk"><span class="pos">${esc(t.position || '')}</span><div class="main">
+      <div class="t">${star(t)}${esc(nm)} ${ticketChip(t, c)}</div>
+      ${bits.length ? `<div class="m">${esc(bits.join(' · '))}</div>` : ''}</div>
+    ${isOwner() && t.ticket ? `<button class="ghost small more" data-act="sh-menu" data-menu="tk" data-mk="${esc('tk:' + t.ticket)}"
+        data-card="${esc(c.id)}" data-ticket="${esc(t.ticket)}" data-pos="${esc(t.position || 0)}" data-n="${n}" data-name="${esc(nm)}"
+        aria-haspopup="menu" aria-label="More for ${esc(nm)}" title="More">⋯</button>` : ''}</div>`;
+}
+function bookingsHtml(c){
+  const b = (Array.isArray(c.bookings) ? c.bookings : []).filter(x => x && x.end > nowS() && x.start < nowS() + 86400);
+  if (!b.length) return '';
+  return `<div class="lnhead">Booked</div>` + b.map(x => `<div class="row tk"><div class="main"><div class="t">${esc(x.name || 'Someone')}
+      ${x.state === 'pending' ? '<span class="chip warn">Waiting for your OK</span>' : ''}</div>
+      <div class="m">${esc(whenShort(x.start))}–${esc(hhmm(x.end - SHSKEW))}</div></div></div>`).join('');
+}
+function cardButtons(c){
+  if (c.state === 'off') return '';
+  const id = esc(c.id), dis = LOOPBACK ? '' : ` disabled title="${NOT_HERE}"`;
+  // (a card waiting for its person after a restart has no turn running yet: nothing to end or lengthen)
+  const h = c.holder || null, held = HELD.includes(c.state) && h && !h.you && !waitsFor(c);
+  const b = [];
+  // (a card finishing someone's last picture on its way to the owner is already the owner's: Give it back)
+  if (gamingOn(c)) b.push(`<button class="go small" data-act="sh-own" data-a="give_back" data-card="${id}"${dis}>Done gaming</button>`);
+  else if (ownerHolds(c)) b.push(`<button class="go small" data-act="sh-own" data-a="give_back" data-card="${id}"${dis}>Give it back</button>`);
+  else if (c.state !== 'error') {
+    b.push(held ? `<button class="ghost small" data-act="sh-menu" data-menu="use" data-mk="${esc('use:' + c.id)}" data-card="${id}" aria-haspopup="menu"${dis}>Use it now ▾</button>`
+                : `<button class="ghost small" data-act="sh-own" data-a="use_now" data-how="now" data-card="${id}"${dis}>Use it now</button>`);
+    if (!isMacHost()) b.push(`<button class="ghost small" data-act="sh-menu" data-menu="game" data-mk="${esc('game:' + c.id)}" data-card="${id}" aria-haspopup="menu"${dis}>Gaming ▾</button>`);
+  }
+  if (held && ['ready', 'in_use', 'ending'].includes(c.state)) {
+    const ak = 'end:' + c.id, on = armed2(ak);
+    b.push(`<button class="ghost small${on ? ' armed' : ''}" data-act="sh-end" data-ak="${esc(ak)}" data-card="${id}" data-who="${esc(whose(h))}">${on ? `End ${esc(whose(h))} turn now?` : 'End turn'}</button>`);
+    // (with no deadline yet it lengthens the turn for when someone starts waiting)
+    if (c.state !== 'ready') b.push(`<button class="ghost small" data-act="sh-add" data-card="${id}"${h.ends_at ? '' : ' title="Adds 10 minutes for when someone starts waiting."'}>+10 min</button>`);
+  }
+  // One card paused on its own (sharing as a whole is on): it can be resumed here.
+  if (c.state === 'paused' && !SH.paused && c.paused_info) b.push(`<button class="go small" data-act="sh-own" data-a="resume" data-card="${id}"${dis}>Resume</button>`);
+  if (c.state === 'error') b.push(`<button class="ghost small" data-act="sh-check" data-card="${id}">Check again</button>`);
+  return b.length ? `<div class="btns">${b.join('')}</div>` : '';
+}
+function chatHtml(){
+  const ch = Array.isArray(SH.chat) ? SH.chat : [];
+  const rows = ch.map(x => {
+    const loaded = Array.isArray(x.loaded) ? x.loaded : [];
+    const bits = [loaded.length ? `${loaded.join(', ')} loaded` : 'No chat model loaded',
+      x.answering ? `answering ${x.answering}` : '', x.waiting ? `${x.waiting} waiting` : '', x.house ? `house model: ${x.house}` : ''];
+    return `<div class="row"><div class="main"><div class="t">Chat · ${esc(shortName(x.card) || x.card || '')}</div>
+      <div class="m">${esc(bits.filter(Boolean).join(' · '))}</div></div>
+      ${isOwner() ? '<button class="ghost small" disabled title="Coming soon">Make house model</button>' : ''}</div>`;
+  }).join('');
+  return `<div class="lnhead" style="margin-top:14px">Chat</div>${rows}
+    <div class="note" style="margin-top:4px">A line for chat answers and a house model <span class="soon">(coming soon)</span></div>`;
+}
+
+// ---- the ⋯ and ▾ menus (one at a time, drawn in #menu next to the button that opened it)
+function anchorOf(key){ return [...document.querySelectorAll('[data-mk]')].find(b => b.dataset.mk === key) || null; }
+function menuSig(btn){ return [btn.dataset.pos, btn.dataset.n, btn.dataset.card, btn.dataset.ticket].join('|'); }
+function closeMenu(){
+  MENU = null;
+  const m = document.getElementById('menu');
+  if (m) { m.className = 'menu'; m.innerHTML = ''; }
+}
+function minutesTo3am(){
+  const d = new Date(), t = new Date(d);
+  t.setHours(3, 0, 0, 0);
+  if (t <= d) t.setDate(t.getDate() + 1);
+  return Math.max(1, Math.round((t - d) / 60000));
+}
+function menuItems(btn){
+  const kind = btn.dataset.menu, card = btn.dataset.card;
+  if (kind === 'use') return {head: 'Use it now', items: [
+    {label: 'After their current picture', sub: 'Their waiting pictures are saved. They come back first, with their time.',
+     run: () => ownerAct({card, action: 'use_now', how: 'after_job', until: 'manual'})},
+    {label: 'Right now', sub: 'Stops their picture. It runs again on their next turn.',
+     run: () => ownerAct({card, action: 'use_now', how: 'now', until: 'manual'})}]};
+  if (kind === 'game') return {head: 'Gaming', items: [
+    {label: 'Until I’m done', sub: 'Other people’s pictures stop and are saved, and the card’s memory is freed.',
+     run: () => gamingAct({card, action: 'gaming', until: 'manual'})},
+    {label: 'For 2 hours', run: () => gamingAct({card, action: 'gaming', until: 'minutes', minutes: 120})}]};
+  if (kind === 'pause') return {head: 'Pause sharing', note: 'Nobody new starts. Turns already running finish normally.', items: [
+    {label: 'For 1 hour', run: () => ownerAct({card: 'all', action: 'pause', until: 'minutes', minutes: 60})},
+    {label: 'Until 3 am', run: () => ownerAct({card: 'all', action: 'pause', until: 'minutes', minutes: minutesTo3am()})},
+    {label: 'Until I resume', run: () => ownerAct({card: 'all', action: 'pause', until: 'manual'})}]};
+  if (kind === 'tk') {
+    const pos = Number(btn.dataset.pos) || 0, n = Number(btn.dataset.n) || 0, ticket = btn.dataset.ticket, name = btn.dataset.name || 'Someone';
+    return {head: name, items: [
+      {label: 'Give turn now', run: () => adminAct({action: 'give_turn', card, ticket}, `${name} gets the card next`)},
+      {label: 'Move up', disabled: pos <= 1, run: () => adminAct({action: 'move', card, ticket, to: pos - 1}, `${name} moved up`)},
+      {label: 'Move down', disabled: !n || pos >= n, run: () => adminAct({action: 'move', card, ticket, to: pos + 1}, `${name} moved down`)},
+      {label: 'Remove from line', danger: true, confirm: `Remove ${name} from the line?`,
+       run: () => adminAct({action: 'remove', card, ticket}, `${name} is out of the line`)}]};
+  }
+  return {head: '', items: []};
+}
+function openMenu(btn){
+  const key = btn.dataset.mk;
+  if (MENU && MENU.key === key) return closeMenu();          // its button again: close it
+  const spec = menuItems(btn);
+  MENU = {key, items: spec.items, sig: menuSig(btn)};
+  const m = $('#menu');
+  m.innerHTML = (spec.head ? `<div class="mh">${esc(spec.head)}</div>` : '')
+    + (spec.note ? `<div class="note" style="padding:0 12px 6px">${esc(spec.note)}</div>` : '')
+    + spec.items.map((it, i) => `<button type="button" role="menuitem" data-mi="${i}" class="${it.danger ? 'danger' : ''}"${it.disabled ? ' disabled' : ''}>${esc(it.label)}${it.sub ? `<span class="m">${esc(it.sub)}</span>` : ''}</button>`).join('');
+  m.className = 'menu show';
+  placeMenu(btn);
+  const first = m.querySelector('button:not(:disabled)');
+  if (first) first.focus({preventScroll: true});
+}
+function placeMenu(btn){
+  const m = $('#menu'), r = btn.getBoundingClientRect();
+  const w = m.offsetWidth, hgt = m.offsetHeight, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  let x = Math.min(r.left, vw - w - 8), y = r.bottom + 4;
+  if (y + hgt > vh - 8 && r.top - hgt - 4 > 8) y = r.top - hgt - 4;
+  m.style.left = Math.max(8, x) + 'px'; m.style.top = Math.max(8, y) + 'px';
+}
+// After a redraw: follow the menu's button, rebuild it when the ticket moved, or close it if it's gone.
+// A menu item that was asking ("Remove Sam from the line?") keeps asking in the rebuilt menu.
+function reanchorMenu(){
+  if (!MENU) return;
+  const btn = anchorOf(MENU.key);
+  if (!btn || btn.disabled) return closeMenu();
+  if (menuSig(btn) !== MENU.sig) {
+    const k = MENU.key, ask = MENU.armed && Date.now() < MENU.armed.until ? MENU.armed : null;
+    MENU = null;
+    if (btn.dataset.mk === k) openMenu(btn);
+    if (ask && MENU && MENU.key === k) {
+      const i = MENU.items.findIndex(it => it.confirm && it.label === ask.label && !it.disabled);
+      const el = i >= 0 ? document.querySelector(`#menu [data-mi="${i}"]`) : null;
+      if (el) armMenuItem(el, MENU.items[i], ask.until);
+    }
+    return;
+  }
+  placeMenu(btn);
+}
+function armMenuItem(el, it, until){
+  el.dataset.armed = '1'; el.firstChild.textContent = it.confirm;
+  if (MENU) MENU.armed = {label: it.label, until};
+  setTimeout(() => { if (el.isConnected && el.dataset.armed === '1') { el.dataset.armed = ''; el.firstChild.textContent = it.label; } },
+             Math.max(0, until - Date.now()));
+}
+function menuPick(el){
+  if (!MENU) return;
+  const it = MENU.items[Number(el.dataset.mi)];
+  if (!it || it.disabled) return;
+  if (it.confirm && el.dataset.armed !== '1') return armMenuItem(el, it, Date.now() + 4000);   // a second click within 4 s does it
+  closeMenu();
+  it.run();
+}
+
+// ---- actions
+function ownerSays(b, r){
+  const name = cardName(b.card), all = b.card === 'all';
+  // (waiting_for, "Sara's picture (about 8 s)": the card first finishes that picture, so it isn't Gaming
+  // or the owner's yet)
+  const wf = r && r.waiting_for ? curly(String(r.waiting_for)) : '';
+  const m = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(wf);
+  const once = wf ? (m ? `${m[1]} finishes (${m[2]})` : `${wf} finishes`) : '';
+  let t = {
+    use_now: once ? (all ? `Your cards are yours once ${once}.` : `The ${name} is yours once ${once}.`)
+                  : all ? 'You have all your cards back.' : `You have the ${name} now.`,
+    gaming: once ? `Gaming on the ${name} starts once ${once}.` : `Gaming on the ${name}. Other people’s pictures are stopped and saved.`,
+    give_back: all ? 'All your cards are given back.' : `The ${name} is given back. The next person can use it.`,
+    pause: 'Sharing is paused.', resume: all ? 'Sharing is on again.' : `The ${name} is shared again.`}[b.action] || 'Done.';
+  const aff = (r && Array.isArray(r.affected) ? r.affected : []).map(a => `${a.name || 'Someone'}: ${a.what || ''}`).filter(Boolean);
+  if (aff.length) t += ' ' + aff.join('; ') + '.';
+  return t;
+}
+async function ownerAct(body, btn){
+  if (!LOOPBACK) { toast(NOT_HERE + '.', true); return false; }
+  if (btn) btn.disabled = true;
+  try {
+    const r = await call('POST', '/v1/share/owner', body);
+    toast(ownerSays(body, r), false, r && (r.waiting_for || (r.affected || []).length) ? 7000 : 3500);
+    return true;
+  } catch (e) { if (!e.auth) toast(e.message, true); return false; }
+  finally { if (btn && btn.isConnected) btn.disabled = false; }
+}
+// Gaming, then (docs 4.8 step 5) if the owner's own ComfyUI window is open on that card, the board asks
+// whether to close it too. (owner_window comes with the owner's card view; an older host sends none: no
+// ask.) The ask is set after every Gaming, whatever this page knew before: the owner's window may have
+// opened without the board telling this page; the states after Gaming say so, and drawBoard asks then.
+async function gamingAct(body){
+  ASK_CLOSE = null;
+  if (await ownerAct(body)) { ASK_CLOSE = {card: body.card, at: Date.now(), seen: false, gaming: 0}; shareRedraw(); }
+}
+async function adminAct(body, okText, btn){
+  if (btn) btn.disabled = true;
+  try { await call('POST', '/v1/share/admin', body); toast(okText || 'Done'); }
+  catch (e) { if (!e.auth) toast(e.message, true); }
+  finally { if (btn && btn.isConnected) btn.disabled = false; }
+}
+async function checkAgain(btn){
+  btn.disabled = true;
+  try {
+    const r = await call('POST', '/v1/share/check-again', {card: btn.dataset.card});
+    toast(r && r.state && r.state !== 'error' ? 'It works again.' : 'Still not working.', !(r && r.state && r.state !== 'error'));
+  } catch (e) { if (!e.auth) toast(e.message, true); }
+  finally { if (btn.isConnected) btn.disabled = false; }
+}
+
+// ---- settings drawn from the host's schema
+// A number that can be switched off: the schema's zero_label ("Off", "Don't warn") means 0 is off.
+function offable(it){ return !!(it.zero_label || it.off || it.off_value !== undefined); }
+function offVal(it){ return it.zero_label ? 0 : (it.off_value !== undefined ? it.off_value : null); }
+function isOffVal(it, v){ return v === null || v === undefined || v === false || v === 'off' || v === offVal(it); }
+function control(it, v, dis){
+  const k = esc(it.key), d = dis ? ' disabled' : '', id = `sk-${k}`, lab = esc(it.label || it.key);
+  const t = it.type;
+  if (t === 'bool') return `<label class="sw"><input type="checkbox" id="${id}" data-sk="${k}"${v ? ' checked' : ''}${d} aria-label="${lab}"></label>`;
+  if (t === 'choice') {
+    const cur = String(v), ch = Array.isArray(it.choices) ? it.choices : [];
+    const opts = ch.map(c => `<option value="${esc(c.value)}"${String(c.value) === cur ? ' selected' : ''}${c.active === false ? ' disabled' : ''}>${esc(c.label)}${c.active === false ? ' (coming soon)' : ''}</option>`).join('');
+    return `<select id="${id}" data-sk="${k}"${d} aria-label="${lab}">${opts}</select>`;
+  }
+  if (['int', 'minutes', 'seconds', 'number'].includes(t)) {
+    const off = offable(it), isOff = off && isOffVal(it, v);
+    const num = !isOff ? v : (it.default != null && !isOffVal(it, it.default) ? it.default : (it.min != null && it.min > 0 ? it.min : 1));
+    const unit = it.unit || {minutes: 'min', seconds: 's'}[t] || '';
+    const offWord = it.zero_label || 'Off';
+    return (off ? `<label class="sw" title="Switch off: ${esc(offWord)}"><input type="checkbox" data-sk-on="${k}"${isOff ? '' : ' checked'}${d} aria-label="${lab}: on, or off (${esc(offWord)})"></label>` : '')
+      + `<input type="number" id="${id}" data-sk="${k}" value="${esc(num)}"${it.min != null ? ` min="${esc(it.min)}"` : ''}${it.max != null ? ` max="${esc(it.max)}"` : ''} step="${esc(it.step || 1)}"${dis || isOff ? ' disabled' : ''} aria-label="${lab}">`
+      + (unit ? `<span class="unit">${esc(unit)}</span>` : '');
+  }
+  if (t === 'list') return `<input type="text" id="${id}" data-sk="${k}" data-list="1" value="${esc((Array.isArray(v) ? v : []).join(', '))}"${d} placeholder="Separate with commas" aria-label="${lab}">`;
+  const ml = it.max_length || (t === 'text' ? it.max : null);
+  return `<input type="text" id="${id}" data-sk="${k}" value="${esc(v == null ? '' : v)}"${ml ? ` maxlength="${esc(ml)}"` : ''}${d} aria-label="${lab}">`;
+}
+function setRow(it, editable){
+  const soon = it.active === false, note = honestNote(it);
+  return `<div class="set${soon ? ' off' : ''}" data-key="${esc(it.key)}"><div class="main">
+      <div class="t"><label for="sk-${esc(it.key)}">${esc(it.label || it.key)}</label>${soon ? ' <span class="soon">(coming soon)</span>' : ''}</div>
+      ${it.help ? `<div class="m">${esc(it.help)}</div>` : ''}${note ? `<div class="honest">${esc(note)}</div>` : ''}</div>
+    <div class="ctl">${control(it, shownVal(it), !editable || soon)}</div></div>`;
+}
+function drawBasics(){
+  const box = $('#shBasics');
+  if (!box) return;
+  const g = groupOf('basics');
+  const items = g ? (g.items || []).filter(it => !TOP_KEYS.includes(it.key)) : [];
+  box.innerHTML = `<h3>${esc((g && g.title) || 'Basics')}</h3>
+    <p class="intro">These apply to every card you share. Who can use your cards, and your message, are at the top.</p>
+    ${items.map(it => setRow(it, isOwner())).join('') || '<div class="empty">This host has no basic settings to show.</div>'}`;
+}
+function drawMore(){
+  const box = $('#shMore');
+  if (!box) return;
+  // (the per-person group describes the People and VIPs table, not settings)
+  const groups = ((SHSET && SHSET.schema) || []).filter(g => g && g.group !== 'basics' && g.group !== 'people' && !g.per_person);
+  box.innerHTML = `<h3>More options</h3>
+    <p class="intro">Every rule here applies to every card.</p>
+    ${groups.map(g => {
+      const items = Array.isArray(g.items) ? g.items : [];
+      const soon = items.filter(i => i.active === false).length;
+      const open = g.group in GRP_OPEN ? GRP_OPEN[g.group] : g.folded === false;
+      return `<details class="grp" data-grp="${esc(g.group)}"${open ? ' open' : ''}><summary>${esc(g.title || g.group)}${soon
+        ? ` <span class="soon">(${soon === items.length ? 'coming soon' : `${soon} of ${items.length} coming soon`})</span>` : ''}</summary>
+        ${items.map(it => setRow(it, isOwner())).join('')}</details>`;
+    }).join('') || '<div class="empty">No more options.</div>'}`;
+  box.querySelectorAll('details.grp').forEach(d => d.addEventListener('toggle', () => { GRP_OPEN[d.dataset.grp] = d.open; }));
+}
+// After a save (or a refusal): every control of that key shows what the host has now.
+function syncSetting(key){
+  const it = schemaItem(key);
+  if (key === 'message') { const m = $('#shMsg'); if (m && document.activeElement !== m) m.value = (SHSET.settings || {}).message || ''; }
+  if (!it) return;
+  document.querySelectorAll('.ctl, .topline').forEach(box => {
+    const el = [...box.querySelectorAll('[data-sk],[data-sk-on]')].find(x => (x.dataset.sk || x.dataset.skOn) === key);
+    if (!el || box.id === 'shStatus') return;
+    const focused = box.contains(document.activeElement) ? (document.activeElement.dataset.skOn !== undefined ? 'on' : 'v') : null;
+    const fresh = control(it, shownVal(it), !isOwner() || it.active === false);
+    if (box.classList.contains('ctl')) box.innerHTML = fresh;
+    else { const tmp = document.createElement('div'); tmp.innerHTML = fresh; el.replaceWith(...tmp.childNodes); }
+    if (focused) {
+      const n = [...box.querySelectorAll(focused === 'on' ? '[data-sk-on]' : '[data-sk]')].find(x => (x.dataset.sk || x.dataset.skOn) === key);
+      if (n) n.focus({preventScroll: true});
+    }
+  });
+  if (key === 'mode') drawStatus();
+}
+async function saveShare(upd, okText){
+  if (!isOwner()) return false;
+  try {
+    const r = await call('PUT', '/v1/share/settings', upd);
+    SHSET.settings = (r && r.settings) || Object.assign({}, SHSET.settings, upd);
+    Object.keys(upd).forEach(syncSetting);
+    toast(okText || 'Saved');
+    return true;
+  } catch (e) {
+    if (!e.auth) toast(e.message, true);
+    Object.keys(upd).forEach(syncSetting);
+    return false;
+  }
+}
+function settingChanged(el){
+  const key = el.dataset.sk || el.dataset.skOn, it = schemaItem(key);
+  if (!it) return;
+  let v;
+  if (el.dataset.skOn !== undefined) {               // the on/off switch of a number that can be off
+    const num = [...el.closest('.ctl, .topline').querySelectorAll('[data-sk]')].find(x => x.dataset.sk === key);
+    if (num) num.disabled = !el.checked;
+    v = el.checked ? Number(num && num.value) : offVal(it);
+    if (el.checked && (!isFinite(v) || isOffVal(it, v))) v = it.min || 1;
+  } else if (el.type === 'checkbox') v = el.checked;
+  else if (el.tagName === 'SELECT') { const c = (it.choices || []).find(x => String(x.value) === el.value); v = c ? c.value : el.value; }
+  else if (el.type === 'number') {
+    v = Number(el.value);
+    if (el.value === '' || !isFinite(v)) { toast('Type a number.', true); return syncSetting(key); }
+  } else if (el.dataset.list) v = el.value.split(',').map(x => x.trim()).filter(Boolean);
+  else v = el.value;
+  saveShare({[key]: v});
+}
+
+// ---- people and VIPs
+// blocked_until is a time, "manual" (until the owner unblocks) or null; a block is set by sending
+// "hour", "tomorrow", "manual" or null (the host works out the time).
+function isBlocked(b){ return b === 'manual' || Number(b) > nowS(); }
+function blockUntilText(b){ return b === 'manual' || Number(b) - nowS() > 300 * 86400 ? 'until you unblock' : `until ${whenShort(Number(b))}`; }
+function canUseChoices(){
+  const it = personItem('can_use');
+  return it && Array.isArray(it.choices) && it.choices.length ? it.choices.map(c => [c.value, c.label]) : CAN_USE;
+}
+function personHtml(p){
+  const id = esc(p.id), nick = p.nick || p.name || 'A computer';
+  const blocked = isBlocked(p.blocked_until);
+  const seen = p.online ? 'Online now' : `Last seen ${ago(p.last_seen)}`;
+  const today = Number(p.today_minutes) > 0 ? `today ${p.today_minutes} min` : '';
+  const block = (blocked ? `<option value="keep" selected>Blocked ${esc(blockUntilText(p.blocked_until))}</option><option value="none">Unblock</option>`
+                         : '<option value="none" selected>Not blocked</option>')
+    + '<option value="hour">Block for 1 hour</option><option value="tomorrow">Block until tomorrow</option><option value="manual">Block until I unblock</option>';
+  return `<div class="row person" data-pid="${id}"><span class="dot${p.online ? ' on' : ''}" title="${esc(seen)}"></span>
+    <div class="main"><input type="text" class="nick" data-pk="nick" value="${esc(nick)}" maxlength="40" spellcheck="false" aria-label="Name for ${esc(p.name || 'this computer')}">
+      <div class="m">${esc([p.name && p.name !== nick ? p.name : '', seen, today, blocked ? 'blocked ' + blockUntilText(p.blocked_until) : ''].filter(Boolean).join(' · '))}</div></div>
+    <div class="pctl">
+      <button class="vipb${p.vip ? ' on' : ''}" data-act="p-vip" aria-pressed="${p.vip ? 'true' : 'false'}" title="VIPs go ahead in the line">★ VIP</button>
+      <label class="sw" title="For your own other computers: they never wait and go first, like you"><input type="checkbox" data-pk="counts_as_me"${p.counts_as_me ? ' checked' : ''}> Counts as me</label>
+      <select data-pk="can_use" aria-label="What ${esc(nick)} can use">${canUseChoices().map(([v, l]) => `<option value="${esc(v)}"${(p.can_use || 'both') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      <select data-pk="block" aria-label="Block ${esc(nick)}">${block}</select>
+    </div></div>`;
+}
+function drawPeople(err){
+  const box = $('#shPeople');
+  if (!box) return;
+  const pass = personItem('pass');
+  const rows = (SHPPL || []).map(personHtml).join('');
+  box.innerHTML = `<h3>People and VIPs</h3>
+    <p class="intro">Every computer paired with this host. <b>★ VIP</b> people go ahead in the line (the VIP rules are under
+      More options). <b>Counts as me</b> is for your own other computers: they never wait and go first, like you. A blocked
+      computer keeps its place in line, but nothing of its runs.</p>
+    <div id="shPplRows">${err ? `<div class="err">${esc(err)}</div>` : rows || '<div class="empty">No other computers are paired yet. Pair one in the Computers tab.</div>'}</div>
+    <div class="btns"><button class="ghost small" disabled${pass && pass.help ? ` title="${esc(pass.help)}"` : ''}>Make a guest pass</button><span class="soon">(coming soon)</span></div>`;
+}
+function fillPerson(row, p){
+  if (!row || !p) return;
+  const f = document.activeElement, fk = row.contains(f) ? (f.dataset.pk || f.dataset.act) : null;
+  const tmp = document.createElement('div'); tmp.innerHTML = personHtml(p);
+  const fresh = tmp.firstElementChild;
+  row.replaceWith(fresh);
+  if (fk) { const n = fresh.querySelector(`[data-pk="${fk}"],[data-act="${fk}"]`); if (n) n.focus({preventScroll: true}); }
+}
+function findPerson(id){ return (SHPPL || []).find(x => x.id === id) || null; }
+async function putPerson(row, upd, okText){
+  const id = row.dataset.pid;
+  row.querySelectorAll('input,select,button').forEach(x => { x.disabled = true; });
+  try {
+    const r = await call('PUT', '/v1/share/people/' + encodeURIComponent(id), upd);
+    // (the answer's person may leave out online / last seen: keep what the list had)
+    const p = Object.assign({}, findPerson(id), (r && r.person) || upd);
+    SHPPL = (SHPPL || []).map(x => x.id === id ? p : x);
+    fillPerson(row, p);
+    toast(okText || 'Saved');
+  } catch (e) {
+    if (!e.auth) toast(e.message, true);
+    fillPerson(row, findPerson(id));
+  }
+}
+function personChanged(el){
+  const row = el.closest('[data-pid]'), p = row && findPerson(row.dataset.pid);
+  if (!p) return;
+  const nick = p.nick || p.name || 'They';
+  const k = el.dataset.pk;
+  if (k === 'nick') {
+    const v = (el.value || '').trim().slice(0, 40);
+    if (!v || v === (p.nick || p.name)) { el.value = p.nick || p.name || ''; return; }
+    return putPerson(row, {nick: v}, 'Name saved');
+  }
+  if (k === 'counts_as_me') return putPerson(row, {counts_as_me: el.checked}, el.checked ? `${nick} counts as you now` : `${nick} is a guest again`);
+  if (k === 'can_use') return putPerson(row, {can_use: el.value}, 'Saved');
+  if (k === 'block') {
+    if (el.value === 'keep') return;
+    const v = {none: null, hour: 'hour', tomorrow: 'tomorrow', manual: 'manual'}[el.value];
+    const said = {hour: 'for 1 hour', tomorrow: 'until tomorrow', manual: 'until you unblock'}[el.value];
+    return putPerson(row, {blocked_until: v === undefined ? null : v}, v ? `${nick} is blocked ${said}` : `${nick} is unblocked`);
+  }
+}
+async function maybePeople(){
+  const box = $('#shPeople');
+  if (!isOwner() || !box || Date.now() - SHPPL_AT < 15000 || box.contains(document.activeElement)) return;
+  SHPPL_AT = Date.now();
+  const my = SEQ;
+  let ppl;
+  try { ppl = (await call('GET', '/v1/share/people')).people || []; } catch (e) { return; }
+  if (my !== SEQ || VIEW !== 'sharing' || box.contains(document.activeElement) || holding()) return;
+  SHPPL = ppl;
+  const rows = $('#shPplRows');
+  if (rows) rows.innerHTML = ppl.map(personHtml).join('') || '<div class="empty">No other computers are paired yet. Pair one in the Computers tab.</div>';
+}
+
+// ------------------------------------------------------------- graphics cards
+const STATE ={ok: ['Working', 'ok'], disabled: ['Turned off', 'warn'], error: ['Problem', 'bad'], missing: ['Not connected', 'warn']};
+const KINDS = {comfy: 'ComfyUI', ollama: 'Chat (Ollama)'};
+function kindName(k){ return KINDS[k || 'comfy'] || String(k); }
+function isChat(e){ return (e.kind || 'comfy') !== 'comfy'; }
+async function viewGpus(refresh){
+  const my = SEQ;
+  main.innerHTML = loading(refresh ? 'Checking the graphics cards (a few seconds)…' : 'Looking at the graphics cards…');
+  let g, eng = {};
+  try {
+    g = await agent('gpus', ...(refresh ? ['--refresh'] : []));
+    try { (await agent('engines')).engines.forEach(e => { if (e.alive) (eng[e.device] = eng[e.device] || []).push(e); }); } catch (e) {}
+  } catch (e) { return fail(e, my); }
+  if (my !== SEQ) return;
+  GP = g;
+  const assign = g.assign || {image: [], llm: []};
+  const cards = (g.gpus || []).map(d => {
+    const st = STATE[d.state] || ['Unknown', 'warn'];
+    const usableTag = d.state === 'ok' ? (d.usable ? `<span class="chip ok">Ready for images</span>` : `<span class="chip bad">Can’t make images</span>`) : `<span class="chip ${st[1]}">${st[0]}</span>`;
+    const mem = d.vram_bytes ? gb(d.vram_bytes) + (d.id === 'cpu' ? ' system memory' : d.shared ? ' shared memory' : ' memory') : '';
+    const used = d.memory_used_bytes == null ? '' : d.memory_used_bytes < 1e8 ? ' · nothing in use' : ` · in use: ${gb(d.memory_used_bytes)}`;
+    const img = (assign.image || []).includes(d.id), llm = (assign.llm || []).includes(d.id);
+    // Chat runs on Ollama, which has its own answer for whether it can use a card (llm_usable).
+    const canImg = img || (d.usable && d.state === 'ok'), canLlm = llm || !!d.llm_usable;
+    const llmWhy = !canLlm && d.llm_why ? `Chat can’t use it: ${d.llm_why}` : '';
+    const running = (eng[d.id] || []).map(e => `${kindName(e.kind)} on port ${e.port}`).join(', ');
+    return `<div class="gpu">
+      <div class="gn"><b>${esc(shortName(d.name) || d.name)}${d.id === 'cpu' ? ' <span class="chip">processor, no graphics card</span>' : ''}</b><span class="num">${esc(mem)}${esc(used)}</span>${usableTag}</div>
+      ${d.why ? `<div class="m why note">${esc(d.why)}</div>` : ''}
+      ${running ? `<div class="note">Running on it now: ${esc(running)}.</div>` : ''}
+      <div class="toggles">
+        <label class="sw ${canImg ? '' : 'off'}"><input type="checkbox" data-act="assign" data-svc="image" data-id="${esc(d.id)}" ${img ? 'checked' : ''} ${canImg ? '' : 'disabled'}> Image generation</label>
+        <label class="sw ${canLlm ? '' : 'off'}"${llmWhy ? ` title="${esc(llmWhy)}"` : ''}><input type="checkbox" data-act="assign" data-svc="llm" data-id="${esc(d.id)}" ${llm ? 'checked' : ''} ${canLlm ? '' : 'disabled'}> Chat (LLM)</label>
+      </div>${llmWhy && d.state === 'ok' && d.llm_why !== d.why ? `<div class="note" style="margin-top:6px">${esc(llmWhy)}</div>` : ''}</div>`;
+  }).join('');
+  const t = g.torch || {};
+  main.innerHTML = `<div class="wrap">${ownerBanner()}<div class="panel">
+    <h3>What each card is used for</h3>
+    <p class="intro">Switch a card on for the work this host should do with it. Cards you leave off stay free for
+      games and other programs. Computers using this host only choose among the cards switched on here.</p>
+    ${cards || '<div class="empty">No graphics cards were found.</div>'}
+    <div class="line" style="margin-top:12px">
+      <button class="ghost small" data-act="gpus-refresh">Check memory use now</button>
+      <span class="note">Asks the cards once; takes a few seconds.${g.checked ? ' Last checked ' + esc(ago(g.checked)) + '.' : ''}</span>
+    </div>
+    ${t.version ? `<div class="note" style="margin-top:8px">ComfyUI’s PyTorch: ${esc(t.version)}</div>` : ''}
+  </div></div>`;
+}
+async function setAssign(input){
+  if (!GP) return;
+  const svc = input.dataset.svc, id = input.dataset.id;
+  const a = {image: [...((GP.assign || {}).image || [])], llm: [...((GP.assign || {}).llm || [])]};
+  const list = a[svc], i = list.indexOf(id);
+  if (input.checked && i < 0) list.push(id);
+  if (!input.checked && i >= 0) list.splice(i, 1);
+  input.disabled = true;
+  try {
+    const r = await agent('config-set', 'assign', JSON.stringify(a));
+    GP.assign = r.assign || a;
+    toast('Saved');
+  } catch (e) { input.checked = !input.checked; toast(e.message, true); }
+  finally { input.disabled = false; }
+}
+
+// ------------------------------------------------------------------- engines
+async function viewEngines(){
+  const my = SEQ;
+  main.innerHTML = loading('Looking for running engines…');
+  let r;
+  try { r = await agent('engines'); } catch (e) { return fail(e, my); }
+  if (my !== SEQ) return;
+  const rows = (r.engines || []).filter(e => e.alive).map(e => {
+    const chat = isChat(e);
+    const st = e.answering ? '<span class="chip ok">Answering</span>' : '<span class="chip warn">Starting or not answering</span>';
+    // Chat engines have no door of their own for other computers: they use chat models through
+    // this host's chat service (where only the owner downloads or removes models).
+    const net = chat ? (e.adopted ? ' · the Ollama app on this computer, left running' : '')
+                       + ' · other computers use it only through this host’s chat service'
+                     : (e.proxy_port ? ` · other computers reach it on port ${e.proxy_port}` : '')
+                       + (e.adopted ? ' · started outside the AI Suite' : '');
+    const used = usedBy(e);
+    const others = othersOn(e);
+    const stop = e.can_stop === false ? '' : `<button class="del" data-act="engine-stop" data-port="${esc(e.port)}" data-others="${esc(others)}">Stop</button>`;
+    return `<div class="row"><div class="main">
+        <div class="t">${esc(shortName(e.name) || e.device)} <span class="chip${chat ? ' acc' : ''}">${esc(kindName(e.kind))}</span> ${st}</div>
+        <div class="m">${esc(kindName(e.kind))} on port ${esc(e.port)}${esc(net)} · started ${esc(ago(e.started))}</div>
+        ${used ? `<div class="m why">${esc(used)}</div>` : ''}
+      </div>${stop}</div>`;
+  }).join('');
+  main.innerHTML = `<div class="wrap">${ownerBanner()}<div class="panel">
+    <h3>Running engines</h3>
+    <p class="intro">An engine is one program working on one graphics card: <b>ComfyUI</b> makes images (it starts
+      when someone opens Visual Builder or ComfyUI on this host), <b>Chat (Ollama)</b> runs chat models. Stopping one
+      cuts off anything it is making right now.</p>
+    ${rows || '<div class="empty">No engines are running.</div>'}
+    <div class="line" style="margin-top:10px"><button class="ghost small" data-act="reload">Refresh</button></div>
+  </div></div>`;
+}
+// Who holds an engine (the agent's leases, users[]) and which computers use it through this host
+// (guests[]): "Used by: you (AI Suite), Sam". Older hosts send neither: nothing is shown.
+const BY = {suite: 'you (AI Suite)', bootleg: 'you (Bootleg Claude)', 'ssh-suite': 'your AI Suite on another computer',
+            app: 'a program on this computer', named: 'a program on another computer'};
+const BY_GUEST = {suite: 'the host’s owner (AI Suite)', bootleg: 'the host’s owner (Bootleg Claude)',
+                  'ssh-suite': 'the host’s owner', app: 'the host’s owner', named: 'the host’s owner'};
+function guestNames(e){
+  const owner = ME && ME.role === 'admin';
+  return (Array.isArray(e.guests) ? e.guests : []).map(g => g.you ? 'you'
+    : (g.owner && !owner ? 'the host’s owner' : (g.name || 'another computer')));
+}
+function usedBy(e){
+  const out = [], by = ME && ME.role === 'admin' ? BY : BY_GUEST;
+  (Array.isArray(e.users) ? e.users : []).forEach(u => {
+    if (!u || u.live === false || u.by === 'host') return;      // (the host's own: its computers are listed below)
+    const t = by[u.by] || (u.by === 'unknown' ? 'started outside this host' : by.app);
+    if (!out.includes(t)) out.push(t);
+  });
+  guestNames(e).forEach(n => { if (!out.includes(n)) out.push(n); });
+  if (!out.length && e.host_warm_until) out.push(`nobody — kept ready until ${new Date(e.host_warm_until * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`);
+  if (!out.length && e.host_holds && isChat(e)) out.push('this host’s chat service');
+  return out.length ? 'Used by: ' + out.join(', ') : '';
+}
+// The names of everyone and everything other than this page who would lose their work if it stopped
+// (the owner's own programs too: a Stop here ends Bootleg Claude's chat and the AI Suite's windows).
+const OTHER = {suite: 'the AI Suite', bootleg: 'Bootleg Claude', 'ssh-suite': 'your AI Suite on another computer',
+               app: 'a program on this computer', named: 'a program on another computer'};
+function othersOn(e){
+  const names = guestNames(e).filter(n => n !== 'you');
+  (Array.isArray(e.users) ? e.users : []).forEach(u => {
+    if (!u || u.live === false || !u.by || ['host', 'unknown'].includes(u.by)) return;
+    const t = OTHER[u.by] || 'another program';
+    if (!names.includes(t)) names.push(t);
+  });
+  return names.join(', ');
+}
+async function stopEngine(btn){
+  const owner = ME && ME.role === 'admin';
+  const others = owner ? (btn.dataset.others || '') : '';
+  // The owner's Stop stops it for everyone; another computer's only lets go of its own use.
+  const ask = !owner ? 'Stop using it?' : !others ? 'Stop it?'
+    : `${others.split(', ').length > 1 ? others.replace(/, ([^,]*)$/, ' and $1') + ' are' : others + ' is'} using it — stop it for everyone?`;
+  if (!armed(btn, ask)) return;
+  btn.disabled = true; btn.textContent = 'Stopping…';
+  try {
+    const r = await agent('engine-stop', '--port', btn.dataset.port);
+    // (A computer's Stop only ends its own use: say it keeps running for others only when it does.)
+    toast(r.message || (r.released && r.still_running
+      ? (r.others_using ? 'Done — it keeps running for the others using it.' : 'Done — you’ve stopped using it.')
+      : 'Stopped'));
+  } catch (e) { toast(e.message, true); }
+  viewEngines();
+}
+
+// --------------------------------------------------------------- chat models
+async function viewChat(){
+  const my = SEQ;
+  main.innerHTML = loading('Asking Ollama which chat models are here…');
+  let tags = null, ps = {models: []}, err = null;
+  try { tags = await call('GET', '/ollama/api/tags'); } catch (e) { err = e.message; }
+  if (!err) { try { ps = await call('GET', '/ollama/api/ps'); } catch (e) {} }
+  if (my !== SEQ) return;
+  const loaded = new Set((ps.models || []).map(m => m.name || m.model));
+  const models = ((tags && tags.models) || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const rows = models.map(m => {
+    const d = m.details || {};
+    const bits = [gb(m.size), d.parameter_size, d.quantization_level, d.family].filter(Boolean).join(' · ');
+    return `<div class="row"><div class="main">
+        <div class="t mono">${esc(m.name)} ${loaded.has(m.name) ? '<span class="chip ok">Loaded now</span>' : ''}</div>
+        <div class="m">${esc(bits)}${m.modified_at ? ' · added ' + esc(new Date(m.modified_at).toLocaleDateString()) : ''}</div>
+      </div><button class="del" data-act="chat-del" data-name="${esc(m.name)}">Delete</button></div>`;
+  }).join('');
+  const total = models.reduce((s, m) => s + (m.size || 0), 0);
+  main.innerHTML = `<div class="wrap">${ownerBanner()}
+    <div class="panel"><h3>Download a chat model</h3>
+      <p class="intro">Type a model name from the Ollama library, for example <span class="mono">llama3.2:3b</span>
+        or <span class="mono">qwen3:8b</span>. It downloads to this host.</p>
+      <div class="line"><input type="text" id="pullName" placeholder="Model name" spellcheck="false" autocomplete="off" ${err ? 'disabled' : ''}>
+        <button class="go" data-act="pull" ${err ? 'disabled' : ''}>Download</button></div>
+      <div id="pullBox"></div></div>
+    <div class="panel"><h3>Chat models on this host</h3>
+      ${err ? `<div class="err">${esc(err)}</div><p class="note">${SET && SET.ollama_own
+              ? 'This host runs chat models on the cards switched on for Chat (Graphics cards tab). Fix what the message says, then refresh.'
+              : 'Chat models are kept by Ollama. Start Ollama on this host, then refresh.'}</p>`
+            : (rows || '<div class="empty">No chat models yet.</div>')}
+      ${!err && models.length ? `<div class="note" style="margin-top:8px">${plural(models.length, 'model')} · ${esc(gb(total))}</div>` : ''}
+      <div class="line" style="margin-top:10px"><button class="ghost small" data-act="reload">Refresh</button></div></div>
+  </div>`;
+  const inp = $('#pullName');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') pull(); });
+  drawPull();                               // a download started earlier: its progress and Cancel again
+}
+function drawPull(){
+  const box = $('#pullBox');
+  if (!box || !PULLST) return;
+  if (PULLST.done) {                        // it ended while the key box was up: say how, once
+    box.innerHTML = `<div class="${PULLST.ok ? 'note ok' : 'err'}" style="margin-top:8px">${esc(PULLST.text)}</div>`;
+    PULLST = null;
+    return;
+  }
+  box.innerHTML = `<div class="line" style="margin-top:10px"><span class="spin"></span><span class="note" id="pullText">${esc(PULLST.text)}</span>
+    <button class="ghost small" data-act="pull-cancel">Cancel</button></div><div class="prog"><div id="pullBar" style="width:${Number(PULLST.pct) || 0}%"></div></div>`;
+}
+async function pull(){
+  const inp = $('#pullName');
+  const name = (inp.value || '').trim();
+  if (!name || PULL) return;
+  const ctl = new AbortController(); PULL = ctl;
+  PULLST = {name, text: `Starting ${name}…`, pct: 0};
+  drawPull();
+  const show = (t, pct) => {
+    PULLST.text = t; if (pct != null) PULLST.pct = pct;
+    const a = $('#pullText'), b = $('#pullBar'); if (a) a.textContent = t; if (b && pct != null) b.style.width = pct + '%';
+  };
+  let ok = false, error = null;
+  try {
+    const r = await fetch('/ollama/api/pull', {method: 'POST', signal: ctl.signal, cache: 'no-store',
+      headers: {'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json'},
+      body: JSON.stringify({model: name, name, stream: true})});
+    if (!r.ok) {
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (r.status === 401) throw keyRefused(j && j.error ? curly(j.error) : null);
+      throw new Error(j && j.error ? curly(j.error) : `Error ${r.status}`);
+    }
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line) continue;
+        let j; try { j = JSON.parse(line); } catch (e) { continue; }
+        if (j.error) { error = curly(j.error); continue; }
+        if (j.status === 'success') { ok = true; show('Done', 100); continue; }
+        if (j.total) show(`${j.status} — ${gb(j.completed || 0)} of ${gb(j.total)}`, Math.floor(100 * (j.completed || 0) / j.total));
+        else show(j.status || 'Working…');
+      }
+    }
+  } catch (e) {
+    error = e.auth ? `The download of ${name} didn’t start: the owner key was refused. Download it again once the page has the right key.`
+      : e.name === 'AbortError' ? 'Cancelled. Downloading the same name again continues where it stopped.'
+      : (e.message === 'Failed to fetch' ? "Lost the connection to the host." : e.message);
+  }
+  PULL = null;
+  const text = ok ? `${name} is ready` : (error || 'The download stopped.');
+  // The key box is up (this key was refused, now or meanwhile): keep how it ended for after the
+  // next login (drawPull on the Chat tab, or a note from boot).
+  if (!TOKEN) { PULLST = {name, text, ok, done: true}; return; }
+  PULLST = null;
+  if (VIEW !== 'chat') { toast(text, !ok); return; }
+  if (ok) { toast(text); viewChat(); }
+  else if ($('#pullBox')) $('#pullBox').innerHTML = `<div class="err" style="margin-top:8px">${esc(text)}</div>`;
+}
+async function chatDelete(btn){
+  if (!armed(btn, 'Delete for good?')) return;
+  btn.disabled = true;
+  try { await call('DELETE', '/ollama/api/delete', {model: btn.dataset.name, name: btn.dataset.name}); toast('Deleted'); }
+  catch (e) { toast(e.message, true); }
+  viewChat();
+}
+
+// -------------------------------------------------------------- image models
+async function viewImages(quiet){
+  const my = SEQ;
+  if (!quiet) main.innerHTML = loading('Listing the image models on this host…');
+  let r, jobs = [];
+  try {
+    r = await agent('models');
+    try { jobs = ((await agent('jobs')).jobs || []).filter(j => j.state === 'running' || j.state === 'queued'); } catch (e) {}
+  } catch (e) { return fail(e, my); }
+  if (my !== SEQ) return;
+  const groups = {};
+  (r.models || []).forEach(m => (groups[m.folder] = groups[m.folder] || []).push(m));
+  const total = (r.models || []).reduce((s, m) => s + (m.size || 0), 0);
+  const list = Object.keys(groups).sort().map(f => `<div class="fold">${esc(f)}</div>` + groups[f].map(m => {
+    const used = (m.used_by || []).length ? 'Used by ' + m.used_by.join(', ') : 'Not used by a built-in app';
+    const tag = m.partial ? (m.downloading ? '<span class="chip acc">Downloading</span>' : '<span class="chip warn">Unfinished download</span>') : '';
+    return `<div class="row"><div class="main"><div class="t mono">${esc(m.file)} ${tag}</div>
+        <div class="m">${esc(m.partial ? 'Part of a download; deleting it means starting that download over.' : used)}</div></div>
+      <span class="num">${esc(gb(m.size))}</span>
+      <button class="del" data-act="model-del" data-rel="${esc(m.folder + '/' + m.file)}" ${m.downloading ? 'disabled' : ''}>Delete</button></div>`;
+  }).join('')).join('');
+  const jl = jobs.map(j => {
+    const pct = j.total_bytes ? Math.floor(100 * (j.done_bytes || 0) / j.total_bytes) : 0;
+    return `<div class="row"><div class="main"><div class="t">${esc(j.label || j.id)}</div>
+      <div class="prog"><div style="width:${pct}%"></div></div>
+      <div class="m">${esc(gb(j.done_bytes))}${j.total_bytes ? ' of ' + esc(gb(j.total_bytes)) : ''}${j.rate ? ' · ' + esc(gb(j.rate)) + '/s' : ''}</div></div>
+      <button class="del" data-act="job-cancel" data-id="${esc(j.id)}">Cancel</button></div>`;
+  }).join('');
+  main.innerHTML = `<div class="wrap">${ownerBanner()}
+    ${jl ? `<div class="panel"><h3>Downloading now</h3>${jl}</div>` : ''}
+    <div class="panel"><h3>Image models on this host</h3>
+      <p class="intro">New image models are downloaded from Visual Builder. ${esc(gb(r.disk_free))} free on this host’s disk.</p>
+      ${list || '<div class="empty">No image models yet.</div>'}
+      <div class="note" style="margin-top:8px">${plural((r.models || []).length, 'file')} · ${esc(gb(total))} · <span class="mono">${esc(r.models_dir || '')}</span></div>
+      <div class="line" style="margin-top:10px"><button class="ghost small" data-act="reload">Refresh</button></div></div>
+  </div>`;
+  // While something downloads, look again in 3 s (one timer at a time; none when idle).
+  if (jobs.length) TIMERS.push(setTimeout(() => { if (VIEW === 'images' && my === SEQ) { SEQ++; viewImages(true); } }, 3000));
+}
+async function modelDelete(btn){
+  if (!armed(btn, 'Delete for good?')) return;
+  btn.disabled = true;
+  try { await agent('delete', btn.dataset.rel); toast('Deleted'); } catch (e) { toast(e.message, true); }
+  viewImages();
+}
+async function jobCancel(btn){
+  if (!armed(btn, 'Cancel it?')) return;
+  btn.disabled = true;
+  try { await agent('cancel', btn.dataset.id); toast('Cancelled'); } catch (e) { toast(e.message, true); }
+  viewImages();
+}
+
+// ------------------------------------------------------------------ computers
+async function viewClients(){
+  const my = SEQ;
+  main.innerHTML = loading('Listing the computers paired with this host…');
+  let r, code;
+  try { r = await call('GET', '/v1/clients'); code = await call('GET', '/v1/pairing-code'); }
+  catch (e) { return fail(e, my); }
+  // The sharing names and VIP stars (an older host has none: the list shows as before).
+  const ppl = {};
+  if (isOwner()) {
+    try { ((await call('GET', '/v1/share/people')).people || []).forEach(p => { ppl[p.id] = p; }); }
+    catch (e) { if (e.auth) return; }
+  }
+  if (my !== SEQ) return;
+  const rows = (r.clients || []).map(c => {
+    const role = c.self ? 'This host (owner key)' : (c.role === 'admin' ? 'Owner' : 'Can use this host');
+    const p = c.self ? null : ppl[c.id], nm = (p && p.nick) || c.name || 'A computer';
+    const was = p && p.nick && c.name && p.nick !== c.name ? ` · named ${c.name} when it paired` : '';
+    return `<div class="row" data-cid="${esc(c.id)}"><div class="main">
+        <div class="t">${p && p.vip ? '<span class="star" title="VIP">★</span> ' : ''}${esc(nm)} ${c.you ? '<span class="chip">this page</span>' : ''}</div>
+        <div class="m">${esc(role)}${esc(was)} · paired ${esc(when(c.created))} · last seen ${esc(ago(c.last_seen))}${c.last_ip ? ' from ' + esc(c.last_ip) : ''}</div>
+      </div>${p ? `<button class="vipb${p.vip ? ' on' : ''}" data-act="c-vip" data-id="${esc(c.id)}" data-vip="${p.vip ? '1' : ''}" aria-pressed="${p.vip ? 'true' : 'false'}" title="VIPs go ahead in the line">★ VIP</button>
+        <button class="del" data-act="c-rename" data-id="${esc(c.id)}" data-nick="${esc(nm)}">Rename</button>` : ''}${c.self ? '' : `<button class="del" data-act="client-del" data-id="${esc(c.id)}">Remove</button>`}</div>`;
+  }).join('');
+  main.innerHTML = `<div class="wrap">${ownerBanner()}
+    <div class="panel"><h3>Pair a new computer</h3>
+      <p class="intro">On the other computer, open the AI Suite, click <b>Using: … ▾</b> at the top, choose
+        <b>Add a host on my network…</b> and type the code shown here. A code works once, for 10 minutes.</p>
+      <div id="codeBox"></div></div>
+    <div class="panel"><h3>Paired computers</h3>
+      <p class="intro">Removing a computer stops it from using this host straight away; it can pair again with a new code.</p>
+      ${rows || '<div class="empty">No computers yet.</div>'}</div>
+  </div>`;
+  showCode(code);
+}
+let CODE_END = 0, CODE_WAS = null;
+function showCode(c){
+  const box = $('#codeBox');
+  if (!box) return;
+  clearTimers();
+  if (!c || !c.code) {
+    box.innerHTML = `<button class="go" data-act="code-new">Make a pairing code</button>`;
+    return;
+  }
+  CODE_END = Date.now() + c.expires_in * 1000; CODE_WAS = c.code;
+  box.innerHTML = `<div class="code">${esc(c.code.slice(0, 3))} ${esc(c.code.slice(3))}</div>
+    <div class="line"><span class="note" id="codeLeft"></span><button class="ghost small" data-act="code-cancel">Withdraw code</button></div>
+    ${SET && SET.tls ? `<p class="note" style="margin:8px 0 0">The connection is encrypted. A browser warns about this
+      host’s own certificate the first time: its fingerprint starts with
+      <span class="mono">${esc(fpGroups(SET.tls.cert_sha256).slice(0, 23))}</span>.</p>` : ''}`;
+  const tick = () => {
+    const s = Math.max(0, Math.round((CODE_END - Date.now()) / 1000));
+    const el = $('#codeLeft');
+    if (el) el.textContent = `Works for ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} more.`;
+    if (s <= 0) { CODE_WAS = null; showCode(null); }
+  };
+  tick();
+  every(1000, tick);
+  const my = SEQ;
+  every(3000, async () => {                 // has the code been used (or ended another way)?
+    if (VIEW !== 'clients' || my !== SEQ || !CODE_WAS) return;
+    let now;
+    try { now = await call('GET', '/v1/pairing-code'); } catch (e) { return; }
+    if (VIEW !== 'clients' || my !== SEQ || !CODE_WAS || now.code === CODE_WAS) return;
+    // The host says how a code ended; only "used" means a computer was paired.
+    const why = now.code ? null : now.ended;
+    CODE_WAS = null;
+    if (why === 'used') toast('A computer has been paired');
+    else if (why === 'too_many') toast('The code was withdrawn after too many wrong tries. Make a new one.', true);
+    else if (why === 'withdrawn') toast('The pairing code was withdrawn.');
+    else if (why === 'expired') toast('The pairing code has expired.');
+    SEQ++; viewClients();                   // (a new code made elsewhere is shown too)
+  });
+}
+async function codeNew(btn){
+  btn.disabled = true;
+  try { showCode(await call('POST', '/v1/pairing-code')); } catch (e) { toast(e.message, true); btn.disabled = false; }
+}
+async function codeCancel(){
+  try { await call('DELETE', '/v1/pairing-code'); } catch (e) { toast(e.message, true); }
+  CODE_WAS = null; showCode(null);
+}
+async function clientDelete(btn){
+  if (!armed(btn, 'Remove it?')) return;
+  btn.disabled = true;
+  try { await call('DELETE', '/v1/clients/' + encodeURIComponent(btn.dataset.id)); toast('Removed'); } catch (e) { toast(e.message, true); }
+  SEQ++; viewClients();
+}
+// ★ VIP and Rename on a paired computer (the same as in Sharing › People and VIPs).
+async function clientPerson(id, upd, okText, btn){
+  if (btn) btn.disabled = true;
+  try { await call('PUT', '/v1/share/people/' + encodeURIComponent(id), upd); toast(okText); }
+  catch (e) { if (!e.auth) toast(e.message, true); }
+  if (VIEW === 'clients') { SEQ++; viewClients(); }
+}
+function clientRename(btn){
+  const row = btn.closest('[data-cid]'), t = row && row.querySelector('.t');
+  if (!t) return;
+  t.innerHTML = `<span class="line"><input type="text" class="nick" maxlength="40" spellcheck="false" value="${esc(btn.dataset.nick)}" aria-label="New name">
+    <button class="go small" data-act="c-rename-save" data-id="${esc(btn.dataset.id)}">Save</button>
+    <button class="ghost small" data-act="c-rename-cancel">Cancel</button></span>`;
+  btn.hidden = true;
+  const inp = t.querySelector('input');
+  inp.focus(); inp.select();
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') t.querySelector('[data-act="c-rename-save"]').click();
+    if (e.key === 'Escape') { SEQ++; viewClients(); }
+  });
+}
+function clientRenameSave(btn){
+  const v = ((btn.closest('.t').querySelector('input') || {}).value || '').trim().slice(0, 40);
+  if (!v) return;
+  clientPerson(btn.dataset.id, {nick: v}, 'Name saved', btn);
+}
+
+// ------------------------------------------------------------------- settings
+async function viewSettings(){
+  const my = SEQ;
+  main.innerHTML = loading('Reading the host settings…');
+  try { SET = await call('GET', '/v1/settings'); } catch (e) { return fail(e, my); }
+  // (the owner's own: where ComfyUI saves pictures - the host helper's settings; nothing if it can't be read)
+  let cfg = null;
+  if (isOwner()) { try { cfg = await agent('config'); } catch (e) { cfg = null; } }
+  if (my !== SEQ) return;
+  header();
+  main.innerHTML = `<div class="wrap">${ownerBanner()}
+    <div class="panel"><h3>Host name</h3>
+      <p class="intro">The name other computers see in their list of hosts.</p>
+      <div class="line"><input type="text" id="hostName" maxlength="60" value="${esc(SET.name)}">
+        <button class="go" data-act="save-name">Save</button></div></div>
+    ${cfg && cfg.output_dir ? outputPanel(cfg) : ''}
+    <div class="panel"><h3>Downloads</h3>
+      <label class="sw"><input type="checkbox" data-act="allow-dl" ${SET.allow_client_downloads ? 'checked' : ''}>
+        Let other computers download image models to this host</label>
+      <p class="note" style="margin:8px 0 0">When this is off, only you (the owner) can add or remove models here.
+        Other computers can still use the models that are already on this host.</p></div>
+    <div class="panel"><h3>About this host</h3>
+      <div class="kv">
+        <div>Who can reach it</div><div>${SET.shared_on_network ? 'Computers on your own network (home or office)' : 'Only this computer'}</div>
+        <div>Address</div><div class="mono">${esc(SET.listen)}:${esc(SET.port)}</div>
+        <div>Finds itself on the network</div><div>${SET.discovery ? 'Yes' : 'No'}</div>
+        <div>System</div><div>${esc(SET.os || '')}</div>
+        <div>Host ID</div><div class="mono">${esc(SET.host_id)}</div>
+        <div>Version</div><div>${esc(SET.version)}</div>
+        <div>Encryption</div><div>${SET.tls
+          ? `Every connection from another computer is encrypted (${esc(SET.tls.min)} or newer)`
+          : '<span class="err">Not set up — other computers can’t use this host (details in host.log)</span>'}</div>
+        ${SET.tls ? `<div>Security code</div><div class="mono">${esc(SET.tls.code)}</div>
+        <div>Certificate fingerprint</div><div class="mono" title="SHA-256, as a browser shows it">${esc(fpGroups(SET.tls.cert_sha256))}</div>` : ''}
+      </div>
+      <details style="margin-top:12px"><summary>Advanced</summary>
+        <p class="note">${SET.ollama_own
+          ? 'While this is left as it is, the host runs its own chat engine on the cards switched on for Chat and doesn’t use this address. Set another address only to use an Ollama that runs somewhere else.'
+          : 'Where this host’s Ollama (chat models) answers. Leave as is unless Ollama runs on another port.'}</p>
+        <div class="line"><input type="text" id="ollamaUrl" value="${esc(SET.ollama_url)}" spellcheck="false">
+          <button class="ghost small" data-act="save-ollama">Save</button></div>
+      </details></div>
+    ${isOwner() ? histPanel() : ''}
+  </div>`;
+  if (isOwner()) loadHistory();
+}
+
+// ---- Delete all history (the owner's): the chats kept on this computer and everything made here.
+// GET /v1/history says what would go (counts and sizes); the button asks once more, with the totals,
+// before POST /v1/history/delete. Pictures people uploaded are off unless ticked.
+let HIST = null, HIST_PICK = {}, HIST_ASK = false, HIST_ERRS = [];
+function histPanel(){
+  return `<div class="panel dz" id="histPanel"><h3>Delete all history</h3>
+      <p class="intro">Deletes the chats kept on this host and everything made here, for good. Models, settings,
+        paired computers, and your axioms and dogmas stay.</p>
+      <div id="histBody">${loading('Counting what’s there…')}</div></div>`;
+}
+async function loadHistory(){
+  const my = SEQ;
+  let h;
+  try { h = await call('GET', '/v1/history'); }
+  catch (e) { if (my === SEQ && $('#histBody')) $('#histBody').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  if (my !== SEQ || !$('#histBody')) return;
+  HIST = h; HIST_ASK = false; HIST_ERRS = [];
+  (h.groups || []).forEach(g => { if (!(g.key in HIST_PICK)) HIST_PICK[g.key] = !!g.default; });
+  drawHistory();
+}
+// A SHA-256 fingerprint the way browsers show it: "AB:CD:EF:…".
+function fpGroups(hex){ return String(hex || '').toUpperCase().match(/../g)?.join(':') || ''; }
+function hsize(n){ return n > 0 && n < 1000 ? 'under 1 KB' : gb(n); }
+function histCount(it){
+  return it.unit === 'chat' ? plural(it.count, 'chat') : plural(it.count, 'file');
+}
+// What the ticked groups add up to: {chats, files, bytes, engines, any}.
+function histTotals(){
+  const t = {chats: 0, files: 0, bytes: 0, engines: 0};
+  (HIST && HIST.groups || []).forEach(g => {
+    if (!HIST_PICK[g.key]) return;
+    (g.items || []).forEach(it => { if (it.unit === 'chat') t.chats += it.count; else t.files += it.count; t.bytes += it.bytes || 0; });
+    t.engines += g.engines || 0;
+  });
+  t.any = t.chats + t.files > 0 || t.engines > 0;
+  return t;
+}
+function histWords(t){
+  const parts = [];
+  if (t.chats) parts.push(plural(t.chats, 'chat'));
+  if (t.files) parts.push(plural(t.files, 'file'));
+  let w = parts.join(' and ');
+  if (t.bytes) w += ` (${hsize(t.bytes)})`;
+  if (t.engines) w += (w ? ', plus ' : '') + `the job list of ${plural(t.engines, 'running ComfyUI')}`;
+  return w || 'nothing';
+}
+function drawHistory(){
+  const box = $('#histBody');
+  if (!box || !HIST) return;
+  const groups = (HIST.groups || []).map(g => {
+    const items = (g.items || []).map(it => `<div class="hrow"><span>${esc(curly(it.what))}</span>
+        <span class="hnum">${histCount(it)} · ${hsize(it.bytes)}</span></div>
+      <div class="hpath mono">${esc(it.path)}</div>`).join('');
+    const eng = g.engines ? `<div class="note">…and the job list of ${plural(g.engines, 'running ComfyUI')}.</div>` : '';
+    const none = !items && !eng ? '<div class="note">Nothing here.</div>' : '';
+    return `<div class="hgroup${HIST_PICK[g.key] ? '' : ' off'}">
+      <label class="sw"><input type="checkbox" data-act="hist-pick" data-g="${esc(g.key)}"
+        ${HIST_PICK[g.key] ? 'checked' : ''} ${HIST_ASK ? 'disabled' : ''}> ${esc(curly(g.title))}</label>
+      <div class="hitems">${items}${eng}${none}${g.note ? `<div class="note">${esc(curly(g.note))}</div>` : ''}</div></div>`;
+  }).join('');
+  const skipped = (HIST.skipped || []).map(k => `<div class="note" style="margin-top:6px">Left alone: ${esc(curly(k.what))}
+      (<span class="mono">${esc(k.path)}</span>), because ${esc(curly(k.why))}.</div>`).join('');
+  const errs = HIST_ERRS.length ? `<div class="err" style="margin-top:8px">These couldn’t be deleted (open in another
+      program?):\n${esc(HIST_ERRS.join('\n'))}</div>` : '';
+  const t = histTotals(), words = histWords(t);
+  const act = HIST_ASK
+    ? `<div class="hconfirm"><b>Delete ${esc(words)} for good?</b> This can’t be undone.
+        <div class="line" style="margin-top:10px">
+          <button class="bad-go" data-act="hist-go">Delete for good</button>
+          <button class="ghost" data-act="hist-cancel">Cancel</button></div></div>`
+    : `<div class="line" style="margin-top:12px">
+        <button class="bad-btn" data-act="hist-ask" ${t.any ? '' : 'disabled'}>Delete history…</button>
+        <span class="note">${t.any ? esc(words) + ' will go.' : 'Nothing to delete in what’s ticked.'}</span></div>`;
+  box.innerHTML = groups + skipped + errs + act;
+  if (HIST_ASK) { const go = $('[data-act="hist-go"]'); if (go) go.focus(); }
+}
+async function deleteHistory(btn){
+  const groups = Object.keys(HIST_PICK).filter(k => HIST_PICK[k]);
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  const cancel = $('[data-act="hist-cancel"]'); if (cancel) cancel.disabled = true;
+  try {
+    const r = await call('POST', '/v1/history/delete', {groups, confirm: 'delete'});
+    const t = {chats: 0, files: 0, bytes: 0, engines: r.engines_cleared || 0};
+    Object.values(r.removed || {}).forEach(v => { t.chats += v.chats || 0; t.files += v.files || 0; t.bytes += v.bytes || 0; });
+    HIST = r.view || HIST; HIST_ASK = false; HIST_ERRS = r.errors || [];
+    if (r.error_count > HIST_ERRS.length) HIST_ERRS.push(`…and ${r.error_count - HIST_ERRS.length} more`);
+    toast(r.error_count ? `Deleted ${histWords(t)}. Some couldn’t be deleted.` : `Deleted ${histWords(t)}.`,
+          !!r.error_count);
+    drawHistory();
+  } catch (e) {
+    toast(e.message, true);
+    HIST_ASK = false;
+    loadHistory();
+  }
+}
+// Is this page open on the host computer itself (its own address, the same kind of system)? Only then can
+// "Open folder" show the folder: it opens in the host's file manager. (A Mac host's page opened through
+// the AI Suite's tunnel on a PC also says 127.0.0.1 - the system tells them apart.)
+function onHostItself(){
+  const h = location.hostname;
+  if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(h)) return false;
+  const v = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const mine = /win/i.test(v) ? 'win' : /mac/i.test(v) ? 'mac' : 'other';
+  const host = /windows/i.test(SET.os || '') ? 'win' : /mac/i.test(SET.os || '') ? 'mac' : 'other';
+  return mine === host;
+}
+// Where ComfyUI saves what it makes on this host (every card, every computer's pictures): the owner's folder
+// (the host helper's output_dir) or ComfyUI's own output folder.
+function outputPanel(cfg){
+  const dir = String(cfg.output_dir || ''), def = String(cfg.output_default || '');
+  return `<div class="panel"><h3>Where pictures are saved</h3>
+      <p class="intro">Everything ComfyUI makes on this host goes in this folder — your pictures and other
+        computers’, on every card. Sounds and music go in its <span class="mono">audio</span> folder.</p>
+      <div class="line"><input type="text" id="outDir" value="${esc(cfg.output_custom ? dir : '')}"
+          placeholder="${esc(def)}" spellcheck="false">
+        <button class="go" data-act="save-out">Save</button>
+        ${onHostItself() ? '<button class="ghost small" data-act="open-out">Open folder</button>' : ''}</div>
+      <p class="note" style="margin:8px 0 0">Saving to: <span class="mono">${esc(dir)}</span>${cfg.output_custom ? '' : ' (ComfyUI’s own folder)'}.
+        Leave the box empty for ComfyUI’s own folder. A new folder is used from the next time ComfyUI starts on a card.</p></div>`;
+}
+async function saveOutputDir(){
+  const v = ($('#outDir').value || '').trim();
+  try {
+    const r = await agent('config-set', 'output_dir', v || 'null');
+    toast(v ? (r && r.warning ? 'Saved. ' + curly(r.warning) : 'Saved') : 'Back to ComfyUI’s own folder');
+    if (VIEW === 'settings') view('settings');
+  } catch (e) { toast(e.message, true); }
+}
+async function openOutputDir(){
+  try { await call('POST', '/v1/open-folder', {which: 'output'}); }
+  catch (e) { toast(e.message, true); }
+}
+async function saveSettings(upd, okText){
+  try { SET = await call('PUT', '/v1/settings', upd); header(); toast(okText || 'Saved'); return true; }
+  catch (e) { toast(e.message, true); return false; }
+}
+
+// --------------------------------------------------------------- one click handler
+document.addEventListener('click', e => {
+  const mi = e.target.closest('#menu [data-mi]');
+  if (mi) return menuPick(mi);
+  if (MENU && !e.target.closest('#menu') && !e.target.closest('[data-act="sh-menu"]')) closeMenu();
+  const tab = e.target.closest('.tab');
+  if (tab) return view(tab.dataset.v);
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (b.tagName === 'INPUT') return;          // checkboxes act on "change"
+  ({
+    'sh-menu': () => openMenu(b),
+    'sh-own': () => ownerAct(Object.assign({card: b.dataset.card, action: b.dataset.a},
+                                           b.dataset.how ? {how: b.dataset.how, until: 'manual'} : {}), b),
+    'sh-resume': () => ownerAct({card: 'all', action: 'resume'}, b),
+    'sh-take-all': () => { if (armBtn(b, 'takeall', 'Take every card back now?')) ownerAct({card: 'all', action: 'use_now', how: 'after_job', until: 'manual'}, b); },
+    'sh-give-all': () => ownerAct({card: 'all', action: 'give_back'}, b),
+    'sh-end': () => { if (armBtn(b, b.dataset.ak, `End ${b.dataset.who || 'their'} turn now?`)) adminAct({action: 'end_turn', card: b.dataset.card}, 'Turn ended', b); },
+    'sh-add': () => adminAct({action: 'add_time', card: b.dataset.card, minutes: 10}, '10 minutes added', b),
+    'sh-check': () => checkAgain(b),
+    'sh-close-mine': () => closeMine(b),
+    'sh-keep-mine': () => { ASK_CLOSE = null; shareRedraw(); },
+    'sh-msg': saveMessage,
+    'p-vip': () => { const row = b.closest('[data-pid]'), p = row && findPerson(row.dataset.pid);
+                     if (p) putPerson(row, {vip: !p.vip}, p.vip ? `${p.nick || p.name} isn’t a VIP any more` : `${p.nick || p.name} is a VIP now`); },
+    'c-vip': () => clientPerson(b.dataset.id, {vip: !b.dataset.vip}, b.dataset.vip ? 'Not a VIP any more' : 'VIP now', b),
+    'c-rename': () => clientRename(b),
+    'c-rename-save': () => clientRenameSave(b),
+    'c-rename-cancel': () => { SEQ++; viewClients(); },
+    'login': login, 'boot': boot, 'reload': () => view(VIEW),
+    'gpus-refresh': () => viewGpus(true),
+    'engine-stop': () => stopEngine(b),
+    'pull': pull, 'pull-cancel': () => PULL && PULL.abort(), 'chat-del': () => chatDelete(b),
+    'model-del': () => modelDelete(b), 'job-cancel': () => jobCancel(b),
+    'code-new': () => codeNew(b), 'code-cancel': codeCancel, 'client-del': () => clientDelete(b),
+    'save-name': async () => { const v = ($('#hostName').value || '').trim(); if (v) await saveSettings({name: v}); },
+    'save-out': saveOutputDir, 'open-out': openOutputDir,
+    'hist-ask': () => { HIST_ASK = true; drawHistory(); },
+    'hist-cancel': () => { HIST_ASK = false; drawHistory(); },
+    'hist-go': () => deleteHistory(b),
+    // (re-drawn after a save: the note under it depends on the address)
+    'save-ollama': async () => { if (await saveSettings({ollama_url: ($('#ollamaUrl').value || '').trim()}) && VIEW === 'settings') view('settings'); },
+  }[a] || (() => {}))();
+});
+document.addEventListener('keydown', e => {
+  if (!MENU) return;
+  if (e.key === 'Escape') {
+    const btn = anchorOf(MENU.key); closeMenu(); if (btn) btn.focus({preventScroll: true});
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const items = [...document.querySelectorAll('#menu button:not(:disabled)')];
+    if (!items.length) return;
+    e.preventDefault();
+    const i = items.indexOf(document.activeElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+  }
+});
+window.addEventListener('resize', () => { if (MENU) reanchorMenu(); });
+main.addEventListener('scroll', () => { if (MENU) reanchorMenu(); }, {passive: true});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.sk !== undefined || t.dataset.skOn !== undefined) return settingChanged(t);
+  if (t.dataset.pk !== undefined) return personChanged(t);
+  if (t.dataset.act === 'assign') return setAssign(t);
+  if (t.dataset.act === 'hist-pick') { HIST_PICK[t.dataset.g] = t.checked; HIST_ERRS = []; return drawHistory(); }
+  if (t.dataset.act === 'allow-dl') {
+    t.disabled = true;
+    const ok = await saveSettings({allow_client_downloads: t.checked}, t.checked ? 'Other computers can download models' : 'Only you can download models now');
+    if (!ok) t.checked = !t.checked;
+    t.disabled = false;
+  }
+});
+
+initToken();
+boot();
+</script>
+</body>
+</html>

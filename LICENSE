@@ -1,0 +1,28 @@
+AI Suite License (based on the zlib License)
+
+Copyright (c) 2026 Yeldor
+
+The original, trusted AI Suite is published only at https://github.com/Yeldor/ai-suite
+
+This software is provided 'as-is', without any express or implied warranty. In no event will the
+authors be held liable for any damages arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose, free of charge, including
+commercial purposes (for example making money with what it makes, selling services built on it,
+or renting out computers and graphics cards through it), and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim that you wrote the
+   original software, and you must not present an altered version as the original. An
+   acknowledgment in the product documentation would be appreciated but is not required.
+
+2. Altered versions must be plainly marked as such, and must not be misrepresented as being the
+   original software. In particular, every altered version that can be run must, when it is
+   started, tell the person running it that it is not the original AI Suite and that the
+   original is published at https://github.com/Yeldor/ai-suite, and must not be usable until
+   that person has explicitly agreed that they know they are not using the original. (It may
+   remember that agreement for that same altered version.) The original code does this by itself
+   whenever its files differ from a release signed by the original author (see official.py);
+   keeping that working satisfies this restriction.
+
+3. This notice may not be removed or altered from any source distribution.

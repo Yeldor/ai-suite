@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waiting for the card</title>
+<!--
+  The AI Suite's waiting room (docs/gpu-sharing.md 7.4). A Visual Builder app (or the ComfyUI tile)
+  opened on a LAN host whose card isn't this computer's yet opens its window here: the place in line,
+  the estimate, who is using the card, the owner's message. The Suite's long-poll of the host pushes
+  every change to window.waitUpdate (snapshot() once on load); nothing here polls the host. On this
+  computer's turn the Suite plays window.chime(), flashes the taskbar button and loads the app into
+  this same window. Buttons: Leave the line (the window closes), Let the next person go first, Use the
+  other card instead (free now), Try again, Get back in line, Take my turn (missed it, place kept).
+  js_api: visual_builder.WaitApi.
+  Self-contained: no outside files.
+-->
+<style>
+  :root{--bg:#1f1e1d;--panel:#262523;--panel2:#2f2e2b;--line:#3a3835;--ink:#ecece9;--muted:#a6a29b;--faint:#7c7871;
+    --accent:#d97757;--accent-ink:#fff;--ok:#5fb87a;--bad:#e0665f;--gate-line:#c9924e;color-scheme:dark;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f6f5f2;--panel:#ffffff;--panel2:#f0eee9;--line:#dcd8d0;--ink:#1f1e1d;--muted:#5f5b55;--faint:#8a857d;
+      --accent:#c4613f;--ok:#2f8a4f;--bad:#c2413a;--gate-line:#98681f;color-scheme:light}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px}
+  .box{width:100%;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 22px 22px;text-align:center}
+  .where{color:var(--faint);font-size:12px;overflow-wrap:anywhere}
+  .app{font-size:15px;font-weight:650;margin-top:2px;overflow-wrap:anywhere}
+  .big{font-size:60px;font-weight:700;line-height:1.1;margin:12px 0 2px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .big.go{color:var(--ok)}
+  .big.warn{color:var(--gate-line)}
+  .big.dim{color:var(--faint)}
+  .what{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+  .eta{color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+  .who{margin-top:12px;font-size:13px;overflow-wrap:anywhere}
+  .msg{margin:16px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel2);border-left:3px solid var(--accent);
+    text-align:left;font-size:13px;overflow-wrap:anywhere}
+  .msg b{display:block;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:2px}
+  .note{margin-top:12px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+  .paused{margin-top:12px;font-size:13px;color:var(--gate-line);overflow-wrap:anywhere}
+  .how{color:var(--faint);font-size:12.5px;margin:16px 0 0;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  button{font:inherit;font-size:13px;cursor:pointer;border-radius:10px;padding:8px 14px;background:transparent;
+    color:var(--ink);border:1px solid var(--line)}
+  button:hover{border-color:var(--muted)}
+  button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button.armed{border-color:var(--bad);color:var(--bad)}
+  button:disabled{opacity:.55;cursor:default}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .other{margin-top:12px;border-color:var(--ok);color:var(--ok)}
+  .lost{color:var(--bad);font-size:12.5px;margin-top:12px}
+  .err{color:var(--bad);font-size:12.5px;margin-top:12px;min-height:1em}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:sp .7s linear infinite;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="box" aria-live="polite">
+  <div class="where" id="where"></div>
+  <div class="app" id="app"></div>
+  <div class="big" id="big">…</div>
+  <div class="what" id="what">Getting your place in line…</div>
+  <div class="eta" id="eta"></div>
+  <div class="who" id="who"></div>
+  <div class="paused" id="paused" hidden></div>
+  <div class="msg" id="msg" hidden><b>Message from the owner</b><span id="msgText"></span></div>
+  <div class="note" id="note" hidden></div>
+  <p class="how" id="how"></p>
+  <div class="btns">
+    <button type="button" id="take" class="go" hidden>Take my turn</button>
+    <button type="button" id="leave" hidden>Leave the line</button>
+    <button type="button" id="next" hidden>Let the next person go first</button>
+    <button type="button" id="again" class="go" hidden>Try again</button>
+    <button type="button" id="rejoin" class="go" hidden>Get back in line</button>
+  </div>
+  <button type="button" id="other" class="other" hidden></button>
+  <div class="lost" id="lost" role="status" hidden></div>
+  <div class="err" id="err" role="alert"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var M = null, seq = -1, skew = 0, timer = 0, armedAt = 0, armTimer = 0;
+  function $(id) { return document.getElementById(id); }
+  function api() { return window.pywebview && window.pywebview.api; }
+  function show(id, on) { $(id).hidden = !on; }
+  function set(id, t) { $(id).textContent = t || ''; }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function left(t) {
+    if (t == null) return '';
+    var s = Math.max(0, Number(t) - (Date.now() / 1000 + skew));
+    return s < 60 ? 'less than a minute left' : Math.ceil(s / 60) + ' min left';
+  }
+
+  // "It's your turn": a short two-note chime. True when it plays; false when audio can't play in this
+  // page yet (nothing is scheduled then, and the Suite plays the system's notification sound instead).
+  window.chime = function () {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return false;
+      var ctx = window.chime.ctx || (window.chime.ctx = new C());
+      if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} return false; }
+      var t = ctx.currentTime;
+      [[784, 0], [1175, 0.17]].forEach(function (p) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = p[0];
+        g.gain.setValueAtTime(0.0001, t + p[1]);
+        g.gain.exponentialRampToValueAtTime(0.2, t + p[1] + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + p[1] + 0.4);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t + p[1]); o.stop(t + p[1] + 0.45);
+      });
+      return true;
+    } catch (e) { return false; }
+  };
+
+  function disarm() {
+    clearTimeout(armTimer); armedAt = 0;
+    var b = $('leave'); b.classList.remove('armed'); b.textContent = 'Leave the line';
+  }
+
+  function render() {
+    clearTimeout(timer);
+    var m = M || { stage: 'waiting', kind: Q.get('kind') || 'app' };
+    var name = m.card_name || Q.get('card') || 'card';
+    var comfy = m.kind === 'comfy';
+    set('where', (comfy ? 'ComfyUI' : 'Visual Builder') + ' · ' + (m.host || Q.get('host') || ''));
+    set('app', comfy ? '' : (m.app || Q.get('app') || ''));
+    show('app', !comfy);
+    var big = $('big'), how = $('how');
+    big.className = 'big';
+    var what = '', eta = '', who = '', howText = m.opens ||
+        (comfy ? 'ComfyUI opens by itself when it’s your turn.' : 'Your app opens by itself when it’s your turn.');
+    var spin = false;
+    ['take', 'leave', 'next', 'again', 'rejoin', 'other'].forEach(function (id) { show(id, false); });
+    if (m.stage === 'starting' || m.stage === 'opened') {
+      big.textContent = 'Now'; big.className = 'big go';
+      what = 'It’s your turn on the ' + name + '!';
+      // (starting: the host is starting the card's picture engine for this turn first - no countdown)
+      howText = m.starting ? 'Starting its picture engine…' : (comfy ? 'Starting ComfyUI…' : 'Starting the app…');
+      spin = true;
+    } else if (m.stage === 'waiting' && m.start_unreached) {
+      // (its turn is offered, but the start couldn't reach the host - its AI Suite restarting, asleep a moment -: it
+      // starts again by itself as soon as the host answers and still offers it; the line below says what happened)
+      big.textContent = 'Now'; big.className = 'big warn';
+      what = 'It’s your turn on the ' + name + '!';
+      howText = 'Waiting for ' + (m.host || Q.get('host') || 'the host') + ' to answer — ' +
+          (comfy ? 'ComfyUI' : 'the app') + ' starts by itself when it does.';
+      spin = true;
+      show('leave', true);
+    } else if (m.stage === 'error') {
+      big.textContent = '!'; big.className = 'big warn';
+      what = 'It’s your turn, but the app didn’t start.';
+      eta = m.error || '';
+      howText = 'Try again, or leave the line so the next person gets the card.';
+      show('again', true); show('leave', true);
+    } else if (m.stage === 'left') {
+      big.textContent = '–'; big.className = 'big dim';
+      // you_left says why: "leave" (your own Leave), "removed" (the owner took you out - its notice may say
+      // so too), "done" (I'm done ended your turn), "ended" (the owner ended your turn - from a host that doesn't
+      // say so yet: its turn_ended notice with why "owner"); an older host's plain true: Leave, unless its
+      // "removed" notice is here.
+      var yl = m.you_left, notIn = 'You’re not in line for the ' + name + ' any more.';
+      if (yl === 'ended' || (!yl && m.note_kind === 'turn_ended' && m.note_why === 'owner'))
+        what = 'The owner ended your turn on the ' + name + '.';
+      else if (yl === 'leave' || (yl === true && m.note_kind !== 'removed')) what = 'You left the line for the ' + name + '.';
+      else if (yl === 'removed') what = m.note_kind === 'removed' ? notIn : 'The owner took you out of the line for the ' + name + '.';
+      else if (yl === 'done') what = 'Your turn on the ' + name + ' is over.';
+      else what = notIn;
+      howText = 'Get back in line to wait for it again, or close this window.';
+      show('rejoin', true);
+    } else {
+      big.textContent = m.ordinal || '…';
+      if (m.position) {
+        what = 'in line for the ' + name;
+        var sm = m.saved_minutes, mins = sm ? sm + (sm === 1 ? ' minute' : ' minutes') : '';
+        // parked: it missed its turn with nobody else waiting - the place is kept until Take my turn. Paused for
+        // this computer (the owner's pause, "Nobody right now", "Only my VIPs"): nobody new starts, no estimate.
+        if (m.parked) eta = 'You missed your turn — your place is kept.';
+        else if (!m.paused) eta = cap(m.eta_text || 'no estimate yet') + '.';
+        if (m.saved) eta += ' ' + (m.saved === 1 ? '1 saved picture runs' : m.saved + ' saved pictures run') +
+            ' first thing on your turn.';
+        // hand_back: first when the card is back (only while bumped) - or simply next while someone else's turn holds
+        // it (the owner gave it to them, or it waits for its restored holder); a hand-back further back (two bumped at
+        // once) isn't first: its minutes alone. Minutes still owed after a missed hand-back. (The host's own "bumped"
+        // words - "The owner gave the RTX 5070 Ti to Cat, so your turn is paused. You're next after them…" - say it
+        // all when they are the note.)
+        // A place the card can't go to now - the host's no-estimate reason (blocked, one card each, parked, …), or "Who
+        // can use my cards" keeping this computer out (pause_why) - is never "next" nor "first when it's back": its
+        // reason and minutes alone. Paused by the owner while someone else's turn runs: not "next" either.
+        var otherTurn = ['ready', 'in_use', 'ending'].indexOf(m.state) >= 0;
+        var cantTake = !!(m.eta_why || m.parked || m.pause_why);
+        if (m.hand_back && m.note_kind !== 'bumped' && m.position === 1 && !cantTake)
+          eta += (otherTurn && !m.paused ? ' You’re next' : ' You go first when it’s back') + (mins ? ', with ' + mins +
+              ' still yours' : '') + '.';
+        else if (mins && (!m.hand_back || m.note_kind !== 'bumped')) eta += ' ' + mins + (sm === 1 ? ' is' : ' are') + ' still yours.';
+        eta = eta.replace(/^ +/, '');
+        show('take', !!m.parked);
+      } else {
+        what = 'Getting your place in line for the ' + name + '…';
+      }
+      show('leave', true);
+      show('next', !!m.position && (m.waiting || 0) > m.position);
+      if (m.other) { $('other').textContent = 'Use the ' + m.other.name + ' instead (free now)'; show('other', true); }
+    }
+    // Sharing paused by the owner: nobody new starts (a turn already running finishes), so no estimate.
+    // (pause_why: the host's why for a card it doesn't share with this computer now - "STUDIO-PC isn't sharing
+    // its cards right now", "Right now STUDIO-PC shares its cards only with its VIPs")
+    var paused = m.paused && (m.stage === 'waiting' || !m.stage) ? (m.pause_why ?
+        m.pause_why + ' — your place in line is kept.' : 'Sharing is paused by the owner for now — your place in line is kept.') : '';
+    // (a card that is only "paused by the owner" has the paused line for that)
+    if (m.text && m.stage !== 'starting' && m.stage !== 'opened' && !m.start_unreached && !(paused && m.state === 'paused')) {
+      who = cap(m.text) + (m.ends_at != null ? ' · ' + left(m.ends_at) : '');
+      if (m.ends_at != null) timer = setTimeout(render, 20000);
+    }
+    show('paused', !!paused); set('paused', paused);
+    set('what', what); set('eta', eta); set('who', who);
+    how.textContent = '';
+    if (spin) { var s = document.createElement('span'); s.className = 'spin'; how.appendChild(s); }
+    how.appendChild(document.createTextNode(howText));
+    var msg = m.message || '';
+    show('msg', !!msg); set('msgText', msg);
+    // Each thing said once: "joined" repeats the place shown above; closing words may already be the reason
+    // it isn't in line; a pause notice repeats the paused line and quotes the owner's message (its own box).
+    // While the turn starts here, "Start within 2:00 or it goes to the next person" isn't news (the app opens by
+    // itself); a parked place's "missed" notice repeats the line above.
+    var note = m.note_kind === 'joined' ? '' : (m.note || '');
+    if (note && (note === m.lost || (paused && m.note_kind === 'card_paused' && !m.note_closing))) note = '';
+    if ((m.stage === 'starting' || m.stage === 'opened' || m.start_unreached) &&
+        (m.note_kind === 'your_turn' || m.note_kind === 'resumed')) note = '';
+    if (m.parked && m.note_kind === 'missed') note = '';
+    // ("You're next" once: a host's "You're next on the RTX 5070 Ti" note under a place that already says so - a turn
+    // held or given to someone else, the hand-back next after it)
+    if (m.note_kind === 'next_up' && /you[’']re next/i.test(eta)) note = '';
+    // (its start couldn't reach the host, which is restarting: "…open your app again to keep your place" isn't so - the
+    // window waits for the host and the app starts by itself)
+    if (m.start_unreached && m.note_closing) note = '';
+    // (not in line: a notice that only repeats why - "The owner ended your turn on the RTX 5070 Ti." - says the rest)
+    if (m.stage === 'left' && note && what && note.indexOf(what) === 0) note = note.slice(what.length).replace(/^ +/, '');
+    show('note', !!note); set('note', note);
+    show('lost', !!m.lost); set('lost', m.lost || '');
+    if (!$('leave').hidden && armedAt) return;
+    disarm();
+  }
+
+  // Pushed by the Suite on every change (and once from snapshot()). Older pushes are ignored.
+  window.waitUpdate = function (m) {
+    if (!m || typeof m !== 'object') return;
+    if (typeof m.seq === 'number') { if (m.seq < seq) return; seq = m.seq; }
+    M = m;
+    if (typeof m.now === 'number') skew = m.now - Date.now() / 1000;
+    render();
+  };
+
+  function call(name, arg) {
+    var a = api();
+    if (!a || typeof a[name] !== 'function')
+      return Promise.resolve({ ok: false, error: 'This window lost its connection to AI Suite. Close it and open the app again.' });
+    try {
+      return Promise.resolve(arg === undefined ? a[name]() : a[name](arg))
+        .then(function (r) { return r; }, function () { return { ok: false, error: 'Something went wrong. Try again.' }; });
+    } catch (e) { return Promise.resolve({ ok: false, error: 'Something went wrong. Try again.' }); }
+  }
+  function act(btn, name, arg) {
+    btn.disabled = true; set('err', '');
+    return call(name, arg).then(function (r) {
+      btn.disabled = false;
+      if (!r || r.ok === false) set('err', (r && r.error) || 'That didn’t work.');
+      return r;
+    });
+  }
+  $('leave').onclick = function () {
+    var b = $('leave');
+    if (!armedAt) {
+      armedAt = Date.now(); b.classList.add('armed'); b.textContent = 'Leave the line? Press again';
+      armTimer = setTimeout(disarm, 4000); return;
+    }
+    if (Date.now() - armedAt < 400) return;
+    disarm();
+    act(b, 'leave');
+  };
+  $('next').onclick = function () { act($('next'), 'let_next_go'); };
+  $('again').onclick = function () { act($('again'), 'try_again'); };
+  $('rejoin').onclick = function () { act($('rejoin'), 'rejoin'); };
+  $('take').onclick = function () { act($('take'), 'take_turn'); };
+  $('other').onclick = function () { act($('other'), 'use_other', M && M.other ? M.other.id : undefined); };
+
+  var started = false;
+  function start() {
+    if (started || !api() || typeof api().snapshot !== 'function') return;
+    started = true;
+    call('theme_js').then(function (js) {
+      if (typeof js !== 'string' || !js) return;
+      try {
+        (0, eval)(js.replace(/const (THEME_VARS|THEMES)=/g, 'window.$1='));
+        call('theme').then(function (t) {
+          if (!t || t.error) return;
+          try {
+            var p = Object.assign({}, (window.THEMES || {})[t.name] || {}, t.custom || {});
+            (window.THEME_VARS || []).forEach(function (k) { if (p[k]) document.documentElement.style.setProperty('--' + k, p[k]); });
+          } catch (e) {}
+        });
+      } catch (e) {}
+    });
+    call('snapshot').then(function (m) { if (m && m.ok !== false) window.waitUpdate(m); });
+  }
+  render();
+  window.addEventListener('pywebviewready', start);
+  start();
+})();
+</script>
+</body>
+</html>

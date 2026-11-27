@@ -1,0 +1,63 @@
+AI Suite - Local AI use in your LAN
+
+Make pictures and chat with AI on your own graphics cards, or on another computer's
+on your home network. Works on Windows, macOS and Linux.
+
+=== Just want to use someone's shared computer from a browser? ===
+Nothing to install. Open the address its owner gives you (for example https://192.168.1.20:47800),
+type the 6-digit pairing code they make for you, and press "Open ComfyUI" on a card.
+The connection is encrypted. The first time, the browser warns that the site's certificate isn't
+from a known authority (a computer at home can't get one): the host made its own. Choose
+"Advanced" > "Continue" (once for the host, and once for each card the first time you open it).
+To be sure it's really the host, check that the certificate's SHA-256 fingerprint starts with the
+one the owner sees in Host settings > Settings > About this host.
+
+=== Install the AI Suite app ===
+Got a "ready to run" file (its name ends in -Windows, -Mac-Apple-chip, -Mac-Intel or -Linux)? It
+brings its own Python and everything else: no Python to install, no internet. Just start it as
+below (a Mac: right-click AI Suite.command > Open the first time).
+
+Otherwise you need Python 3.9 or newer (https://www.python.org/downloads/ - on Windows tick
+"Add python.exe to PATH"). The first start sets everything up (a few minutes, needs internet).
+
+  Windows : double-click  AI Suite.bat
+  macOS   : double-click  AI Suite.command   (downloaded? right-click it > Open, the first time)
+  Linux   : in a terminal in this folder:  ./ai-suite.sh   (then it's in your app menu)
+
+A welcome panel then asks how this computer will be used:
+  - Use another computer's cards: pick the host it finds on your network, type its pairing code.
+  - Share this computer's cards: others on your network can use them (Host settings opens).
+  - Just this computer.
+
+Pictures on THIS computer need ComfyUI, chat needs Ollama - the welcome panel says whether they
+are here and where to get them. Using another computer's cards needs neither.
+
+=== Only share this computer's cards (no app) ===
+  Windows : double-click  Start host.bat
+  macOS   : double-click  Start host.command
+  Linux   : ./start-host.sh
+It needs only Python 3.9+, opens its settings page in your browser (make pairing codes there:
+Computers), and shares until you close its window.
+
+=== Your network ===
+Computers find each other on the local network (UDP 47801) and talk on TCP 47800 (a shared
+ComfyUI on 9188 and up). The first time a computer shares, Windows and macOS ask whether Python
+may use the network: allow it (Windows: on Private networks). Linux doesn't ask: setup prints the
+firewall commands if a firewall is on. Everything stays on your local network, and everything
+between computers is encrypted (TLS): someone listening on the network sees only scrambled data.
+The app remembers each host's security key when it pairs, and refuses a host whose key changed.
+
+=== Giving it to someone else ===
+In the app, press "Give AI Suite to someone…" at the bottom of the hub. It saves one install file of
+the version you run (nothing private goes in: no chats, settings, keys or models) and shows the steps
+to send with it. Pick "Ready to run" and their system for a file that needs no Python and no internet;
+the first time for each system, this computer downloads that system's Python and libraries once.
+
+=== Updates ===
+The original AI Suite is published at https://github.com/Yeldor/ai-suite. The hub checks there for
+a newer official version (at most once a day) and its footer says "Update available"; "Update…"
+downloads it, checks it was signed by the original author, replaces only what changed (keeping a
+copy of each file it replaces) and asks you to restart. Host only: run  python updater.py
+Manuals: docs\manual-eli5.md (the big picture) and docs\manual-in-depth.md (everything).
+
+Nothing keeps running after you close the app or the host window.

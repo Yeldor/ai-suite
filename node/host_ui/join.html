@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join this host</title>
+<!-- The browser guest's page (GET /join, any OS, nothing installed): pair with the 6-digit code the
+     host's owner made (Host settings > Computers), then open ComfyUI on one of its cards. When it isn't
+     your turn on a shared card you get in line and the card's own waiting page opens ComfyUI by itself.
+     The key is kept in this browser only when "Remember this browser" is ticked (localStorage). -->
+<style>
+  :root{--bg:#1f1e1d;--panel:#262523;--panel2:#2f2e2b;--line:#3a3835;--ink:#ecece9;--muted:#a6a29b;
+    --faint:#7c7871;--accent:#d97757;--accent-ink:#fff;--ok:#5fb87a;--bad:#e5655b;--warn:#d9a24f;
+    --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color-scheme:dark}
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f6f5f2;--panel:#ffffff;--panel2:#f0eee9;--line:#dcd8d0;--ink:#1f1e1d;--muted:#5f5b55;
+      --faint:#8a857d;--accent:#c4613f;--accent-ink:#fff;--ok:#2f8a4f;--bad:#c2413a;--warn:#98681f;color-scheme:light}}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px}
+  main{max-width:560px;margin:0 auto;padding:28px 16px 40px;display:flex;flex-direction:column;gap:14px}
+  h1{margin:0;font-size:22px} h2{margin:0;font-size:16px}
+  .sub{color:var(--muted);font-size:13.5px;line-height:1.5}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;
+    flex-direction:column;gap:10px}
+  label{font-size:12.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em}
+  input[type=text]{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;font-size:16px;font-family:var(--sans);outline:none;width:100%;box-sizing:border-box}
+  input[type=text]:focus{border-color:var(--accent)}
+  .code{letter-spacing:.3em;font-size:22px!important;text-align:center}
+  .check{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--muted);text-transform:none;letter-spacing:0}
+  button{font-family:var(--sans);font-size:14.5px;cursor:pointer;border-radius:9px;padding:9px 14px}
+  .go{background:var(--accent);color:var(--accent-ink);border:0;font-weight:600}
+  .go:disabled{opacity:.55;cursor:default}
+  .ghost{background:none;color:var(--muted);border:1px solid var(--line)}
+  .link{background:none;border:0;color:var(--accent);padding:0;font-size:13.5px}
+  .err{color:var(--bad);font-size:13.5px;min-height:1em}
+  .card{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+  .card .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .card .nm{font-weight:600}
+  .card .st{color:var(--muted);font-size:13.5px;line-height:1.45}
+  .card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted)}
+  .pill.ok{color:var(--ok);border-color:var(--ok)} .pill.warn{color:var(--warn);border-color:var(--warn)}
+  .pill.bad{color:var(--bad);border-color:var(--bad)}
+  .foot{color:var(--faint);font-size:12.5px;line-height:1.5}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div><h1 id="title">Join this host</h1><div class="sub" id="hostSub">Use this computer’s graphics cards from your browser.</div></div>
+
+  <section class="panel" id="pairBox" hidden>
+    <h2>Pair this browser</h2>
+    <div class="sub">On the host, its owner opens <b>Host settings › Computers</b> and makes a pairing code.
+      Type it here. A code works once, for 10 minutes.</div>
+    <label for="code">Pairing code</label>
+    <input type="text" id="code" class="code" inputmode="numeric" maxlength="9" autocomplete="one-time-code" placeholder="123456">
+    <label for="who">Your name (the owner sees it)</label>
+    <input type="text" id="who" maxlength="60" autocomplete="off" spellcheck="false">
+    <label class="check"><input type="checkbox" id="remember" checked> Remember this browser</label>
+    <div class="err" id="pairErr"></div>
+    <div class="row"><button class="go" id="pairBtn">Pair</button></div>
+  </section>
+
+  <section class="panel" id="homeBox" hidden>
+    <h2 id="homeTitle">Pictures</h2>
+    <div class="sub" id="homeSub"></div>
+    <div id="cards" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="err" id="homeErr"></div>
+  </section>
+
+  <div class="foot" id="foot">Chat needs the AI Suite app (Bootleg Claude) on your computer: there, use
+    <b>Add a host on my network…</b> with a pairing code. <span id="forgetWrap" hidden>·
+    <button class="link" id="forgetBtn">Forget this browser</button></span></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'aihost_guest';
+  var TOKEN = null, ME = null, ST = null, REV = 0, POLL = null, WANT = null, HOSTNAME = '';
+  function $(s) { return document.querySelector(s); }
+  function curly(s) { return String(s == null ? '' : s).replace(/'/g, '’'); }
+  function ord(n) { n = Number(n) || 0; var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function load() { try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY); } catch (e) { return null; } }
+  function save(t, keep) {
+    try { sessionStorage.setItem(KEY, t); } catch (e) {}
+    try { if (keep) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+  }
+  function forget() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) {} TOKEN = null; }
+
+  // (method, path, body) -> {status, body}; never throws for an answer the host gave
+  function call(method, path, body, signal) {
+    var h = {}; if (TOKEN) h.Authorization = 'Bearer ' + TOKEN;
+    var opt = {method: method, headers: h, cache: 'no-store'};
+    if (signal) opt.signal = signal;
+    if (body !== undefined) { h['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(path, opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return {status: r.status, body: j || {}}; });
+    });
+  }
+
+  function showPair(msg) {
+    stopPoll();
+    $('#pairBox').hidden = false; $('#homeBox').hidden = true; $('#forgetWrap').hidden = true;
+    $('#pairErr').textContent = msg ? curly(msg) : '';
+    if (!$('#who').value) {
+      var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+      p = /win/i.test(p) ? 'Windows' : /mac/i.test(p) ? 'Mac' : /linux|x11/i.test(p) ? 'Linux' :
+          /iphone|ipad|android/i.test(navigator.userAgent) ? 'phone' : 'a computer';
+      $('#who').value = 'Browser on ' + p;
+    }
+    setTimeout(function () { $('#code').focus(); }, 30);
+  }
+  function pair() {
+    var code = ($('#code').value || '').replace(/\D/g, ''), who = ($('#who').value || '').trim();
+    if (code.length < 6) { $('#pairErr').textContent = 'Type the 6-digit code the host’s owner made.'; return; }
+    $('#pairBtn').disabled = true; $('#pairErr').textContent = '';
+    call('POST', '/v1/pair', {code: code, client_name: who || 'Browser'}).then(function (r) {
+      $('#pairBtn').disabled = false;
+      if (r.status !== 200 || !r.body.token) { $('#pairErr').textContent = curly(r.body.error || 'That code didn’t work.'); return; }
+      TOKEN = r.body.token; save(TOKEN, $('#remember').checked);
+      start();
+    }, function () { $('#pairBtn').disabled = false; $('#pairErr').textContent = 'Can’t reach the host right now.'; });
+  }
+
+  function start() {
+    call('GET', '/v1/me').then(function (r) {
+      if (r.status === 401 || r.status === 403) { forget(); return showPair('This browser’s key isn’t valid on this host any more — pair again.'); }
+      ME = r.body || {};
+      $('#pairBox').hidden = true; $('#homeBox').hidden = false; $('#forgetWrap').hidden = false;
+      $('#homeSub').textContent = 'You’re ' + curly(ME.name || 'paired') + ' here. Open ComfyUI on a card below.';
+      poll(true);
+    }, function () { showPair('Can’t reach the host right now.'); });
+  }
+
+  // ---- the cards (the sharing view, a long-poll while this page is open) ----
+  function stopPoll() { if (POLL) { POLL.abort(); POLL = null; } }
+  function poll(first) {
+    stopPoll();
+    var ac = new AbortController(); POLL = ac;
+    call('GET', '/v1/share/state' + (first ? '' : '?since=' + REV + '&wait=25'), undefined, ac.signal).then(function (r) {
+      if (POLL !== ac) return;
+      if (r.status === 401) { forget(); return showPair('This browser’s key isn’t valid on this host any more — pair again.'); }
+      if (r.status === 200 && r.body && r.body.cards) { ST = r.body; REV = ST.rev || 0; render(); }
+      else { ST = null; render(); }
+      setTimeout(function () { if (POLL === ac) poll(false); }, r.status === 200 ? 50 : 15000);
+    }, function (e) { if (POLL === ac && !(e && e.name === 'AbortError')) setTimeout(function () { if (POLL === ac) poll(false); }, 15000); });
+  }
+  function mine(c) { return ((c && c.line) || []).filter(function (x) { return x && x.you; })[0] || null; }
+  function cardText(c) {
+    var h = c.holder || {}, me = mine(c), why = c.why ? curly(c.why) : '';
+    if (h.you && (c.state === 'in_use' || c.state === 'ready')) return {pill: ['Your turn', 'ok'], text: 'It’s your turn.'};
+    if (me) {
+      var e = me.eta && me.eta.length === 2 ? ' (about ' + me.eta[0] + '–' + me.eta[1] + ' min)' : '';
+      return {pill: [ord(me.position) + ' in line', 'warn'], text: 'You’re ' + ord(me.position) + ' in line' + e + '. ' + (why || '')};
+    }
+    switch (c.state) {
+      case 'free': return {pill: ['Free', 'ok'], text: why || 'Nobody is using it.'};
+      case 'paused': return {pill: ['Paused', 'warn'], text: why || 'Not shared right now.'};
+      case 'owner': case 'gaming': return {pill: ['The owner has it', 'warn'], text: why || 'The owner is using it.'};
+      case 'error': return {pill: ['Not working', 'bad'], text: why || 'It isn’t working right now.'};
+      default: return {pill: [h.name ? curly(h.name) + '’s turn' : 'In use', 'warn'], text: why || 'Someone is using it. Open it to get in line.'};
+    }
+  }
+  function render() {
+    var box = $('#cards'); box.textContent = '';
+    HOSTNAME = (ST && ST.host) || HOSTNAME;
+    if (HOSTNAME) { $('#title').textContent = 'Join ' + HOSTNAME; document.title = 'Join ' + HOSTNAME; }
+    var cards = ST ? (ST.cards || []).filter(function (c) { return !c.services || c.services.indexOf('image') >= 0; }) : [];
+    if (!cards.length) cards = [{id: '', name: 'ComfyUI on this host', state: 'free', why: ST ? '' : 'This host doesn’t keep a line for its cards.', line: []}];
+    cards.forEach(function (c) {
+      var t = cardText(c), me = mine(c);
+      var el = document.createElement('div'); el.className = 'card';
+      var top = document.createElement('div'); top.className = 'top';
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = c.name || c.id; top.appendChild(nm);
+      var pl = document.createElement('span'); pl.className = 'pill ' + t.pill[1]; pl.textContent = t.pill[0]; top.appendChild(pl);
+      var st = document.createElement('div'); st.className = 'st'; st.textContent = t.text;
+      var row = document.createElement('div'); row.className = 'row';
+      var open = document.createElement('button'); open.className = 'go'; open.textContent = 'Open ComfyUI';
+      open.disabled = c.state === 'error' || (WANT === c.id);
+      if (WANT === c.id) open.textContent = 'Opening when it’s your turn…';
+      open.onclick = function () { openCard(c, open); };
+      row.appendChild(open);
+      if (me) {
+        var lv = document.createElement('button'); lv.className = 'ghost'; lv.textContent = 'Leave the line';
+        lv.onclick = function () { if (WANT === c.id) WANT = null; call('POST', '/v1/share/leave', {card: c.id}).then(function () { poll(true); }); };
+        row.appendChild(lv);
+      }
+      el.appendChild(top); el.appendChild(st); el.appendChild(row); box.appendChild(el);
+      // (waiting for a door on this card - in line, the host opens one for the line -: go when it's there)
+      if (WANT === c.id && c.engine && c.engine.proxy_port) go(c.engine.proxy_port);
+    });
+  }
+
+  // ---- opening ComfyUI on a card ----
+  function go(port) {
+    WANT = null; stopPoll();
+    location.href = location.protocol + '//' + (location.hostname.indexOf(':') >= 0 ? '[' + location.hostname + ']' : location.hostname)
+      + ':' + port + '/__aihost_auth?token=' + encodeURIComponent(TOKEN) + '&next=%2F';
+  }
+  function openCard(c, btn) {
+    $('#homeErr').textContent = ''; btn.disabled = true; btn.textContent = 'Starting ComfyUI… (up to a few minutes)';
+    var args = ['engine-start', '--kind', 'comfy'].concat(c.id ? ['--device', c.id] : []);
+    call('POST', '/v1/agent', {args: args}).then(function (r) {
+      var b = r.body || {};
+      if (r.status === 200 && b.ok && b.proxy_port) return go(b.proxy_port);
+      if (r.status === 409 && b.sharing && c.id) {
+        // (not your turn: get in line; the card's own page - its door - waits with you and opens ComfyUI)
+        return call('POST', '/v1/share/join', {card: c.id, kind: 'image', app: 'comfy'}).then(function (j) {
+          var port = (j.body && j.body.proxy_port) || (c.engine && c.engine.proxy_port);
+          if (j.status === 200 && port) return go(port);
+          if (j.status === 200) { WANT = c.id; render(); poll(true); return; }
+          btn.disabled = false; btn.textContent = 'Open ComfyUI'; $('#homeErr').textContent = curly(j.body.error || b.error || 'Not available right now.');
+        });
+      }
+      btn.disabled = false; btn.textContent = 'Open ComfyUI';
+      $('#homeErr').textContent = curly(b.error || ('The host answered with error ' + r.status + '.')).split('\n\nLast lines of its log:')[0];
+    }, function () { btn.disabled = false; btn.textContent = 'Open ComfyUI'; $('#homeErr').textContent = 'Can’t reach the host right now.'; });
+  }
+
+  $('#pairBtn').onclick = pair;
+  $('#code').addEventListener('keydown', function (e) { if (e.key === 'Enter') pair(); });
+  $('#who').addEventListener('keydown', function (e) { if (e.key === 'Enter') pair(); });
+  $('#forgetBtn').onclick = function () { forget(); showPair(''); };
+  fetch('/v1/hello', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (h) {
+    if (h && h.name) { HOSTNAME = h.name; $('#title').textContent = 'Join ' + h.name; document.title = 'Join ' + h.name; }
+  }).catch(function () {});
+  TOKEN = load();
+  if (TOKEN) start(); else showPair('');
+})();
+</script>
+</body>
+</html>

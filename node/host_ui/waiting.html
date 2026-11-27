@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="aihost-waiting" content="1">
+<title>Waiting for the card</title>
+<!-- Without scripts the page still looks again every 15 s (with them, the script below does it). -->
+<noscript><meta http-equiv="refresh" content="15"></noscript>
+<!--
+  The AI host's waiting page (docs/gpu-sharing.md 7.5). The engine proxy serves it at "/" instead of
+  ComfyUI's page to a computer that may not use the card yet. It reads GET /__aihost/state (the proxy
+  answers it for this card; the cookie is the pass) to show the place in line, the estimate and the
+  owner's message: while this computer is in line or holds the turn it keeps one long-poll open
+  (since=<rev>&wait=25: the host answers as soon as anything changes, its "stopped sharing" notice
+  too), otherwise it looks every 15 s. Only while this computer is in line, holds the turn, or counts as
+  the owner does it ask for "/" again (every 15 s, and at once when the state says the card is ready
+  for it): once the answer is ComfyUI's page rather than this one (it has no aihost-waiting
+  marker), it reloads into "/". It never asks for "/" after Leave or the owner's Remove, so it can't
+  put the person back in line by itself. Leave the line, Let the next person go first, Check again and
+  Get back in line POST /__aihost/act with the header X-AIHost: 1. While the page is hidden it keeps
+  looking only if the person is in line or has the turn; with nothing at stake it stops after 2
+  minutes hidden and looks again as soon as it shows.
+  Self-contained: no outside files. It needs inline scripts (no CSP that blocks them).
+-->
+<style>
+  :root{--bg:#1f1e1d;--panel:#262523;--panel2:#2f2e2b;--line:#3a3835;--ink:#ecece9;--muted:#a6a29b;--faint:#7c7871;
+    --accent:#d97757;--ok:#5fb87a;--bad:#e0665f;--warn:#c9924e;color-scheme:dark}
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f6f5f2;--panel:#ffffff;--panel2:#f0eee9;--line:#dcd8d0;--ink:#1f1e1d;--muted:#5f5b55;--faint:#8a857d;
+      --accent:#c4613f;--ok:#2f8a4f;--bad:#c2413a;--warn:#98681f;color-scheme:light}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px}
+  .box{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 22px 22px;text-align:center}
+  .card{color:var(--muted);font-size:13px}
+  .big{font-size:56px;font-weight:700;line-height:1.1;margin:10px 0 2px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .big.go{color:var(--ok)}
+  .big.warn{color:var(--warn)}
+  .what{font-size:15px;font-weight:600}
+  .eta{color:var(--muted);margin-top:4px}
+  .who{margin-top:12px;font-size:13px}
+  .msg{margin:16px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel2);border-left:3px solid var(--accent);
+    text-align:left;font-size:13px;overflow-wrap:anywhere}
+  .msg b{display:block;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:2px}
+  .how{color:var(--faint);font-size:12.5px;margin:16px 0 0}
+  .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  button{font:inherit;font-size:13px;cursor:pointer;border-radius:10px;padding:8px 14px;background:transparent;
+    color:var(--ink);border:1px solid var(--line)}
+  button:hover{border-color:var(--muted)}
+  button.go{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.armed{border-color:var(--bad);color:var(--bad)}
+  button:disabled{opacity:.55;cursor:default}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .err{color:var(--bad);font-size:12.5px;margin-top:12px;min-height:1em}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="box" aria-live="polite">
+  <div class="card" id="card">Waiting for the card</div>
+  <div class="big" id="big">…</div>
+  <div class="what" id="what">Checking your place in line…</div>
+  <div class="eta" id="eta"></div>
+  <div class="who" id="who"></div>
+  <div class="msg" id="msg" hidden><b>Message from the owner</b><span id="msgText"></span></div>
+  <p class="how" id="how">This page opens ComfyUI by itself when it’s your turn.</p>
+  <div class="btns">
+    <button type="button" id="leave" data-a="leave" hidden>Leave the line</button>
+    <button type="button" id="next" data-a="let_next_go" hidden>Let the next person go first</button>
+    <button type="button" id="check" data-a="check_again" hidden>Check again</button>
+    <button type="button" id="rejoin" class="go" data-a="rejoin" hidden>Get back in line</button>
+  </div>
+  <div class="err" id="err" role="alert"></div>
+  <noscript><p class="how">This page looks again every 15 seconds.</p></noscript>
+</main>
+<script>
+(function () {
+  'use strict';
+  var EVERY = 15000;
+  // While this person has a place in line or the turn, one long-poll stays open (the host answers within
+  // WAIT s, at once when anything changes); a long-poll that takes longer than POLL_GUARD is given up.
+  var WAIT = 25, POLL_GUARD = 40000;
+  // A long-poll answered at once with nothing new: the next one waits 2, 5, then 15 s.
+  var QUICK = [2000, 5000, EVERY];
+  // While the page is hidden it keeps looking only if this person has a place in line or the turn; with
+  // nothing at stake it stops after 2 minutes hidden, and looks again as soon as it shows.
+  var HIDDEN_IDLE = 2 * 60 * 1000;
+  var HOME = location.pathname === '/' ? '/' + location.search : '/';
+  var TURN = ['ready', 'in_use', 'ending'];
+  // (notices that say where this person stands in the line, newest last)
+  var LINE_KINDS = ['joined', 'left', 'removed', 'next_up', 'your_turn', 'resumed', 'turn_ended', 'missed', 'bumped'];
+  // The host's you_left: why this person is out of the line ('leave', 'removed', 'done', 'ended' - the
+  // owner's End turn); an older host sends true for the first three, and then the newest line notice tells
+  // which. The owner's End turn is also its turn_ended notice with why "owner" (an older host sends you_left
+  // false, or 'done', for it).
+  var LEFT_WHY = {leave: 'left', left: 'left', removed: 'removed', done: 'done', ended: 'ended'};
+  var timer = 0, entering = false, last = null, skew = 0, down = 0, later = null, hiddenAt = 0, asleep = false;
+  // rev: the last state's rev (the long-poll's since); seq: the newest look (an older answer is dropped);
+  // ctl: aborts the open look; probedAt: when "/" was last asked; goWas: could "/" open ComfyUI at the
+  // last look; note: Check again's "Still not working." {text, until}, kept over the next looks.
+  var rev = 0, seq = 0, ctl = null, probedAt = 0, goWas = null, note = null, quick = 0, ptimer = 0;
+  var MARK = 'aihost-wait-entered', LEFT = 'aihost-wait-left';
+  var left = load(LEFT);          // {card} after this page's own Leave (kept across a reload), else null
+  function $(id) { return document.getElementById(id); }
+  function load(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }
+  function keep(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function ord(n) { n = Number(n) || 0; var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function shortName(n) {
+    return String(n || '').replace(/\((TM|R)\)/g, '').replace(/^(NVIDIA\s+GeForce\s+|NVIDIA\s+|AMD\s+|Intel\s+)/, '').trim();
+  }
+  function whose(h) { return h && h.you ? 'Your' : ((h && h.name) || 'Someone') + '’s'; }
+  // The host's own words with the page's apostrophes ("isn’t", never "isn't" next to the page's "isn’t").
+  function curly(s) { return String(s).replace(/'/g, '’'); }
+  function left_(t) {
+    var s = Math.max(0, Math.round(Number(t) - (Date.now() / 1000 + skew)));
+    return s < 60 ? 'less than a minute left' : Math.ceil(s / 60) + ' min left';
+  }
+  function eta(e) {
+    if (!e || e.length < 2 || e[0] == null || e[1] == null) return '';
+    var a = Math.round(e[0]), b = Math.round(e[1]);
+    if (b <= 0) return 'You’re next.';
+    return a === b ? 'About ' + a + ' minutes.' : 'About ' + a + '–' + b + ' minutes.';
+  }
+  function mine(c) {
+    var l = (c && c.line) || [];
+    for (var i = 0; i < l.length; i++) if (l[i] && l[i].you) return l[i];
+    return null;
+  }
+  function holds(c) { return !!(c && c.holder && c.holder.you && TURN.indexOf(c.state) >= 0); }
+  // This person holds the card's turn in any state, also while it ends ("draining": a last picture
+  // finishing, or a turn that never started going back - a failed start, the owner taking the card).
+  function hasTurn(c) { return !!(c && c.holder && c.holder.you); }
+  function cardOf(st) {
+    var cs = (st && st.cards) || [];
+    for (var i = 0; i < cs.length; i++) if (cs[i] && cs[i].id === st.this_card) return cs[i];
+    if (st && st.this_card) return null;
+    if (cs.length === 1) return cs[0];
+    for (i = 0; i < cs.length; i++) if (cs[i] && (mine(cs[i]) || holds(cs[i]))) return cs[i];
+    return null;
+  }
+  function countsAsMe(st) { return !!(st && st.you && st.you.counts_as_me); }
+  // The card is set to Gaming, or its picture engine is stopped (a door kept open for the line): "/"
+  // can't give ComfyUI now.
+  function gaming(c) { return !!(c && c.state === 'gaming'); }
+  function engineDown(c) { return !!(c && c.engine && c.engine.running === false); }
+  // Asking for "/" can put a computer in line, so it is asked only while this one is in line, holds the
+  // turn (also while it ends), or counts as the owner: never after its Leave or the owner's Remove. (A
+  // computer that counts as the owner doesn't ask while the owner is gaming on the card.)
+  function mayEnter(st) {
+    var c = cardOf(st);
+    return !!(c && (mine(c) || hasTurn(c))) || (countsAsMe(st) && !gaming(c));
+  }
+  // In line or holding the turn (in any state, as the overlay counts it): the page keeps a long-poll open.
+  function atStake(st) { var c = cardOf(st); return !!(c && (mine(c) || hasTurn(c))); }
+  // The line is starting the card's picture engine for this person's turn (its show-up time waits).
+  function starting(c) { return !!(c && c.holder && c.holder.you && c.holder.starting === true); }
+  // The owner is taking the card back (Gaming, Use it now) and lets this person's last picture finish
+  // first: then they are first when it's back. The host says so with holder.bumping (true, or the reason);
+  // an older host doesn't, and the turn reads as ending. bumpWhy: 'given' when the owner gave the card to
+  // someone else (Give turn now: this person is next after them), 'owner' for the others, else ''.
+  function bumpWhy(h) {
+    var b = h && h.bumping;
+    if (b === 'given') return 'given';
+    return b === true || /^(bumped|gaming|use_now|owner|take_all)$/.test(String(b || '')) ? 'owner' : '';
+  }
+  // Someone else's turn holds the card (offered, running, ending or finishing up - not one the owner is taking back
+  // for himself): a person first when it's back is then simply next.
+  function otherTurn(c) {
+    var h = c && c.holder;
+    return !!(h && !h.you && (TURN.indexOf(c.state) >= 0 || (c.state === 'draining' && bumpWhy(h) !== 'owner')));
+  }
+  // The card is away from the line now: the owner has it (also while he takes it back from someone), it isn't
+  // working, or nobody new starts on it (paused, Nobody, Only my VIPs) - "when it's back".
+  function awayNow(st, c) {
+    if (!c) return false;
+    if (['owner', 'gaming', 'error', 'paused', 'off'].indexOf(c.state) >= 0) return true;
+    if (c.state === 'draining' && c.holder && !c.holder.you && bumpWhy(c.holder) === 'owner') return true;
+    return !!offWhy(st, c);
+  }
+  // The turn's clock is paused (the host's holder.clock_paused): its picture engine is starting fresh after it
+  // went away mid-turn, or the owner's own picture runs on the card. No countdown then. (An older host sends
+  // clock_paused to the owner only: a turn that has started and whose engine is being started again is paused.)
+  function clockPaused(h) {
+    if (!h) return false;
+    if ('clock_paused' in h) return h.clock_paused === true;
+    return h.starting === true && !!h.started;
+  }
+  // The card stopped working during this person's turn (a card problem ends it, the time owed: they come back
+  // first). The host's flag on the card (problem, or card_problem), or holder.bumping naming it; an older host
+  // sends no flag: then the newest notice about this person's turn on the card is its card_problem, sent during
+  // this turn. A host that sends the flag is trusted when it says false (Check again cleared it).
+  var PROBLEM_KINDS = ['card_problem', 'your_turn', 'resumed', 'bumped', 'turn_ended', 'missed'];
+  function problemNow(st, c) {
+    if (!c) return false;
+    var h = c.holder;
+    // (the host's holder.problem_drain: this turn drains BECAUSE the card stopped working - not a turn already ending
+    // for its own reason (End turn, I'm done, time up) when it dropped: that one isn't paused, nor owed time)
+    if (h && h.you && 'problem_drain' in h) return h.problem_drain === true;
+    if (h && /^(error|problem|card_problem|offline|blip)$/.test(String(h.bumping || ''))) return true;
+    if (c.problem === true || (c.card_problem && c.card_problem !== false)) return true;
+    if ('problem' in c || 'card_problem' in c) return false;
+    var n = newestOf(st, c, PROBLEM_KINDS);
+    return !!(n && n.kind === 'card_problem' && (!h || !h.started || (Number(n.at) || 0) >= Number(h.started) - 5));
+  }
+  // Why a place in line has no estimate while the card itself is fine: the host's reason on the line entry
+  // (no_eta: a word - away, parked, blocked, kept_out, chat_only, other_card; the card's own gaming, owner, error,
+  // paused are said elsewhere - or its own sentence); an
+  // older host sends none: then what the page can tell - away, missed a turn and kept (parked), the owner paused
+  // this computer's use (blocked), it may not make pictures (can_use), or ("one card each") its turn on another
+  // card runs. A sentence, or ''.
+  function blockedNow(st) {
+    var b = st && st.you ? st.you.blocked_until : null;
+    return b === 'manual' || b === true || (typeof b === 'number' && b > (Date.now() / 1000 + skew));
+  }
+  function otherCard(st, c) {
+    var cs = (st && st.cards) || [];
+    for (var i = 0; i < cs.length; i++) {
+      var o = cs[i];
+      if (o && c && o.id !== c.id && o.holder && o.holder.you && TURN.indexOf(o.state) >= 0) return o;
+    }
+    return null;
+  }
+  function sentence(s) { s = String(s).trim(); return /[.!?…”"]$/.test(s) ? s : s + '.'; }
+  function noEtaWhy(st, c, t) {
+    if (!t || eta(t.eta)) return '';
+    var r = t.no_eta || t.eta_why || t.no_eta_why || t.eta_reason || '';
+    if (typeof r === 'string' && /\s/.test(r.trim())) return curly(sentence(r));
+    var code = typeof r === 'string' ? r.trim().toLowerCase() : '';
+    var cu = st && st.you ? st.you.can_use : null;
+    if (!code) code = t.state === 'away' ? 'away' : t.parked ? 'parked' : blockedNow(st) ? 'blocked'
+      : (cu && cu !== 'both' && cu !== 'pictures') ? 'can_use' : otherCard(st, c) ? 'other_card' : '';
+    var host = st && st.host ? String(st.host) : 'the host';
+    switch (code) {
+      case '': case 'owner': case 'gaming': case 'paused': case 'error': return '';
+      case 'away': return 'No estimate while you’re away. Your place is kept until you’re back.';
+      case 'parked': case 'missed': return 'You missed your turn. Your place is kept for when you’re back.';
+      case 'blocked': {
+        var b = st && st.you ? st.you.blocked_until : null;
+        var at = typeof b === 'number' && b - (Date.now() / 1000 + skew) < 300 * 86400
+          ? ' until ' + new Date((b - skew) * 1000).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : ' for now';
+        return 'The owner paused your use' + at + '. Your place is kept.';
+      }
+      case 'can_use': case 'chat_only': case 'pictures_off':
+        return (cu === 'chat' ? 'The owner has set this computer to use only chat on ' + host + '.'
+                              : 'The owner has turned off this computer’s use of ' + host + '.') + ' Your place is kept.';
+      case 'other_card': case 'one_card': case 'one_card_each': {
+        var o = otherCard(st, c), on = o ? shortName(o.name) : '';
+        return 'No estimate while your turn on ' + (on ? 'the ' + on : 'your other card') + ' runs (one card at a time). Your place is kept.';
+      }
+      case 'kept_out': case 'vip_only': return 'Right now ' + host + ' shares its cards only with its VIPs.';
+      case 'nobody': return host + ' isn’t sharing its cards right now.';
+    }
+    return 'No estimate for now. Your place is kept.';
+  }
+  // A place the card can't go to now - the host's no_eta for this person (away, parked, blocked, kept out, chat only, the
+  // other card), Only my VIPs keeping them out, Nobody while someone else's turn still has the card, or what the page can
+  // tell (blocked, away, parked, any other reason it has no estimate) -: never "you're next" nor "first when it's back";
+  // the reason, then the place. (The card's own state - the owner has it, paused, not working, Nobody with no turn left
+  // on it - isn't one: that is "when it's back".)
+  var CANT = /^(away|parked|missed|blocked|kept_out|vip_only|chat_only|can_use|pictures_off|other_card|one_card|one_card_each)$/;
+  function cantTake(st, c, t) {
+    if (!t) return false;
+    var r = t.no_eta || t.eta_why || t.no_eta_why || t.eta_reason || '';
+    var code = typeof r === 'string' ? r.trim().toLowerCase() : '';
+    if (CANT.test(code)) return true;
+    var acc = st && st.access;
+    if (((acc === 'nobody' || code === 'nobody') && otherTurn(c)) || (acc === 'vip_only' && st.you && st.you.vip === false)) return true;
+    if (blockedNow(st) || (!code && (t.state === 'away' || t.parked === true))) return true;
+    return !eta(t.eta) && !!noEtaWhy(st, c, t);
+  }
+  // Where this person comes back once their own turn has drained (the owner took the card - Gaming, Use it now, Give
+  // turn now - or it stopped working): the host's holder.back_position (1 + the older hand-backs ahead; the person
+  // given the card not counted), else - an older host - 1 + the hand-backs already in the line (paused before them).
+  function backPos(h, c) {
+    var n = Number(h && h.back_position);
+    if (h && h.back_position != null && isFinite(n) && n >= 1) return Math.floor(n);
+    return 1 + ((c && c.line) || []).filter(function (x) { return x && !x.you && x.hand_back === true; }).length;
+  }
+  // After a restart of the host the card waits a few minutes for the person whose turn (or place at the
+  // front) it was, until they're back: a newer host shows it "ready" for them with holder.away (or
+  // restored) - or with their own place first in line, away and first when it's back -, an older one shows
+  // the card "free" with that place first while others wait. {name} (null when names are hidden), or null.
+  function waitsFor(c) {
+    if (!c) return null;
+    var h = c.holder, l = c.line || [], f = l[0];
+    var away = !!(f && !f.you && f.state === 'away' && f.hand_back && !f.parked);
+    if (h && !h.you && c.state === 'ready' && !h.started
+        && (h.away === true || h.restored === true || (away && h.kind === 'hand_back' && (f.name || null) === (h.name || null))))
+      return {name: h.name || null};
+    if (c.state === 'free' && !h && away && l.length >= 2) return {name: f.name || null};
+    return null;
+  }
+  // Can "/" give ComfyUI right now (this person's turn, or a Counts-as-me computer, on a running engine)?
+  // When that turns true, "/" is asked at once instead of at the next 15 s.
+  function canGo(st) {
+    var c = cardOf(st);
+    if (!c || gaming(c) || engineDown(c) || starting(c) || c.state === 'error' || c.state === 'off') return false;
+    if (countsAsMe(st)) return true;
+    var t = mine(c);
+    return holds(c) || !!(t && t.state === 'ready');
+  }
+  // A bumped person comes back first: "You're first when it's back, with 9 minutes still yours." The host
+  // says so with hand_back; minutes still owed (saved_minutes) alone are not that place at the front - after
+  // a missed hand-back they stay, the place goes. (An older host - no "missed" on the person's own line
+  // entry - sends hand_back for any minutes owed: then the newest notice about this person's turn on the
+  // card being "missed" says the place is gone.)
+  var TURN_KINDS = ['your_turn', 'resumed', 'missed', 'bumped'];
+  function handBack(st, c, t) {
+    if (!t || !(t.hand_back || t.state === 'bumped')) return false;
+    return 'missed' in t || newestKind(st, c, TURN_KINDS) !== 'missed';
+  }
+  function owedMins(t) { var n = Math.round(Number(t && t.saved_minutes) || 0); return n > 0 ? n : 0; }
+  function minutes(n) { return n + (n === 1 ? ' minute' : ' minutes'); }
+  // (1st: someone else's turn has the card meanwhile - the owner gave it to them -, or the card is back with the
+  // line already - free, about to be offered -, so first when it's back is simply next. A hand-back that isn't
+  // 1st - two turns paused, a given turn's person bumped too - is "2nd in line when it's back".)
+  // (A place the card can't go to now - cantTake - is just its place: "You're 1st in line, …", after the reason.)
+  function backText(st, c, t) {
+    var n = owedMins(t), pos = Number(t.position) || 0;
+    return (cantTake(st, c, t) ? 'You’re ' + ord(pos) + ' in line'
+            : pos > 1 ? 'You’re ' + ord(pos) + ' in line when it’s back'
+            : (otherTurn(c) && !offWhy(st, c)) || !awayNow(st, c) ? 'You’re next' : 'You’re first when it’s back')
+      + (n ? ', with ' + minutes(n) + ' still yours.' : '.');
+  }
+  // Why nobody new starts on the card for this person, as a sentence, or '': the owner paused it (or
+  // everything), "Who can use my cards" is Nobody, or it is Only my VIPs and this person isn't one. The
+  // host's own words (the card's why) when it gives them; also while someone else's turn still runs (the
+  // card is then "in_use" with paused set) and from an older host that shows such a card as "free".
+  function offWhy(st, c) {
+    if (!c) return '';
+    var acc = st && st.access, notVip = !!(st && st.you && st.you.vip === false);
+    var refused = acc === 'nobody' || (acc === 'vip_only' && notVip);
+    if (c.state !== 'paused' && !c.paused && !(refused && c.state === 'free') && !(refused && c.holder && !c.holder.you)) return '';
+    var w = c.state === 'paused' && c.why ? curly(String(c.why).trim()) : '';
+    if (w && !/^paused by the owner/i.test(w)) return w.replace(/[.\s]+$/, '') + '.';
+    if (w || (st && st.paused) || !refused) return 'Paused by the owner.';
+    var host = st && st.host ? String(st.host) : 'The host';
+    return acc === 'nobody' ? host + ' isn’t sharing its cards right now.'
+                            : 'Right now ' + host + ' shares its cards only with its VIPs.';
+  }
+  // The host's notice that it stopped sharing (sharing switched off, or the AI Suite closed), if any:
+  // only a notice marked closing (a pause notice quotes the owner's message, whatever words it has).
+  function closingNotice(st) {
+    var ns = (st && st.notices) || [], best = null;
+    for (var i = 0; i < ns.length; i++) {
+      var n = ns[i];
+      if (n && n.kind === 'card_paused' && n.closing === true)
+        if (!best || (Number(n.at) || 0) >= (Number(best.at) || 0)) best = n;
+    }
+    return best;
+  }
+  // A state carrying that notice while the host still answers: it is going away now (the notice is under
+  // a minute old), so it is said at once rather than after the next look fails.
+  function freshBye(st) {
+    var n = closingNotice(st);
+    return n && (typeof st.now !== 'number' || !Number(n.at) || st.now - Number(n.at) < 60) ? n : null;
+  }
+  function byeText(st) { return (st && st.host ? st.host : 'The host') + ' stopped sharing for now. This page looks again every 15 seconds.'; }
+  // The newest notice of those kinds on this card, or null; newestKind: its kind, or null.
+  function newestOf(st, c, kinds) {
+    var ns = (st && st.notices) || [], best = null;
+    for (var i = 0; i < ns.length; i++) {
+      var n = ns[i];
+      if (!n || kinds.indexOf(n.kind) < 0 || (n.card && c && n.card !== c.id)) continue;
+      if (!best || (Number(n.at) || 0) >= (Number(best.at) || 0)) best = n;
+    }
+    return best;
+  }
+  function newestKind(st, c, kinds) { var n = newestOf(st, c, kinds); return n ? n.kind : null; }
+  // The newest notice about this person's place in the line ("removed" when the owner took them out).
+  function lastLineNotice(st, c) { return newestKind(st, c, LINE_KINDS); }
+  // That notice says the owner ended this person's turn (End turn: turn_ended with why "owner").
+  function ownerEnded(st, c) { var n = newestOf(st, c, LINE_KINDS); return !!(n && n.kind === 'turn_ended' && n.why === 'owner'); }
+  function show(id, on) { $(id).hidden = !on; }
+  function set(id, t) { $(id).textContent = t || ''; }
+
+  function render(st) {
+    var c = cardOf(st), short = c ? shortName(c.name) : '';
+    var the = short ? 'the ' + short : 'the card';                 // (never "the the card")
+    var h = c && c.holder, t = c && mine(c), n = c && c.line ? c.line.length : 0;
+    var msg = st && st.message ? String(st.message) : '';
+    var broken = !!(c && c.state === 'error');
+    var why = broken && c.why && !/^not working/i.test(String(c.why)) ? curly(c.why) : '';
+    if (left && (t || hasTurn(c))) { left = null; keep(LEFT, null); }   // in line again (from anywhere)
+    var off = offWhy(st, c);
+    set('card', short || 'Waiting for the card');
+    show('msg', !!msg); set('msgText', msg);
+    var big = $('big');
+    big.className = 'big';
+    ['leave', 'next', 'check', 'rejoin'].forEach(function (id) { show(id, false); });
+    var how = 'This page opens ComfyUI by itself when it’s your turn.';
+    var who = '';
+    // (after a restart of the host the card waits a few minutes for the person whose turn it was: not free)
+    var wf = waitsFor(c);
+    if (wf) who = 'Waiting for ' + (wf.name || 'someone') + ' to come back';
+    // (a turn whose clock is paused - its engine starting fresh, or the owner's picture running - has no countdown)
+    else if (h && !h.you && (c.state === 'in_use' || c.state === 'ending') && clockPaused(h)) who = whose(h) + ' turn · clock paused';
+    else if (h && !h.you && (c.state === 'in_use' || c.state === 'ending') && h.ends_at) who = whose(h) + ' turn · ' + left_(h.ends_at);
+    else if (h && !h.you && c.state === 'in_use') who = whose(h) + ' turn';
+    else if (h && !h.you && c.state === 'draining') who = 'Finishing ' + whose(h) + ' last picture';
+    else if (h && !h.you && c.state === 'ready') who = 'Waiting for ' + (h.name || 'someone') + ' to start';
+    if (countsAsMe(st) && c && c.state !== 'off') {
+      // This computer counts as the owner: it never waits in line.
+      set('what', 'This computer goes first (counts as the owner).');
+      if (broken) {
+        big.textContent = '—'; big.className = 'big warn';
+        set('eta', 'The card isn’t working right now.'); who = why; show('check', true);
+      } else if (gaming(c)) {
+        // (no "Opening ComfyUI…" it can't keep: the card is set to Gaming)
+        big.textContent = '—'; big.className = 'big warn';
+        set('eta', 'The owner is gaming right now.'); who = '';
+        how = 'This page opens ComfyUI by itself when gaming is over.';
+      } else if (engineDown(c)) {
+        big.textContent = '—'; big.className = 'big warn';
+        set('eta', 'Its picture engine isn’t running right now.'); who = '';
+        how = 'This page opens ComfyUI by itself once it’s running.';
+      } else {
+        big.textContent = '✓'; big.className = 'big go';
+        set('eta', 'Opening ComfyUI…'); who = '';
+      }
+      document.title = 'Goes first · ' + (short || 'the card');
+    } else if (holds(c) || (t && t.state === 'ready')) {
+      big.textContent = '✓'; big.className = 'big go';
+      set('what', 'It’s your turn on ' + the + '!');
+      // (while the line starts the card's picture engine for this turn, the time to start waits: no
+      // "Opening ComfyUI…" yet, and no countdown)
+      if (h && h.you && h.started && clockPaused(h) && (engineDown(c) || starting(c))) {
+        // (its picture engine went away mid-turn and is starting fresh: the turn's clock waits meanwhile)
+        set('eta', 'Starting fresh — your clock is paused.');
+        how = 'This page opens ComfyUI by itself once it’s running.';
+      } else if (starting(c)) {
+        set('eta', 'Starting ' + the + '’s picture engine…');
+        how = 'This page opens ComfyUI by itself once it’s running.';
+      } else if (engineDown(c)) {
+        set('eta', 'Its picture engine isn’t running right now.');
+        how = 'This page opens ComfyUI by itself once it’s running.';
+      } else set('eta', 'Opening ComfyUI…');
+      who = '';
+      document.title = 'Your turn · ' + (short || 'the card');
+    } else if (t) {
+      big.textContent = ord(t.position);
+      set('what', 'in line for ' + the);
+      // (a bumped person: "You're first when it's back, with 9 minutes still yours." - "You're 2nd in line when
+      // it's back, …" when another hand-back is ahead; minutes still owed without that place - after a missed
+      // hand-back, or a hand-back behind someone while the card is with the line - go with the estimate: "…, with
+      // 9 minutes still yours.")
+      var hbk = handBack(st, c, t), p1 = Number(t.position) === 1;
+      var back = hbk && (p1 || awayNow(st, c)) ? backText(st, c, t) : '', owedN = back ? 0 : owedMins(t);
+      var extra = back || (owedN ? minutes(owedN) + ' of your turn ' + (owedN === 1 ? 'is' : 'are') + ' still yours.' : '');
+      if (c.state === 'owner' || c.state === 'gaming') {
+        set('eta', (c.state === 'gaming' && /gaming/i.test(c.why || '') ? 'The owner is gaming.' : 'The owner is using it.') + ' No estimate.');
+        big.className = 'big warn';
+        if (extra) who = extra;
+      }
+      else if (broken) { set('eta', 'The card isn’t working right now.'); who = why ? why + (extra ? ' ' + extra : '') : extra; big.className = 'big warn'; show('check', true); }
+      else if (off) {
+        // (paused, Nobody, or Only my VIPs for someone who isn't one - in the host's words; also while someone
+        // else's turn still runs, which stays on the line below)
+        set('eta', off + (who && extra ? ' ' + extra : ''));
+        big.className = 'big warn';
+        if (!who && extra) who = extra;
+      }
+      else if (back && !cantTake(st, c, t)) set('eta', back);
+      else if (back) {
+        // (a hand-back the card can't go to now: why, then the place - "The owner paused your use for now. Your place
+        // is kept. You're 1st in line, with 15 minutes still yours.")
+        var why2 = noEtaWhy(st, c, t);
+        set('eta', why2 ? why2.replace(/\s+$/, '') + ' ' + back : back);
+      }
+      else {
+        // (no estimate while the card itself is fine: why - the host's reason, or what the page can tell -, never
+        // "Opening soon…" for a place the card can't go to now)
+        var e = eta(t.eta) || noEtaWhy(st, c, t) || (c.state === 'free' && !wf ? 'The card is free. Opening soon…' : '');
+        if (owedN) e = e ? e.replace(/[.…\s]+$/, '') + ', with ' + minutes(owedN) + ' still yours.' : extra;
+        set('eta', e);
+      }
+      if (Number(t.saved) > 0) how += ' ' + (Number(t.saved) === 1 ? 'Your saved picture starts by itself' : 'Your ' + t.saved + ' saved pictures start by themselves') + ' then.';
+      show('leave', true);
+      show('next', Number(t.position) < n);
+      document.title = ord(t.position) + ' in line · ' + (short || 'the card');
+    } else if (hasTurn(c) && c.state === 'draining') {
+      // This person's turn is ending: a last picture finishing, or a turn that never started going back (its
+      // engine didn't start, the owner took the card). Not "not in line": what comes next is drawn by itself.
+      // (The owner taking the card back - Gaming, Use it now - lets the last picture finish first: then this
+      // person is first when it's back, holder.bumping.)
+      big.textContent = '…';
+      var bw = bumpWhy(h);
+      // (older hand-backs come back before this one: "2nd in line after them" / "2nd in line when it's back")
+      var bk = backPos(h, c), whenBack = bk > 1 ? ord(bk) + ' in line when it’s back' : 'first when it’s back';
+      if (bw === 'given') {
+        // (the owner gave the card to someone else - Give turn now -: this person is next after them)
+        set('what', 'The owner gave ' + the + ' to someone else.');
+        set('eta', (h.started ? 'Finishing your last picture' : 'Finishing up') + ', then you’re '
+            + (bk > 1 ? ord(bk) + ' in line after them.' : 'next.'));
+      } else if (bw) {
+        set('what', 'The owner needs ' + the + '.');
+        set('eta', (h.started ? 'Finishing your last picture' : 'Finishing up') + ', then you’re ' + whenBack + '.');
+      } else if (problemNow(st, c)) {
+        // (the card stopped working during this turn: it is paused, its time owed - first when it's back)
+        big.className = 'big warn';
+        set('what', 'The card stopped working — your turn is paused; time is owed.');
+        set('eta', 'You’re ' + whenBack + '.');
+        show('check', true);
+      } else {
+        set('what', 'Your turn on ' + the + ' is ending.');
+        set('eta', 'Finishing up…');
+      }
+      how = 'This page shows what’s next by itself.';
+      document.title = (bw || !problemNow(st, c) ? 'Finishing up · ' : 'Turn paused · ') + (short || 'the card');
+    } else {
+      // Not in line: after Leave or the owner's Remove this page never puts the person back by itself.
+      // The host's reason (you_left 'leave' / 'removed' / 'done' / 'ended', which a fresh tab gets too) says
+      // why; from an older host that sends just true: this tab's own Leave, else the newest line notice saying
+      // Removed, else you_left (then the newest notice tells Leave from I'm done). The owner's End turn is
+      // also its turn_ended notice with why "owner" (an older host: you_left false, or 'done').
+      var yl = c ? c.you_left : null, ln = lastLineNotice(st, c), byOwner = ownerEnded(st, c);
+      var why_ = typeof yl === 'string' && yl ? (LEFT_WHY[yl] || 'left') : '';
+      var gone = why_ ? (why_ === 'done' && byOwner ? 'ended' : why_)
+        : (left && (!left.card || !c || left.card === c.id)) ? 'left'
+        : ln === 'removed' ? 'removed'
+        : byOwner ? 'ended'
+        : yl === true && ln === 'turn_ended' ? 'done'
+        : yl === true || ln === 'left' ? 'left' : '';
+      big.textContent = '—';
+      if (broken) big.className = 'big warn';
+      set('what', gone === 'left' ? 'You left the line.' : gone === 'removed' ? 'The owner took you out of the line.'
+                                  : gone === 'done' ? 'Your turn is over.'
+                                  : gone === 'ended' ? 'The owner ended your turn on ' + the + '.'
+                                  : 'You’re not in line for ' + the + '.');
+      set('eta', broken ? 'The card isn’t working right now.' : off ? off : gone ? 'Get back in line any time.'
+                        : (c && c.state === 'free' && !wf ? 'The card is free right now.' : ''));
+      if (broken) { who = why; show('check', true); }
+      $('rejoin').textContent = gone ? 'Get back in line' : 'Get in line';
+      show('rejoin', true);
+      how = gone ? (broken ? 'Get back in line any time. ' : '') + 'You can close this window.'
+                 : 'You can close this window, or get in line any time.';
+      document.title = 'Not in line · ' + (short || 'the card');
+    }
+    set('who', who);
+    set('how', how);
+  }
+  // (While a mouse button is down the page waits, so the button under it stays where it is: the latest
+  // state is drawn right after the click.)
+  function draw(st) { if (down && Date.now() - down < 8000) later = st; else render(st); }
+  function release() {
+    if (!down) return;
+    setTimeout(function () { down = 0; if (later) { var st = later; later = null; render(st); } }, 0);
+  }
+  document.addEventListener('pointerdown', function () { down = Date.now(); }, true);
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
+  window.addEventListener('blur', release);
+
+  // Does "/" give ComfyUI now? Then this computer may use the card: reload into it.
+  function probe() {
+    probedAt = Date.now();
+    return fetch(HOME, {cache: 'no-store', credentials: 'same-origin', headers: {'Accept': 'text/html'}})
+      .then(function (r) {
+        return r.text().then(function (b) { if (r.ok && b.indexOf('name="aihost-waiting"') < 0) enter(); });
+      })
+      .catch(function () {});
+  }
+  function enter() {
+    entering = true;
+    clearTimeout(timer); clearTimeout(ptimer);
+    if (ctl) { try { ctl.abort(); } catch (e) {} ctl = null; }
+    try { sessionStorage.setItem(MARK, String(Date.now())); } catch (e) {}
+    location.replace(HOME);
+  }
+  // Hidden for 2 minutes with nothing at stake (not in line, no turn): stop looking until the page shows.
+  function sleepy() {
+    return !!(document.hidden && hiddenAt && Date.now() - hiddenAt > HIDDEN_IDLE && !atStake(last));
+  }
+  // After a look: ask "/" if this computer may enter. A look the page asks for itself (the first, after a
+  // click, every 15 s when not in line) asks at once; a long-poll's answer asks only when the state has
+  // just become ready for it, else at most every 15 s.
+  function afterLook(st, noProbe, lp) {
+    var go = canGo(st), fresh = go && goWas === false;
+    goWas = go;
+    if (noProbe === true || !mayEnter(st)) return;
+    if (!lp || fresh || Date.now() - probedAt >= EVERY) return probe();
+  }
+  // While a long-poll is open (in line or holding the turn), "/" is still asked every 15 s: it can open
+  // before the state says so.
+  function probeLater() {
+    clearTimeout(ptimer); ptimer = 0;
+    if (entering || !atStake(last) || !mayEnter(last)) return;
+    ptimer = setTimeout(function () {
+      ptimer = 0;
+      if (entering || asleep || !atStake(last) || !mayEnter(last)) return;
+      probe().then(probeLater);
+    }, Math.max(1000, EVERY - (Date.now() - probedAt)));
+  }
+  // One look at the line. look(noProbe, msg): answers at once; msg (Check again's "Still not working.")
+  // is shown once the page is drawn and kept over the next looks for 15 s. While this person is in line
+  // or holds the turn, the look that follows is a long-poll (lp): since=<rev>&wait=25, asked again as
+  // soon as it answers; otherwise the next look is in 15 s. A newer look replaces an open one.
+  function look(noProbe, msg, lp) {
+    clearTimeout(timer); timer = 0;
+    asleep = false;
+    if (ctl) { try { ctl.abort(); } catch (e) {} ctl = null; }
+    if (msg) note = {text: msg, until: Date.now() + EVERY};
+    var my = ++seq, was = rev, t0 = Date.now(), fine = false;
+    var c = window.AbortController ? new AbortController() : null;
+    ctl = c;
+    var guard = setTimeout(function () { if (c) c.abort(); }, POLL_GUARD);
+    var url = lp ? '/__aihost/state?since=' + encodeURIComponent(rev) + '&wait=' + WAIT : '/__aihost/state?since=0&wait=0';
+    fetch(url, {cache: 'no-store', credentials: 'same-origin', signal: c ? c.signal : undefined})
+      .then(function (r) {
+        if (!r.ok) { var e = new Error('status'); e.status = r.status; throw e; }
+        return r.json();
+      })
+      .then(function (st) {
+        if (my !== seq) return;                      // (a newer look took over)
+        fine = true;
+        last = st;
+        rev = Number(st.rev) || rev;
+        if (typeof st.now === 'number') skew = st.now - Date.now() / 1000;
+        // (the host's "stopped sharing" notice is said as soon as a state carries it, not after the next look
+        // fails)
+        set('err', freshBye(st) ? byeText(st) : note && Date.now() < note.until ? note.text : '');
+        draw(st);
+        var p = afterLook(st, noProbe, lp);
+        probeLater();
+        return p;
+      }, function (e) {
+        if (my !== seq) return;
+        clearTimeout(ptimer); ptimer = 0;
+        if (e && e.status === 404 && noProbe !== true) return probe();   // this host has no line: "/" decides
+        set('err', closingNotice(last) ? byeText(last) : 'Can’t reach the host right now. Still trying every 15 seconds.');
+      })
+      .then(function () {
+        clearTimeout(guard);
+        if (my !== seq || entering) return;
+        if (ctl === c) ctl = null;
+        if (sleepy()) { asleep = true; return; }
+        if (fine && atStake(last)) {
+          // (a host that answers a long-poll at once with nothing new - one closing down, or an older one -
+          // is asked again in 2, 5, then 15 s, not in a loop)
+          if (lp && rev === was && Date.now() - t0 < 1000) {
+            quick++;
+            timer = setTimeout(function () { look(false, '', true); }, QUICK[Math.min(quick, QUICK.length) - 1]);
+          } else { quick = 0; look(false, '', true); }
+        } else { quick = 0; timer = setTimeout(look, EVERY); }
+      });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    hiddenAt = 0;
+    if (asleep && !entering) look();             // (it stopped while hidden: look again now)
+  });
+  function act(b) {
+    var a = b.getAttribute('data-a');
+    if (a === 'leave' && b.getAttribute('data-armed') !== '1') {
+      b.setAttribute('data-armed', '1'); b.textContent = 'Leave the line?'; b.className = 'armed';
+      setTimeout(function () { if (b.getAttribute('data-armed') === '1') { b.removeAttribute('data-armed'); b.textContent = 'Leave the line'; b.className = ''; } }, 4000);
+      return;
+    }
+    b.disabled = true;
+    fetch('/__aihost/act', {method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                            headers: {'Content-Type': 'application/json', 'X-AIHost': '1'}, body: JSON.stringify({action: a})})
+      .then(function (r) { return r.json().catch(function () { return {ok: false, error: 'The host answered with error ' + r.status + '.'}; }); })
+      .then(function (j) {
+        if (!j || !j.ok) { var why = curly((j && j.error) || 'That didn’t work.'); note = {text: why, until: Date.now() + EVERY}; set('err', why); return; }
+        set('err', '');
+        note = null;
+        if (a === 'leave') { var c = cardOf(last); left = {card: (c && c.id) || ''}; keep(LEFT, left); }
+        if (a === 'rejoin') { left = null; keep(LEFT, null); }
+        // (the look below draws the page again; "Still not working." is shown after it, not wiped by it)
+        look(false, a === 'check_again' && !(j.state && j.state !== 'error') ? 'Still not working.' : '');
+      })
+      .catch(function () { note = {text: 'Couldn’t reach the host.', until: Date.now() + EVERY}; set('err', note.text); })
+      .then(function () {
+        b.disabled = false;
+        if (a === 'leave') { b.removeAttribute('data-armed'); b.textContent = 'Leave the line'; b.className = ''; }
+      });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-a]') : null;
+    if (b && !b.disabled) act(b);
+  });
+  // Came back here right after reloading into "/"? Show the line now, but wait the usual 15 s before
+  // asking for "/" again (no quick reload loop).
+  var was = 0;
+  try { was = Number(sessionStorage.getItem(MARK)) || 0; } catch (e) {}
+  if (document.hidden) hiddenAt = Date.now();      // (opened in a background tab)
+  var justIn = Date.now() - was < 10000;
+  if (justIn) probedAt = Date.now();               // (counts as just asked: the next ask is 15 s away)
+  look(justIn);
+  window.__aihostWaiting = {look: look};
+})();
+</script>
+</body>
+</html>

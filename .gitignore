@@ -1,0 +1,65 @@
+# AI Suite - what never goes into git.
+# Rule of thumb: code, docs, tests and launchers go in; anything that belongs to one person or one
+# computer (settings, keys, chats, measurements) or is built from the code stays out.
+# release.py also scans every tracked file for this computer's private details before each release.
+
+# --- private: settings, keys, chats, personal texts ----------------------------------------------
+.env
+nodes.json
+nodes.json.lock
+nodes.json.*.tmp
+nodes.json.bad
+prefs.json
+theme.json
+firstrun.json
+conversations/
+workspace/
+workspace_root.txt
+axioms.txt
+agent_dogmas.txt
+*.pem
+admin_token
+
+# --- this computer's measurements and caches ----------------------------------------------------
+model_speeds*.json
+model_loads*.json
+hf_cache.json
+torch_probe.json
+*.log
+
+# --- built or copied from the code --------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.pyc
+build/
+dist/
+backups/
+node.zip
+VERSION.txt
+*.spec.bak
+
+# --- old copies kept while editing --------------------------------------------------------------
+*.bak
+*.bak[0-9]*
+*.stage1
+*.pre-*
+*.tmp
+
+# --- big template pictures (downloaded on demand; make_package --with-thumbs ships them) ----------
+vb_ui/thumbs/
+
+# --- editors and systems ------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- release.py's list of extra private words (kept on this computer only) ---
+private_words.txt
+
+# --- the signed record of an official release: only ever inside release zips ---
+OFFICIAL.json
+
+# --- the updater's downloads and backups ---
+.update/
