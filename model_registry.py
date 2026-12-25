@@ -242,6 +242,26 @@ _CURATED: list[ModelRecord] = [
         note="OpenAI's open-weight 117B MoE (5.1B active) reasoner with refusals "
              "removed (huihui_ai). Heavy, but fast for its size.",
     ),
+    # --- uncensored, small enough for a 6 GB card (RTX 4050), added 2026-12-25 --- #
+    ModelRecord(
+        tag="huihui_ai/granite4.1-abliterated:8b", human_name="Granite 4.1 8B (abliterated)",
+        provider="ollama", roles=["general", "tool-specialist"], uncensored=True,
+        approx_ram_gb=6.2, tool_capable=True, typical_context=131072, speed_tier=4,
+        note="IBM Granite 4.1 8B with the refusal direction removed (huihui_ai). Text only, no "
+             "thinking. The most dependable small one at acting on web pages: 3 of 3 bulk tasks.",
+    ),
+    ModelRecord(
+        tag="huihui_ai/qwen3.5-abliterated:9b", human_name="Qwen 3.5 9B (abliterated)",
+        provider="ollama", roles=["general", "vision", "reasoning"], uncensored=True,
+        approx_ram_gb=6.6, tool_capable=True, typical_context=262144, speed_tier=4, vision=True,
+        note="Alibaba's Qwen 3.5 9B with the refusal direction removed (huihui_ai). Vision, tools, thinking.",
+    ),
+    ModelRecord(
+        tag="huihui_ai/qwen3.5-abliterated:4b", human_name="Qwen 3.5 4B (abliterated)",
+        provider="ollama", roles=["general", "vision"], uncensored=True,
+        approx_ram_gb=3.3, tool_capable=True, typical_context=262144, speed_tier=4, vision=True,
+        note="The 4B sibling (huihui_ai): about 3 GB of graphics memory. Vision, tools, thinking.",
+    ),
     # --- older installed models ------------------------------------------- #
     ModelRecord(
         tag="llama3.1:70b", human_name="Llama 3.1 70B", provider="ollama",
@@ -297,6 +317,9 @@ _BLURBS = {
     "dolphin-venice:24b": "Mistral 24B tuned by Dolphin x Venice — no refusals, great for roleplay",
     "hermes-4.3:36b": "Nous Research's steerable model — does what your system prompt says",
     "huihui_ai/gemma-4-abliterated:48b": "Google's Gemma 4 with its refusal filter cut out — reads images",
+    "huihui_ai/granite4.1-abliterated:8b": "IBM's small worker, unfiltered — best small one for clicking and forms",
+    "huihui_ai/qwen3.5-abliterated:9b": "Alibaba's 9B, unfiltered — chat, reasoning, reads images",
+    "huihui_ai/qwen3.5-abliterated:4b": "Alibaba's 4B, unfiltered — quickest, light on memory, reads images",
     "huihui_ai/gpt-oss-abliterated:120b": "OpenAI's open reasoner with its refusal filter cut out",
     "gemini-2.0-flash": "Google cloud model — needs a billed API key",
 }

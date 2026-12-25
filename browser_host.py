@@ -62,7 +62,7 @@ os.environ["TUNNEL_LOCAL_PORT"] = str(_free_port())
 import osbits  # noqa: E402
 
 # Finished every multi-step task on pages in our own runs (tests/browser/ask.py, 2026-12-24).
-GOOD = ("flint", "nemotron-3.5-lightning", "nemotron-3.5-bolt")
+GOOD = ("flint", "nemotron-3.5-lightning", "nemotron-3.5-bolt", "granite4.1-abliterated:8b")
 
 LOG = os.path.join(osbits.app_data_dir(), "browser.log")
 
@@ -198,7 +198,7 @@ class Session:
         here = [x for x in reg.available() if x.provider == "ollama"]
         can = [x for x in here if x.is_tool_capable]
         light = [x for x in can if not x.heavy] or can
-        return max(light, key=lambda x: x.approx_ram_gb or 0) if light else base or next(iter(here), None)
+        return max(light, key=lambda x: (any(g in x.tag for g in GOOD), x.approx_ram_gb or 0)) if light else base or next(iter(here), None)
 
     def state(self) -> None:
         out = {"type": "state", "ext_version": self._ext_version(), "error": self.error, "host": self.hl.current_id(), "host_label": self.hl.label(),

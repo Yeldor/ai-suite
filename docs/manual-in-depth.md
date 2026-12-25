@@ -668,6 +668,8 @@ with the thinking the panel turns on for it. Any model can still pick the wrong 
 links; pointing at the right one settles it. To measure a model:
 `python tests/browser/bench.py <model> --tries 5`, and `many.py --model <model>` for long lists (in the
 repository, not in the package).
+On a computer with a 6 GB card (an RTX 4050), Granite 4.1 8B (abliterated) did best: every long-list and
+form task, at about 25 to 40 seconds each.
 
 **What it may do.**
 

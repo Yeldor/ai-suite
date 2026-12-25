@@ -44,6 +44,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 import threading
 import time
@@ -1028,10 +1029,62 @@ def _display_name(parts: list) -> str | None:
     return f"{base}:{tag}"
 
 
+# Newer models name one of Ollama's built-in parsers instead of carrying a template that says what they can do
+# (Ollama's model/parsers: each says whether it reads tool calls and thinking). All but these read tool calls:
+_PARSERS_NO_TOOLS = {"passthrough", "olmo3-think", "translategemma"}
+# ... and these don't separate thinking.
+_PARSERS_NO_THINKING = {"passthrough", "translategemma", "functiongemma", "qwen3-coder", "qwen3-vl-instruct",
+                        "ministral", "olmo3"}
+_GGUF_SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+_gguf_seen: dict = {}
+
+
+def _gguf_facts(path: str) -> dict:
+    """{"vision": bool, "chat_template": str} from a model file's header (about 0.1 s, then remembered);
+    {} when it can't be read."""
+    if path in _gguf_seen:
+        return _gguf_seen[path]
+    out = {"vision": False, "chat_template": ""}
+    try:
+        with open(path, "rb") as f:
+            if f.read(4) != b"GGUF":
+                return {}
+            _ver, _tensors, count = struct.unpack("<IQQ", f.read(20))
+
+            def text(limit: int = 1 << 22) -> str:
+                n, = struct.unpack("<Q", f.read(8))
+                if n > limit:
+                    raise ValueError("not a sensible length")
+                return f.read(n).decode("utf-8", "replace")
+            for _ in range(min(count, 4096)):
+                key = text()
+                kind, = struct.unpack("<I", f.read(4))
+                if kind == 8:
+                    v = text()
+                    if key == "tokenizer.chat_template":
+                        out["chat_template"] = v
+                elif kind == 9:
+                    of, n = struct.unpack("<IQ", f.read(12))
+                    if of == 8:
+                        for _i in range(n):
+                            f.seek(struct.unpack("<Q", f.read(8))[0], 1)
+                    else:
+                        f.seek(_GGUF_SIZES[of] * n, 1)
+                else:
+                    f.seek(_GGUF_SIZES[kind], 1)
+                if key.endswith(".vision.block_count"):
+                    out["vision"] = True
+    except (OSError, ValueError, KeyError, struct.error):
+        return {}
+    _gguf_seen[path] = out
+    return out
+
+
 def local_models():
     """This computer's installed Ollama models, read from disk (no Ollama needed):
     {name: {name, model, size, digest, details, capabilities}}; None when Ollama isn't
-    installed here. Capabilities are read from each model's template (tools / thinking)."""
+    installed here. Capabilities are read as Ollama itself does: from each model's
+    template, its parser's name or the model file (tools / thinking / vision)."""
     if not ollama_installed():
         return None
     root = ollama_models_dir()
@@ -1066,6 +1119,8 @@ def local_models():
             fam = " ".join([str(cfg.get("model_family") or "")] + [str(x) for x in cfg.get("model_families") or []])
             if "bert" in fam.lower() or "embed" in name.lower():
                 caps = ["embedding"]
+            parser = str(cfg.get("parser") or "").lower()
+            has_template = False
             for lay in layers:
                 mt = lay.get("mediaType") or ""
                 if mt.endswith(".projector"):
@@ -1076,12 +1131,24 @@ def local_models():
                             tpl = f.read()
                     except OSError:
                         tpl = ""
+                    has_template = bool(tpl.strip())
                     if ".Tools" in tpl:
                         caps.append("tools")
                     if ".Think" in tpl or ".IsThinkSet" in tpl:
                         caps.append("thinking")
                     # The same test model_registry applies to /api/show's template.
                     think_forced = bool(re.search(r"<think>\s*(?:\{\{-?\s*end\s*-?\}\}\s*)*$", tpl.strip()))
+            if caps[0] == "completion":
+                weights = next((lay for lay in layers if (lay.get("mediaType") or "").endswith(".model")), {})
+                if parser:
+                    caps += ["tools"] * (parser not in _PARSERS_NO_TOOLS) + ["thinking"] * (parser not in _PARSERS_NO_THINKING)
+                facts = _gguf_facts(_blob(root, weights.get("digest"))) if "vision" not in caps or not has_template else {}
+                if facts.get("vision"):
+                    caps.append("vision")
+                if not parser and not has_template:          # Ollama then uses the model file's own template
+                    own = facts.get("chat_template") or ""
+                    caps += ["tools"] * ("tools" in own) + ["thinking"] * ("enable_thinking" in own or "<think>" in own)
+                caps = list(dict.fromkeys(caps))
             out[name] = {
                 "name": name, "model": name,
                 "size": sum(int(lay.get("size") or 0) for lay in layers),
