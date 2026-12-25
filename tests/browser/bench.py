@@ -49,6 +49,16 @@ class Shop:
         elif name == "click" and t == 11: s["gift"] = "off" if s["gift"] == "on" else "on"; text = "Clicked “Gift wrap”."
         elif name == "click" and t == 12: ok, text = False, "“Country” is a dropdown list. Use choose_option with the option you want."
         elif name == "choose_option" and t == 12: s["country"] = args.get("option", ""); text = f"Chose “{s['country']}” in “Country”."
+        elif name == "tick_many" and args.get("targets") == [11]:
+            want = "on" if args.get("on") else "off"; text = "Already as asked, nothing to do: Gift wrap." if s["gift"] == want else f"{'Ticked' if want == 'on' else 'Unticked'} 1 box: Gift wrap."; s["gift"] = want
+        elif name == "tick_many": ok, text = False, "Can't be done: that is not a checkbox."
+        elif name == "fill_many":
+            did = []
+            for x in args.get("fields") or []:
+                if x["target"] == 12: s["country"] = x["value"]; did.append(f'Country: "{x["value"]}"')
+                elif x["target"] == 11: s["gift"] = "off" if x["value"].lower() in ("no", "off", "false") else "on"; did.append("Gift wrap")
+            ok, text = bool(did), f"Filled in {len(did)} fields: {'; '.join(did)}." if did else "Can't be done: not a field."
+        elif name == "list_controls": return {"ok": True, "keep": True, "view": self.view(), "text": "1 checkbox on the whole page:\n[11] checkbox \"Gift wrap\" (" + s["gift"] + ")" if args.get("kind") != "fields" else "3 fields on the whole page:\n" + "\n".join(l for l in PAGE.format(**s).splitlines() if l.startswith(("[3]", "[12]", "[13]", "[11]")))}
         elif name == "read_page": return {"ok": True, "keep": True, "text": PAGE.format(**s) + "\n# Returns\nYou can send tea back within 45 days.", "view": self.view()}
         elif name != "_view": text = f"Done: {name}. Nothing on the page seems to have changed."
         return {"ok": ok, "text": text, "view": self.view()}

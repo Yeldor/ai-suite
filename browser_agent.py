@@ -42,6 +42,7 @@ ANSWER_TOKENS = 1800
 # Picking one number out of a hundred is no place for chance. Same day, "which control would you click?"
 # on a page of 58: Flint 5 of 11 right as it comes, 11 of 11 at 0.2 (Lightning: no difference). Not for the
 # models below, and not for a retry, which would only say the same again.
+# Choosing rows from a long list: thinks for that one step, then goes on as before.
 STEADY = {"temperature": 0.2}
 THINK_FIRST = {"gemma-4": {"repeat_penalty": 1.1}, "gemma4": {"repeat_penalty": 1.1}}
 THINK_TOKENS = {"low": 1200, "medium": 4000, "high": 8000, "xhigh": 12000, "max": 16000}
@@ -53,6 +54,7 @@ How you see the page: the newest page view is at the end of the conversation, in
 How to work:
 - If the user asks for something to be done, do it with tools. Don't describe how they could do it, and don't ask for permission in words: the browser asks them when it matters.
 - One action at a time. Then look at the new page view to see whether it worked. If it didn't, try another way.
+- Several boxes to tick or fields to fill: do them all in one action with tick_many or fill_many, never one by one. If there are more than you see on the screen, call list_controls first: it lists every one on the page.
 - Not on the screen? Use find with a word that would be near it, or scroll. To answer a question about the page, read all of it with read_page before you look anywhere else.
 - Cookie or sign-up popups in the way: choose the option that refuses or closes.
 - Never make up numbers, names, prices or addresses. Say only what the page shows.
@@ -91,6 +93,20 @@ def tool_specs(vision: bool) -> list:
         _spec("choose_option", "Choose an option in a dropdown list.",
               {"target": _TARGET, "option": {"type": "string", "description": "The option's words"}},
               ["target", "option"]),
+        _spec("tick_many", "Tick or untick several checkboxes or switches in one go. Ones that are already right stay as they are.",
+              {"targets": {"type": "array", "items": {"type": "integer"}, "description": "The numbers of all the checkboxes, like [12, 15, 18]"},
+               "on": {"type": "boolean", "description": "true ticks them, false unticks them"}}, ["targets", "on"]),
+        _spec("fill_many", "Fill in several form fields in one go: text, dates, dropdowns. Doesn't send the form.",
+              {"fields": {"type": "array", "description": 'One entry per field, like [{"target": 12, "value": "Sam"}, {"target": 13, "value": "Egypt"}]',
+                          "items": {"type": "object", "required": ["target", "value"],
+                                    "properties": {"target": {"type": "integer", "description": "The field's number"},
+                                                   "value": {"type": "string", "description": "What goes in it, or the option's words"}}}}},
+              ["fields"]),
+        _spec("list_controls", "List every checkbox, or every field, of the whole page, also off the screen, with what each belongs to. "
+                               "Use it before tick_many or fill_many on a long page.",
+              {"kind": {"type": "string", "enum": ["checkboxes", "fields"]},
+               "words": {"type": "string", "description": "Only those with these words in their row, like a name"},
+               "part": {"type": "integer", "description": "Only when the list says it has parts"}}, ["kind"]),
         _spec("press_key", "Press a key: Enter, Escape, Tab, ArrowDown, PageDown, ctrl+a ...",
               {"key": {"type": "string"}}, ["key"]),
         _spec("scroll", "Scroll the page, or the box a control is in.",
@@ -100,7 +116,7 @@ def tool_specs(vision: bool) -> list:
         _spec("find", "Find words anywhere on the page, also off the screen. Gives numbers you can use.",
               {"text": {"type": "string"}}, ["text"]),
         _spec("read_page", "Read the whole page's text, not just the screen. Long pages come in parts.",
-              {"part": {"type": "integer"}}),
+              {"part": {"type": "integer", "description": "Only when the page says it has parts"}}),
         _spec("go_to", "Open a web address in this tab, or search the web for words.",
               {"address": {"type": "string", "description": "A web address, or words to search for"}}, ["address"]),
         _spec("open_tab", "Open a web address or a search in a new tab and work there.",
@@ -152,6 +168,9 @@ _ALIAS = {
     "open_tab": ("new_tab",), "go_back": ("back",), "find": ("find_text", "search_page", "find_in_page"),
     "read_page": ("read", "get_page_text", "extract", "get_text"), "look": ("screenshot", "take_screenshot", "see"),
     "scroll": ("scroll_down", "scroll_up", "scroll_page"), "wait": ("sleep",),
+    "tick_many": ("tick", "check", "untick", "uncheck", "untick_many", "uncheck_many", "check_many", "tick_all", "check_all", "select_many"),
+    "fill_many": ("fill_form", "fill_fields", "fill_all", "type_many"),
+    "list_controls": ("list_checkboxes", "list_fields", "list_boxes", "get_controls"),
 }
 _NAME = {a: k for k, al in _ALIAS.items() for a in al}
 _KEYS = {
@@ -160,8 +179,60 @@ _KEYS = {
     "address": ("url", "query", "link", "href", "q", "text", "search"),
     "option": ("value", "text", "label", "choice"),
     "key": ("keys", "text", "value"), "direction": ("dir", "to"), "press_enter": ("enter", "submit", "pressEnter"),
+    "targets": ("target", "refs", "ids", "boxes", "checkboxes", "controls", "numbers", "elements", "items"),
+    "on": ("checked", "tick", "ticked", "state", "value", "check"), "fields": ("items", "values", "entries", "targets", "form", "data"),
+    "kind": ("type", "what", "of"), "words": ("text", "query", "filter", "contains", "search"),
     "tab": ("target", "index", "number", "id"), "seconds": ("time", "duration", "s"), "part": ("page",),
 }
+
+
+def _loose(val):
+    """A list or object that came as text, as what it stands for."""
+    if not isinstance(val, str):
+        return val
+    for read in (json.loads, ast.literal_eval):
+        try:
+            return read(val)
+        except (ValueError, SyntaxError, MemoryError, RecursionError):
+            pass
+    return val
+
+
+def _numbers(val) -> list:
+    """[12, 15] from [12, "15"], "12, 15", "[12] [15]", [{"target": 12}] or 12; each once, in order."""
+    val = _loose(val)
+    out = []
+    for x in val if isinstance(val, (list, tuple)) else [val]:
+        if isinstance(x, dict):
+            x = next((x[k] for k in ("target", *_KEYS["target"]) if x.get(k) is not None), "")
+        if not isinstance(x, bool):
+            out += [int(n) for n in re.findall(r"\d+", str(x))]
+    return list(dict.fromkeys(out))
+
+
+def _entries(val) -> list:
+    """[{"target": 12, "value": "Sam"}] from that, from {"12": "Sam"} or from [[12, "Sam"]]."""
+    val = _loose(val)
+    if isinstance(val, dict):
+        val = [val] if any(k in val for k in ("target", *_KEYS["target"])) else list(val.items())
+    out = []
+    for x in val if isinstance(val, (list, tuple)) else []:
+        x = _loose(x)
+        if isinstance(x, dict):
+            at = next((k for k in ("target", *_KEYS["target"]) if x.get(k) is not None), None)
+            what = next((x[k] for k in ("value", "text", "option", "content", "words", "on", "checked") if x.get(k) is not None), None)
+            if at is None and len(x) == 1:
+                (at, what), = x.items()
+            else:
+                at = x.get(at)
+        elif isinstance(x, (list, tuple)) and len(x) == 2:
+            at, what = x
+        else:
+            continue
+        m = re.search(r"\d+", str(at))
+        if m and what is not None:
+            out.append({"target": int(m.group()), "value": what if isinstance(what, str) else json.dumps(what, ensure_ascii=False)})
+    return out
 
 
 def tidy_call(tc: ToolCall) -> ToolCall:
@@ -172,6 +243,10 @@ def tidy_call(tc: ToolCall) -> ToolCall:
         low = name.lower()
         if low == "scroll_up":
             args.setdefault("direction", "up")
+        if low.startswith("un") and _NAME.get(low) == "tick_many":
+            args["on"] = False
+        if low == "list_fields":
+            args.setdefault("kind", "fields")
         name = _NAME.get(low, low)
     spec = next((s for s in tool_specs(True) if s.name == name), None)
     if spec is None:
@@ -189,11 +264,15 @@ def tidy_call(tc: ToolCall) -> ToolCall:
             if not m:
                 continue
             val = int(m.group())
+        elif kind["type"] == "array":
+            val = _numbers(val) if key == "targets" else _entries(val)
         elif kind["type"] == "boolean":
             val = val if isinstance(val, bool) else str(val).strip().lower() in ("1", "true", "yes", "on")
         else:
             val = val if isinstance(val, str) else json.dumps(val, ensure_ascii=False)
         out[key] = val
+    if name == "tick_many":
+        out.setdefault("on", True)
     if name == "scroll":
         d = str(out.get("direction", "down")).lower()
         out["direction"] = d if d in ("down", "up", "top", "bottom") else "down"
@@ -487,7 +566,8 @@ class BrowserAgent:
                 self.done.append(_short_result(tc, res))
                 view, read = res.get("view") or view, True
         same, last_sig, nudged, empty, push = 0, None, 0, 0, False
-        last_ok, cut = "", False
+        listed = None                                  # the page whose boxes were all listed
+        last_ok, last_on, cut = "", None, False
 
         for _step in range(limit):
             if cancel is not None and cancel.is_set():
@@ -495,7 +575,9 @@ class BrowserAgent:
             page = self._page(view, page_max)
             step = copy.copy(brain)
             steady = next((v for k, v in THINK_FIRST.items() if rec and k in rec.tag), None)
-            if can_think and step.think is False and (steady is not None or rec.tag in self.must_think):
+            # Which of 66 rows? The one step where a moment's thought pays for itself (see THINK_FIRST).
+            pick = self.history[-1].role == Role.TOOL and self.history[-1].name == "list_controls"
+            if can_think and step.think is False and (steady is not None or pick or rec.tag in self.must_think):
                 step.think = not cut                     # (it thought until it was cut off: answer straight now)
             calm = steady if steady is not None else {} if empty else STEADY
             step.options = {**calm, **(step.options or {}), "num_predict": ANSWER_TOKENS + (
@@ -534,6 +616,10 @@ class BrowserAgent:
             calls = unlooped(calls)
             if not calls and can_act and not read and (view or {}).get("more") and _UNSEEN.search(said):
                 said, calls = "", [ToolCall(name="read_page", args={}, id="call_" + uuid.uuid4().hex[:12])]
+            if calls and calls[0].name == "tick_many" and (view or {}).get("boxes") and listed != (view or {}).get("url"):
+                # It's about to tick what one screen shows, on a page with more boxes than that. Left to
+                # themselves the quick models tick them all and look later: the whole list comes first.
+                calls = [ToolCall(name="list_controls", args={"kind": "checkboxes"}, id="call_" + uuid.uuid4().hex[:12])]
             self.emit("end", "")
 
             if not calls:
@@ -556,8 +642,10 @@ class BrowserAgent:
                 return {"text": said}
 
             now = json.dumps([calls[0].name, calls[0].args], sort_keys=True)
-            if now == last_ok and can_think and step.think is False:
+            more_ticks = calls[0].name == "tick_many" and '"tick_many"' in last_ok[:14] and calls[0].args.get("on") == last_on
+            if (now == last_ok or more_ticks) and can_think and step.think is False:
                 # The step it just made, again: maybe meant ("add two"), more often a lost thread. Think, then decide.
+                # The same for ticking on right after ticking what was asked for: the quick models do the rest too.
                 self.must_think.add(rec.tag)
                 last_ok = ""
                 continue
@@ -577,7 +665,9 @@ class BrowserAgent:
                     self._result(tc, f"There is no tool called {tc.name}. The tools are: {', '.join(s.name for s in specs)}.")
                     continue
                 args = dict(tc.args)
-                if tc.name == "read_page":
+                if tc.name == "list_controls" and tc.args.get("kind") != "fields":
+                    listed = (view or {}).get("url")
+                if tc.name in ("read_page", "list_controls"):
                     args["max"] = self._read_max(budget, system, page_max)
                 read = read or tc.name in ("read_page", "find", "scroll")
                 where = (view or {}).get("url")
@@ -596,7 +686,8 @@ class BrowserAgent:
                 self._result(tc, out)
                 self.done.append(_short_result(tc, res))
                 last_ok = (json.dumps([tc.name, tc.args], sort_keys=True)
-                           if res.get("ok") and tc.name in ("click", "type_text", "choose_option") else "")
+                           if res.get("ok") and tc.name in ("click", "type_text", "choose_option", "tick_many", "fill_many") else "")
+                last_on = tc.args.get("on")
                 if more and not res.get("ok"):
                     self._skip(calls[i + 1:], "Not done, because the step before it didn't work. Look at the page and decide again.")
                     break
@@ -652,7 +743,7 @@ class BrowserAgent:
 def _short_result(tc: ToolCall, res: dict) -> str:
     """One step for the recap: its first line, without what a page says."""
     if res.get("keep"):
-        what = {"find": f'Looked for "{str(tc.args.get("text"))[:40]}" on the page', "read_page": "Read the page"}.get(tc.name, tc.name)
+        what = {"list_controls": f'Listed all {tc.args.get("kind") or "checkboxes"} of the page', "find": f'Looked for "{str(tc.args.get("text"))[:40]}" on the page', "read_page": "Read the page"}.get(tc.name, tc.name)
         return what + "."
     line = " ".join(str(res.get("text") or "").split("\n")[0].split())
     return ("" if res.get("ok") else "Didn't work: ") + (line[:150] + "…" if len(line) > 150 else line)

@@ -8,6 +8,8 @@ import { badScheme, offLimits, riskOf, siteOf, toAddress } from './rules.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const AD_FRAMES = /doubleclick|googlesyndication|adservice|adnxs|taboola|outbrain|amazon-adsystem|criteo|recaptcha|hcaptcha|challenges\.cloudflare|googletagmanager/i;
+const MANY = 100;                     // the most a bulk step does at once: a list a person can still look through
+const RISKS = ['money', 'lose', 'send', 'agree'];      // the one that is named when a list has several
 const FRAME_STEP = 10000;             // frame k numbers its controls from k * 10000
 const KEYS = {
   enter: ['Enter', 'Enter', 13, '\r'], escape: ['Escape', 'Escape', 27], esc: ['Escape', 'Escape', 27], tab: ['Tab', 'Tab', 9], backspace: ['Backspace', 'Backspace', 8], delete: ['Delete', 'Delete', 46],
@@ -19,7 +21,7 @@ for (let i = 1; i <= 12; i++) KEYS['f' + i] = ['F' + i, 'F' + i, 111 + i];
 
 export class Stopped extends Error { constructor() { super('stopped'); } }
 
-/* hooks: ask({text, risk, site, target}) -> 'yes' | 'no' (rejects with Stopped)
+/* hooks: ask({text, risk, site, target, list}) -> 'yes' | 'no' (rejects with Stopped)
  *        note(text) a line for the person; asked() what they asked for; settings() {mode, sites, realInput, theme} */
 export class Browser {
   constructor(hooks) {
@@ -41,6 +43,8 @@ export class Browser {
     };
     chrome.tabs.onCreated.addListener((t) => born(t.id, t.openerTabId));
     chrome.webNavigation.onCreatedNavigationTarget.addListener((d) => born(d.tabId, d.sourceTabId));   // the browser doesn't always name the opener
+    // On its way to another page: what is ticked now would be lost with this one.
+    chrome.webNavigation.onBeforeNavigate.addListener((d) => { if (d.tabId === this.tab && d.frameId === 0) this.leaving = true; });
     chrome.tabs.onRemoved.addListener((id) => {
       this.attached.delete(id);
       if (!this.tabs.includes(id)) return;
@@ -151,9 +155,13 @@ export class Browser {
       const at = Math.min(screens, Math.floor((sc.top + sc.view * 0.5) / sc.view) + 1);
       head.push(`Screen ${at} of about ${screens}${sc.top > 40 ? `, more above${main.above ? ` (${main.above} controls)` : ''}` : ''}${sc.top + sc.view < sc.height - 40 ? `, more below${main.below ? ` (${main.below} controls)` : ''}` : ''}. Only this screen is listed; read_page gives the text of the whole page.`);
     }
+    if (main.ticks || main.fields) {
+      const n = [main.ticks ? `${main.ticks} checkboxes` : '', main.fields ? `${main.fields} fields` : ''].filter(Boolean).join(' and ');
+      head.push(`There are ${n} on the whole page: list_controls lists them all, with the row each belongs to and which rows are in bold.`);
+    }
     if (t.status === 'loading') head.push('(still loading)');
     const tail = main.further?.length ? [`Further down this page: ${main.further.join(' · ')}`] : [];
-    return { text: [...head, ...parts, ...tail, ...(main.notes || []).map((n) => `(${n})`)].join('\n'), url: t.url, title: t.title, more: screens > 1 };
+    return { text: [...head, ...parts, ...tail, ...(main.notes || []).map((n) => `(${n})`)].join('\n'), url: t.url, title: t.title, more: screens > 1, boxes: main.ticks || 0 };
   }
 
   // ------------------------------------------------------------------ real input
@@ -181,7 +189,7 @@ export class Browser {
   }
   async mouse(p, twice) {
     const at = { x: p.x, y: p.y, pointerType: 'mouse' };           // page pixels: the browser applies its zoom itself
-    await this.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+    await this.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at }).catch((e) => { if (!/timed out/.test(e.message)) throw e; });      // (a busy page answers late: nothing is pressed yet)
     await sleep(30);
     for (let n = 1; n <= (twice ? 2 : 1); n++) {
       await this.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', ...at, button: 'left', buttons: 1, clickCount: n });
@@ -254,9 +262,9 @@ export class Browser {
     const s = this.h.settings();
     const site = more.site || siteOf((await this.info()).url);
     if (s.sites[site] === 'never') return `The user doesn't want ${site} to be used. Don't try again; tell them.`;
-    const risk = riskOf(kind, facts, { ...more, asked: this.h.asked() });
+    const risk = more.risk ?? riskOf(kind, facts, { ...more, asked: this.h.asked() });
     if (!risk && (s.mode === 'auto' || s.sites[site] === 'always' || this.okSites.has(site))) return '';
-    const answer = await this.h.ask({ text, risk, site, target: more.target || null });
+    const answer = await this.h.ask({ text, risk, site, target: more.target || null, list: more.list || null });
     this.guard();
     if (answer === 'site') this.okSites.add(site);
     if (answer === 'yes' || answer === 'site') return '';
@@ -343,22 +351,38 @@ export class Browser {
     const no = await this.permit('type', f, text, { target: t, enter: !!a.press_enter });
     if (no) return { ok: false, text: no, said: 'no' };
     const before = await this.before();
-    const real = await this.realInput();
-    const again = await this.call(t.frame, 'locate', { ref: t.ref, doc: t.doc });
+    const again = await this.whereNow(t);
     if (again.error) return this.lost(t.ref);
     if (again.rect) await this.top('outline', t.frame === 0 ? { ref: t.ref, doc: t.doc } : { rect: again.rect });
     if (again.point) await this.top('pointAt', { ...again.point, press: true });
+    const typed = await this.typeInto(t, words, again, !!a.add);
+    if (typed.fail) return typed.fail;
+    let done = `Typed into ${this.label(t)}, which now has: "${String(typed.value || '').slice(0, 200)}".`;
+    if (a.press_enter) { await this.key('Enter', {}); done += ' Pressed Enter.'; }
+    const said = await this.settle(a.press_enter ? before : { url: before.url });
+    await this.top('unring').catch(() => {});
+    return { ok: true, text: done + said, did: text };
+  }
+  async whereNow(t) {                   // (the debugging bar moves the page: attach first, then look)
+    await this.realInput();
+    return this.call(t.frame, 'locate', { ref: t.ref, doc: t.doc });
+  }
+  // The typing itself. Nothing here asks: that has happened. {value} or {fail}
+  async typeInto(t, words, again, add = false) {
+    const f = t.facts, quote = words.length > 90 ? words.slice(0, 88) + '…' : words;
+    const no = (text) => ({ fail: { ok: false, text } });
+    const real = await this.realInput();
     if (real && again.point) { await this.mouse(again.point); await sleep(120); }
-    const where = { ref: t.ref, doc: t.doc, add: !!a.add };
+    const where = { ref: t.ref, doc: t.doc, add };
     let foc = await this.call(t.frame, 'focusField', where);
     if (foc.error === 'moved' || foc.error === 'gone') {            // clicking it swapped in another field (search boxes do)
       const v = await this.call(t.frame, 'focused');
-      if (!v.facts?.editable) return this.lost(t.ref);
-      if (v.facts.secret) return { ok: false, text: `That field is for ${v.facts.secret}. Only the user may fill it in.` };
+      if (!v.facts?.editable) return { fail: this.lost(t.ref) };
+      if (v.facts.secret) return no(`That field is for ${v.facts.secret}. Only the user may fill it in.`);
       foc = { ok: true, swapped: true };
     }
-    if (foc.error === 'secret') return { ok: false, text: `That field is for ${foc.what}. Only the user may fill it in.` };
-    if (foc.error === 'readonly') return { ok: false, text: `${this.label(t)} can't be typed in (it's read-only).` };
+    if (foc.error === 'secret') return no(`That field is for ${foc.what}. Only the user may fill it in.`);
+    if (foc.error === 'readonly') return no(`${this.label(t)} can't be typed in (it's read-only).`);
     let value = '';
     const want = words.replace(/\s+/g, ' ').trim();
     const holds = (v) => String(v || '').replace(/\s+/g, ' ').includes(want.slice(0, 200));
@@ -370,14 +394,216 @@ export class Browser {
     } else value = (await this.call(t.frame, 'typeHere', { ...where, text: words })).value;
     if (!foc.swapped && !holds(value) && words && f.type !== 'number') {
       const r = await this.call(t.frame, 'typeHere', { ...where, text: words, force: !foc.picker });
-      if (r.refused) return { ok: false, text: `The field didn't take "${quote}". It needs a ${foc.picker} written the standard way (for example ${foc.picker === 'time' ? '14:30' : foc.picker === 'month' ? '2027-03' : '2027-03-25'}).` };
+      if (r.refused) return no(`The field didn't take "${quote}". It needs a ${foc.picker} written the standard way (for example ${foc.picker === 'time' ? '14:30' : foc.picker === 'month' ? '2027-03' : '2027-03-25'}).`);
       value = r.value;
     }
-    let done = `Typed into ${this.label(t)}, which now has: "${String(value || '').slice(0, 200)}".`;
-    if (a.press_enter) { await this.key('Enter', {}); done += ' Pressed Enter.'; }
-    const said = await this.settle(a.press_enter ? before : { url: before.url });
-    await this.top('unring').catch(() => {});
-    return { ok: true, text: done + said, did: text };
+    return { value };
+  }
+
+  // ------------------------------------------------------------------ many at once
+  async do_list_controls(a) {
+    const kind = /field|text|input|form|drop/i.test(String(a.kind || '')) ? 'fields' : 'checkboxes';
+    const max = Math.min(Math.max(Number(a.max) || 9000, 1000), 40000);
+    const out = [], words = String(a.words || '').trim();
+    let total = 0, on = 0, part = 1, parts = 1, every = 0, bold = [], refs = [];
+    for (const id of [...this.docs.keys()]) {
+      const r = await this.call(id, 'listControls', { kind, words, max: id ? 3000 : max, part: id ? 1 : Number(a.part) || 1 }).catch(() => null);
+      every += r?.all || 0;
+      if (!r || r.error || !r.total || (id && Number(a.part) > 1)) continue;
+      total += r.total; on += r.on; bold = bold.concat(r.bold); refs = refs.concat(r.refs);
+      if (!id) { part = r.part; parts = r.parts; }
+      out.push(id ? `-- inside an embedded page:\n${r.text}` : r.text);
+    }
+    const what = `${total} ${kind === 'fields' ? (total === 1 ? 'field' : 'fields') : total === 1 ? 'checkbox' : 'checkboxes'}`;
+    const did = `Listed the ${kind}${words ? ` with “${words.slice(0, 40)}”` : ''} (${total})`;
+    if (!total) return { ok: true, text: words && every ? `None of the ${every} ${kind} has "${words}" in its row. Leave words out to see them all.` : `There are no ${kind} on this page.`, did, small: true };
+    const tail = [bold.length ? `The ${bold.length} rows in bold (usually the new or unread ones): [${bold.slice(0, MANY).join(', ')}]` : '', words && total > 1 ? `The ${total} listed here: [${refs.slice(0, MANY).join(', ')}]` : ''].filter(Boolean).join('\n');
+    return { ok: true, text: `${what} on the whole page${kind === 'fields' ? '' : `, ${on} on`}${parts > 1 ? ` (part ${part} of ${parts} of this list${part < parts ? `; use part ${part + 1} for more` : ''})` : ''}${words ? ` with "${words}"` : ''}:\n${out.join('\n')}\n${tail ? tail + '\n' : ''}(Use these numbers in ${kind === 'fields' ? 'fill_many' : 'tick_many'}.)`, did, small: true, keep: true };
+  }
+
+  /* What a list of numbers is, asked of the page in one go, nothing touched yet.
+   * items: [{ref, text?}] -> [{...item, frame, doc, facts, on, row, value, option} or {...item, bad: why}] */
+  async lookUp(items, ticks) {
+    const byFrame = new Map();
+    for (const it of items) {
+      it.frame = this.frameOf(it.ref);
+      if (it.frame < 0) it.bad = 'not on the page now';
+      else byFrame.set(it.frame, [...(byFrame.get(it.frame) || []), it]);
+    }
+    for (const [frame, list] of byFrame) {
+      const doc = this.docs.get(frame)?.doc;
+      const r = await this.call(frame, 'plan', { doc, ticks, items: list.map(({ ref, text }) => ({ ref, text })) }).catch(() => ({ error: 'gone' }));
+      list.forEach((it, i) => {
+        const g = r.error ? r : r.items[i];
+        if (g.error === 'gone' || g.error === 'moved' || (g.error && !g.facts)) { it.bad = 'not on the page now'; return; }
+        Object.assign(it, { doc: r.doc, facts: g.facts, row: g.row || '', on: g.on, value: g.value, option: g.option, bold: g.bold, ofBold: r.bold });
+        if (g.error === 'kind') { it.bad = ticks ? 'not a checkbox' : 'not a field'; return; }
+        it.ref = g.ref;
+        if (g.facts.secret) { it.bad = `for ${g.facts.secret}: only the user fills that in`; } else if (g.facts.disabled) it.bad = 'disabled right now';
+        else if (g.readonly) it.bad = 'read-only';
+        else if (g.error === 'changed') it.bad = 'this number shows something else now, call list_controls again';
+        else if (g.error === 'nooption') it.bad = `no option “${String(it.text).slice(0, 40)}”; the options are: ${g.options.slice(0, 15).join(' | ')}`;
+      });
+    }
+    const seen = new Set();                        // two numbers for one control (a row and its box)
+    return items.filter((it) => it.bad || (!seen.has(it.ref) && seen.add(it.ref)));
+  }
+  title(it) {
+    if (!it.facts) return `number ${it.ref}`;
+    const { name, near, role } = it.facts, by = near || (it.vague ? it.row : '');
+    return (name ? `${name}${by ? ` (${by.slice(0, 80)})` : ''}` : (it.row || near || `a ${role} without a name`).slice(0, 110));
+  }
+
+  /* Look, ask once, do them one after the other, look again. verb: how each is done; the page decides
+   * whether it worked, not the click. */
+  async many(items, { ticks, verb, short, doing, right }) {
+    const all = await this.lookUp(items, ticks);
+    const names = all.filter((it) => it.facts).map((it) => it.facts.name);
+    for (const it of all) it.vague = !!it.facts && names.filter((n) => n === it.facts.name).length > 1;
+    const bad = all.filter((it) => it.bad), fine = all.filter((it) => !it.bad);
+    for (const it of fine) it.right = right(it);
+    const had = fine.filter((it) => it.right), todo = fine.filter((it) => !it.right);
+    const list = (l, more = () => '') => l.slice(0, 40).map((it) => this.title(it) + more(it)).join('; ') + (l.length > 40 ? `; and ${l.length - 40} more` : '');
+    const count = (n) => `${n} ${short}${n === 1 ? '' : short === 'box' ? 'es' : 's'}`;
+    if (!todo.length) {
+      const none = [had.length ? `Already as asked, nothing to do: ${list(had)}.` : '', bad.length ? `Can't be done: ${list(bad, (it) => ` (${it.bad})`)}.` : ''].filter(Boolean).join('\n');
+      return { ok: !!had.length && !bad.length, text: none || 'Nothing to do.', did: had.length ? `${count(had.length)} already right` : undefined };
+    }
+    for (const it of todo) {
+      it.risk = it.on === undefined ? '' : riskOf('click', it.facts);
+      if (it.risk === 'agree' && it.want === 'off') it.risk = '';        // taking a consent back
+    }
+    const risk = RISKS.find((r) => todo.some((it) => it.risk === r)) || '';
+    const text = `${verb} ${todo.length === 1 ? `“${this.title(todo[0])}”` : count(todo.length)}`;
+    const lines = todo.map((it) => ({ text: this.title(it), to: it.text === undefined ? '' : it.option ?? it.text, risk: it.risk }));
+    let stopped = '', away = false;
+    try {
+      await this.top('showPicks', { list: todo.filter((it) => !it.frame).map((it) => ({ ref: it.ref, doc: it.doc })) }).catch(() => {});
+      const no = await this.permit('many', null, text, { risk, list: lines });
+      if (no) return { ok: false, text: no, said: 'no', did: text };
+      const before = await this.info();
+      await this.realInput();
+      let slips = 0;
+      this.leaving = false;
+      for (const [i, it] of todo.entries()) {
+        this.guard();
+        if (this.dialog) { await this.dialog.closed; this.guard(); }
+        if (this.leaving) { stopped = 'the page changed to another one'; away = true; break; }
+        if (this.opened) { stopped = 'a new tab opened'; away = true; break; }
+        this.h.progress?.(`${doing} ${i + 1} of ${todo.length}`);
+        const why = await this.one(it).catch((e) => { if (e instanceof Stopped || this.stopped) throw new Stopped(); return /frame|document|tab/i.test(String(e?.message)) ? 'left' : `didn't work: ${e.message}`; });
+        if (why === 'left') { stopped = 'the page changed to another one'; away = true; if (it.clicked) it.why = ''; break; }
+        it.why = why;
+        slips = why ? slips + 1 : 0;
+        if (slips >= 3 && i < todo.length - 1) { stopped = 'three in a row didn’t work'; break; }
+      }
+      const said = await this.settle({ url: before.url });
+      // The page has the last word: some undo a tick a moment later ("choose at most 3"), some are slow to show it.
+      away ||= this.leaving;
+      const again = away ? [] : await this.lookUp(todo.map((it) => ({ ref: it.ref, it })), false);
+      for (const now of again) {
+        const { it, facts: f } = now;
+        if (it.why === undefined || !f || f.name !== it.facts.name || f.near !== it.facts.near || now.row !== it.row) continue;      // (long lists use their rows again for other things)
+        if (it.want !== undefined) it.why = now.on === it.want ? '' : it.why || 'the page set it back';
+        else if (!it.why && it.text.trim() && !String(now.value || '').trim()) it.why = 'it came out empty';
+        it.value = now.value;
+      }
+      for (const it of todo) it.why ??= 'not reached';
+      const last = todo[todo.length - 1], left = ticks || away ? [] : (await this.call(last.frame, 'blanks', { ref: last.ref, doc: last.doc }).catch(() => null))?.left || [];
+      const done = todo.filter((it) => !it.why);
+      const failed = [...todo.filter((it) => it.why && it.why !== 'not reached'), ...bad];
+      const missed = todo.filter((it) => it.why === 'not reached');
+      const past = { Tick: 'Ticked', Untick: 'Unticked', 'Fill in': 'Filled in' }[verb];
+      const sum = `${past} ${done.length === todo.length && !bad.length ? count(done.length) : `${done.length} of ${count(todo.length + bad.length)}`}`;
+      // Which ones goes in the first line: that is what the model still reads a few steps later.
+      const right = [...done, ...had], bold = ticks && right.length > 1 && right.every((it) => it.bold) && right.length === right[0].ofBold;
+      const which = done.length ? `${bold ? ' (every row in bold, no others)' : ''}: ${list(done, (it) => (it.want === undefined ? `: "${String(it.value ?? '').slice(0, 60)}"` : ''))}` : '';
+      const wrong = failed.length ? `Not done: ${list(failed, (it) => ` (${it.why || it.bad})`)}.` : '';
+      const rest = missed.length ? `Stopped early because ${stopped}. Not reached: ${list(missed)}.` : '';
+      return { ok: done.length > 0, did: sum, more: [wrong, rest].filter(Boolean).join(' '),
+        text: [`${sum}${which}.${said}`, had.length ? `Already as asked: ${list(had)}.` : '', wrong, rest, left.length ? `Still empty in this form: ${left.join('; ')}.` : ''].filter(Boolean).join('\n') };
+    } finally {
+      await this.top('showPicks', { list: [] }).catch(() => {});
+    }
+  }
+  // One of many. '' when it worked, 'left' when the page is gone, else why not.
+  async one(it) {
+    let l = await this.call(it.frame, 'locate', { ref: it.ref, doc: it.doc });
+    if (l.error === 'moved') return 'left';
+    // Only what the person said yes to: the same words in the same row. Pages draw lists anew, and long
+    // ones use a row again for something else once it's scrolled away.
+    const same = () => !l.error && l.facts.name === it.facts.name && l.facts.role === it.facts.role && l.facts.near === it.facts.near && (it.on === undefined || l.row === it.row);
+    if (!same()) {
+      const r = await this.find1(it);
+      if (r.error) return r.error === 'moved' ? 'left' : 'it went away or changed while I was working';
+      it.ref = r.ref;
+      l = await this.call(it.frame, 'locate', { ref: it.ref, doc: it.doc });
+      if (!same()) return l.error === 'moved' ? 'left' : 'it went away or changed while I was working';
+    }
+    if (l.facts.secret) return `for ${l.facts.secret}: only the user fills that in`;
+    if (l.facts.disabled) return 'disabled now';
+    if (it.want !== undefined && l.on === it.want) return '';
+    if (!l.point && (it.want !== undefined || /no size/.test(l.covered || ''))) return `covered by “${l.covered}”`;
+    if (l.point) this.top('pointAt', { ...l.point, press: true }).catch(() => {});      // (shown, not waited for)
+    if (it.want === undefined && it.option !== undefined) {
+      const r = await this.call(it.frame, 'choose', { ref: it.ref, doc: it.doc, option: it.option });
+      return r.error ? (r.error === 'moved' ? 'left' : 'the option went away') : '';
+    }
+    if (it.want === undefined) {
+      const r = await this.typeInto(it, it.text, l);
+      return r.fail ? r.fail.text : '';
+    }
+    const real = await this.realInput();
+    for (let go = 0; go < 2; go++) {
+      it.clicked = true;
+      if (real) await this.mouse(l.point); else await this.call(it.frame, 'clickHere', { ref: it.ref, doc: it.doc });
+      let now = l.on;
+      for (let n = 0; n < 12 && now === l.on; n++) {
+        await sleep(n < 4 ? 40 : 150);
+        this.guard();
+        if (this.dialog) { await this.dialog.closed; this.guard(); }
+        const s = await this.call(it.frame, 'stateNow', { ref: it.ref, doc: it.doc });
+        if (s.error) return s.error === 'moved' ? 'left' : this.after(it);
+        now = s.on;
+      }
+      if (now === it.want) return '';
+      if (now === l.on) return 'the click changed nothing';       // never twice: a slow page would end up back where it was
+      l = await this.call(it.frame, 'locate', { ref: it.ref, doc: it.doc });      // "partly on" went to on first
+      if (l.error || !l.point) return 'the click changed nothing';
+    }
+    return 'the click changed nothing';
+  }
+  find1(it) { return this.call(it.frame, 'refind', { doc: it.doc, was: { role: it.facts.role, name: it.facts.name, near: it.facts.near, row: it.row } }); }
+  // The box was drawn anew by its own tick: find it again and look.
+  async after(it) {
+    const r = await this.find1(it);
+    if (r.error) return r.error === 'moved' ? 'left' : 'it went away when I clicked it';
+    it.ref = r.ref;
+    const s = await this.call(it.frame, 'stateNow', { ref: it.ref, doc: it.doc });
+    return s.on === it.want ? '' : 'the click changed nothing';
+  }
+
+  async do_tick_many(a) {
+    const on = a.on !== false, want = on ? 'on' : 'off';
+    const refs = [...new Set((Array.isArray(a.targets) ? a.targets : []).map(Number))].filter((n) => Number.isInteger(n) && n > 0);
+    if (!refs.length) return { ok: false, text: 'Give the numbers of the checkboxes, for example targets: [12, 15, 18]. list_controls shows them.' };
+    if (refs.length > MANY) return { ok: false, text: `At most ${MANY} at a time. Do the first ${MANY}, then the rest.` };
+    const items = refs.map((ref) => ({ ref, want }));
+    return this.many(items, { ticks: true, verb: on ? 'Tick' : 'Untick', short: 'box', doing: on ? 'Ticking' : 'Unticking', right: (it) => it.on === want });
+  }
+  async do_fill_many(a) {
+    const items = (Array.isArray(a.fields) ? a.fields : []).map((x) => ({ ref: Number(x?.target), text: String(x?.value ?? '') })).filter((x) => Number.isInteger(x.ref) && x.ref > 0);
+    if (!items.length) return { ok: false, text: 'Give the fields and what goes in them, for example fields: [{"target": 12, "value": "Sam"}, {"target": 13, "value": "Egypt"}].' };
+    if (items.length > MANY) return { ok: false, text: `At most ${MANY} at a time. Do the first ${MANY}, then the rest.` };
+    const same = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+    return this.many(items, { ticks: false, verb: 'Fill in', short: 'field', doing: 'Filling in', right: (it) => {
+      if (it.on !== undefined) {                    // a checkbox among the fields: "yes" ticks it
+        it.want = /^(off|false|no|0|none|un(tick|check)(ed)?|)$/i.test(it.text.trim()) ? 'off' : 'on';
+        it.text = it.want === 'on' ? 'ticked' : 'not ticked';
+        return it.on === it.want;
+      }
+      return it.option !== undefined ? it.option === it.value : same(it.text) === same(it.value);
+    } });
   }
 
   async do_choose_option(a) {
@@ -444,6 +670,7 @@ export class Browser {
   async do_read_page(a) {
     const r = await this.top('readPage', { max: Math.min(Math.max(Number(a.max) || 9000, 1000), 40000), part: Number(a.part) || 1 });
     let text = r.text || '';
+    if (Number(a.part) > Math.max(1, r.parts)) return { ok: false, text: `There is no part ${a.part}: the page has ${r.parts > 1 ? `${r.parts} parts` : 'only one part, which you have read'}.` };
     if (text.length < 400) {                                    // the words may sit in an embedded page
       for (const [id, d] of this.docs) if (id && d.doc) { const s = await this.call(id, 'readPage', { max: 6000 }).catch(() => null); if (s?.text && s.text.length > text.length) text += `\n-- embedded page:\n${s.text}`; }
     }

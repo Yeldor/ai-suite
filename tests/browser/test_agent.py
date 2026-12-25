@@ -84,4 +84,16 @@ assert X('type_text(target=3, text="it\'s mine", press_enter=true)')==[("type_te
 long="\n".join(f"[{i}] link \"thing {i} with quite a long name to fill the window\"" for i in range(3000))
 o,d,s,a=go([[C("find",text=str(i))] for i in range(20)]+["ok"],view=long,calls=lambda n,a:{"keep":True,"text":"w "*4000}); assert o["text"]=="ok"; big=max(sum(A._size(m) for m in x[2]) for x in s); assert big<20000,big
 assert all(("do it" in " ".join(str(m.content) for m in x[2])) for x in s)
+Y=lambda n,**k:(lambda c:(c.name,c.args))(A.tidy_call(C(n,**k)))
+assert Y("tick_many",targets="[12, 15]",on="false")==Y("tick_many",targets=[12,"[15]",12],on=False)==("tick_many",{"targets":[12,15],"on":False})
+assert Y("uncheck",target=7)==("tick_many",{"targets":[7],"on":False}) and Y("tick",targets=[{"target":3},{"id":4}])==("tick_many",{"targets":[3,4],"on":True})
+F=("fill_many",{"fields":[{"target":3,"value":"Egypt"},{"target":4,"value":"5"}]})
+assert F==Y("fill_many",fields=[{"target":3,"value":"Egypt"},{"id":"[4]","text":5}])==Y("fill_form",items='{"3":"Egypt","4":5}')==Y("fill_many",fields=[[3,"Egypt"],{"4":"5"}])
+assert Y("list_fields")==("list_controls",{"kind":"fields"}) and Y("fill_many",fields="nonsense")==("fill_many",{"fields":[]})
+assert X('tick_many(targets=[1, 2], on=False)')==[("tick_many",{"targets":[1,2],"on":False})] and X('fill_many(fields=[{"target": 1, "value": "Sam (x)"}])')==[("fill_many",{"fields":[{"target":1,"value":"Sam (x)"}]})]
+o,d,s,a=go([[C("list_controls",kind="checkboxes")],[C("tick_many",targets=[1,2],on=True)],"ok"],calls=lambda n,a:{"keep":True,"text":"SECRET ROWS"} if n=="list_controls" else {"text":"Ticked 2 boxes.\nDone: A; B."} if n=="tick_many" else {}); c=s[-1][2][-1].content
+assert d[0][1]["max"]>=1500 and "1. Listed all checkboxes of the page.\n2. Ticked 2 boxes." in c and "SECRET" not in c.split("Done so far")[1],c
+V=lambda n,a:{"view":{"text":"[1] checkbox (off)","url":"http://x/","title":"X","more":True,"boxes":40},**({"keep":True,"text":"40 checkboxes"} if n=="list_controls" else {"text":"Ticked 1 box."} if n=="tick_many" else {})}
+o,d,s,a=go([[C("tick_many",targets=[1],on=True)],[C("tick_many",targets=[1],on=True)],[C("tick_many",targets=[2],on=True)],[C("tick_many",targets=[2],on=True)],"ok"],calls=V); assert [x[0] for x in d]==["list_controls","tick_many","tick_many"] and d[1][1]["targets"]==[1] and [x[0] for x in s]==[False,True,False,True,True],(d,[x[0] for x in s])      # looks at them all before the first tick
+o,d,s,a=go([[C("tick_many",targets=[1],on=True)],"ok"]); assert [x[0] for x in d]==["tick_many"]                                      # all of them are on the screen
 print("agent loop: all passed; biggest request", big, "tokens of 20000")

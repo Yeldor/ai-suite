@@ -37,6 +37,7 @@ const LOSE = W(['delete( .*)?', 'remove( .*)?', 'erase( .*)?', 'discard( .*)?', 
 const AGREE = W(['i agree', 'agree( .*)?', 'accept( .*)?', 'i accept', 'allow( .*)?', 'authori[sz]e( .*)?', 'grant( .*)?', 'confirm( .*)?', 'install( .*)?', 'add to (chrome|edge)', 'download( .*)?', 'save changes',
   'aceptar', 'accepter', 'akzeptieren', 'zustimmen', 'accetta', 'aceitar', 'موافق', 'أوافق', 'قبول', 'تأكيد']);
 
+const CONSENT = /(^|[^\p{L}])(agree|accept|consent|authori[sz]e|acknowledge|aceptar?|acepto|accepte|akzeptiere|stimme .*zu|accetto|aceito|أوافق|اوافق|موافق|أقبل)(?![\p{L}])/iu;
 const short = (s) => (s && s.length <= 60 ? s : '');
 
 /* Why this one always needs a yes, or '' when it's ordinary.
@@ -74,6 +75,8 @@ export function riskOf(kind, facts, more = {}) {
   if (LOSE.test(words)) return 'lose';
   if (f.form && f.form.search && f.submits) return '';
   if (SEND.test(words)) return 'send';
+  // Consent boxes come with long sentences ("I have read and agree to the ..."): the words count at any length.
+  if (['checkbox', 'switch', 'radio'].includes(f.role) && CONSENT.test(f.name || '')) return 'agree';
   if (AGREE.test(words) || f.download) return 'agree';
   if (f.submits && f.form && (f.form.method === 'post' || f.form.personal || f.form.secret)) return 'send';
   return '';

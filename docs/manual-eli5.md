@@ -102,6 +102,9 @@ Each graphics card is a counter with one worker:
 - It clicks, types and reads for you, one step at a time, and you see each step. By default it asks
   before every one. If you let it act on its own, it **still asks** before anything that sends,
   buys, deletes, agrees to or downloads something.
+- Ask for a lot at once: "tick every unread email", "fill in this form". You see the **whole list**, say
+  yes **once**, and it does them all and tells you if one didn't work. It fills forms in but doesn't
+  send them.
 - It never reads or fills in passwords, card numbers or sign-in codes: that part is yours.
 - Closing the panel ends it. Nothing keeps running.
 

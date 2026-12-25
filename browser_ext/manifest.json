@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Suite",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Your own AI model, working in the page with you. Point at something and say what to do.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0yQXTaG2nUr+O9wRn4CGJYzQgg47rJga6PiK9tlL+kkv8te+NQ+3JnX9Z5/gg9iDeSHSemHKtpE2mCkH+ecMF7saG14NZKj8+gRyG2pX3d+10tplzKXuivP9t2OIGUxW3ipSvHaKx4Zh5LO4tLdawCY+sKnfccRvxR8knGtpWjC8na7PrPDBAY4UpiOebhAxVs/lfFaDzgYlbo07Q1fb8UPmr0ARltVBRHI3Xyjf2Dvf+9OcNoNBKAfdboBS0uIqHPTd3TQXp5XNRHoHGtBwbMQs0Lx3MMPqawttCA9Ym1UDw57e5X/6P8RZkDXZ1itwKZ0Z0wmgv+izzuQKUwCnbQIDAQAB",
   "minimum_chrome_version": "120",

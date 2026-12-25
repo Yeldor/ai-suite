@@ -92,6 +92,11 @@ h1{font-size:18px;line-height:1.3;font-weight:650;margin:0;text-wrap:balance}
 .gate{border:1px solid var(--gate-line);background:var(--gate);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .gate p{margin:0;overflow-wrap:anywhere}
 .gate .why{color:var(--muted);font-size:12.5px}
+.gate .many{margin:0;padding:2px 0;list-style:none;max-height:min(260px,38vh);overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:13px;line-height:1.4}
+.gate .many li{padding:4px 10px;overflow-wrap:anywhere}
+.gate .many li+li{border-top:1px solid var(--line)}
+.gate .many b{display:block;font-weight:600;white-space:pre-wrap}
+.gate .many small{display:block;color:var(--bad);font-size:12px}
 .gate div{display:flex;flex-wrap:wrap;gap:7px}
 .gate button:not(.main){background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 12px}
 .gate button:hover{border-color:var(--accent)}

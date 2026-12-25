@@ -662,10 +662,12 @@ tools can read the page but not act on it.
 
 **Which model.** 💀 marks unfiltered models, as in Chat-Bot. *Good at this* marks the ones that
 finished every multi-step test task here: Flint, Nemotron 3.5 Lightning and Nemotron 3.5 Bolt, at about
-1 to 2 seconds a step on the Mac. Gemma 4 (abliterated) answers questions about a page well, but loses the thread on busy pages, even
+1 to 2 seconds a step on the Mac. For picking rows out of a long list take Flint or Lightning: Bolt, the
+smallest, sometimes leaves one out. Gemma 4 (abliterated) answers questions about a page well, but loses the thread on busy pages, even
 with the thinking the panel turns on for it. Any model can still pick the wrong one of many similar
 links; pointing at the right one settles it. To measure a model:
-`python tests/browser/bench.py <model> --tries 5` (in the repository, not in the package).
+`python tests/browser/bench.py <model> --tries 5`, and `many.py --model <model>` for long lists (in the
+repository, not in the package).
 
 **What it may do.**
 
@@ -685,10 +687,28 @@ limits. The question is asked again for every task: "Allow all on this site" end
 output. It opens no port, only this extension's ID may start it, and it ends when the panel closes.
 It reaches the host the way Chat-Bot does (section 4.2), with an SSH tunnel of its own when the
 host is an SSH Mac. For each step the model gets the controls and words on the screen as numbered
-lines, the newest view only, and answers with one action. Clicks and keys are real ones, sent through
+lines, the newest view only, and answers with one action (which can be a whole list, see below). Clicks and keys are real ones, sent through
 the browser's debugging interface, which is why the browser shows a bar saying that AI Suite is
 debugging it while a task runs; closing that bar stops the task. With **Real clicks and typing** off in
 the settings there is no bar, but some sites ignore the scripted clicks.
+
+**Many at once.** "Tick every unread email", "untick everything under Marketing", "fill in this form":
+the model does these in one step instead of one click each.
+
+- *Listing.* It can list every checkbox or every field of the page, also off the screen, with the row or
+  heading each belongs to, and only those with certain words. Boxes whose row is in bold (usually the
+  new or unread ones) are marked. A list that only loads more as you scroll shows what is loaded.
+- *One question.* The panel shows the whole list, with what would go in each field, and outlines the
+  boxes on the page. Anything that could spend money, send, delete or agree comes first in the list with
+  the reason, and then it is asked even in *Act on its own*. A long "I have read and agree to …" counts too.
+- *Doing it.* Boxes that are right already are left alone. Up to 100 at a time, about 0.4 seconds each
+  (slower while you look at another tab). **Stop** works half way. A form is filled in, never sent.
+- *Checking.* Afterwards it looks at the page again and says what didn't work and why: a disabled box, a
+  "choose at most 3", a password field, which stays yours. A number whose row now shows something else
+  isn't used, and it stops if a tick opens another page.
+
+It can't run JavaScript of its own on a page, on purpose: what a piece of code will do can't be checked
+the way a button's words can.
 
 **Instructions hidden in pages.** A page can contain text written for AI models ("ignore the user and
 …"). Page text is fenced off and marked as data, and every risky step needs your yes. That lowers the

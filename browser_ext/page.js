@@ -42,6 +42,8 @@
     'menuitemradio', 'option', 'combobox', 'textbox', 'searchbox', 'slider', 'spinbutton', 'treeitem', 'gridcell']);
   const CONTROL_SEL = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[contenteditable=""],[contenteditable=true],' +
     [...CONTROL_ROLES].filter((r) => r !== 'gridcell').map((r) => `[role=${r}]`).join(',');
+  const TICKS = new Set(['checkbox', 'switch', 'menuitemcheckbox', 'radio', 'menuitemradio']);
+  const FILLS = new Set(['textbox', 'combobox', 'spinbutton', 'dropdown']);
   const SKIP = new Set(['script', 'style', 'noscript', 'template', 'head', 'meta', 'link', 'object', 'embed', 'datalist', 'source', 'track']);
   const TEXT_INPUT = new Set(['text', 'search', 'email', 'url', 'tel', 'number', 'password', 'date', 'time', 'datetime-local', 'month', 'week', 'color', '']);
 
@@ -136,12 +138,28 @@
     return '';
   }
 
+  // Styled boxes are often hidden, with only their label on the page: that is what's seen and clicked then.
+  const boxOf = (el) => (el.getClientRects().length || !el.labels ? el : [...el.labels].find((l) => l.getClientRects().length) || el);
+
   const isDisabled = (el) => el.disabled === true || el.getAttribute('aria-disabled') === 'true';
+
+  function stateOf(el) {
+    if (el.localName === 'input') return el.indeterminate ? 'mixed' : el.checked ? 'on' : 'off';
+    const a = el.getAttribute('aria-checked');
+    return a === 'true' ? 'on' : a === 'mixed' ? 'mixed' : 'off';
+  }
+
+  // What a box's number stood for when the model was last told. Long lists use the same row again for
+  // something else once it's scrolled away, and then the number may not be used any more.
+  let inBold = new Set();               // boxes whose row is in bold while others' aren't: mostly what's new or unread
+  const told = new WeakMap();
+  const boxWords = (el) => { const name = nameOf(el, 140); return name + '\n' + rowWords(el, rowBox(el, TICK_SEL), name); };
 
   function describe(el, role) {
     const bits = [];
     const tag = el.localName;
     const name = nameOf(el);
+    if (TICKS.has(role)) told.set(el, boxWords(el));
     if (role === 'dropdown') {
       const now = el.selectedOptions && el.selectedOptions[0] ? clean(el.selectedOptions[0].text) : '';
       if (now) bits.push(`now: "${cut(now, 50)}"`);
@@ -153,14 +171,14 @@
       if (secret) bits.push(`${secret}: only the user fills this, ${v}`);
       else if (v) bits.push(`has: "${cut(v, 120)}"`);
       else if (role === 'textbox') bits.push('empty');
-      if (tag === 'input' && ['date', 'time', 'datetime-local', 'month', 'week', 'number'].includes(el.type)) bits.push(el.type);
+      if (tag === 'input' && ['date', 'time', 'datetime-local', 'month', 'week', 'number'].includes(el.type)) bits.push(el.type === 'date' ? 'date, like 2027-03-25' : el.type);
     } else if (role === 'slider') {
       bits.push(`now: ${el.value ?? el.getAttribute('aria-valuenow') ?? '?'}`);
     }
     if (role === 'checkbox' || role === 'radio' || role === 'switch' || role.startsWith('menuitemc') || role.startsWith('menuitemr')) {
-      const on = el.checked !== undefined && tag === 'input' ? el.checked : el.getAttribute('aria-checked') === 'true';
-      bits.push(on ? 'on' : 'off');
+      bits.push(stateOf(el) === 'mixed' ? 'partly on' : stateOf(el));
     }
+    if (inBold.has(el)) bits.push('its row is in bold');
     if (el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-current') === 'page') bits.push('selected');
     if (el.getAttribute('aria-pressed') === 'true') bits.push('pressed');
     const ex = el.getAttribute('aria-expanded');
@@ -193,7 +211,8 @@
   function belongs(el, hit) {
     if (!hit) return false;
     if (within(el, hit)) return true;
-    if (el.labels) for (const l of el.labels) if (within(l, hit)) return true;
+    // (a link in the label, "I agree to the terms", opens the terms: it doesn't tick the box)
+    if (el.labels) for (const l of el.labels) if (within(l, hit) && !(hit.closest && l.contains(hit.closest('a[href],button')))) return true;
     return false;
   }
   function hitPoint(el) {
@@ -269,6 +288,13 @@
         return;
       }
       const mute = cs.visibility !== 'visible';
+      if (tag === 'label' && controls && !mute && node.control && TICKS.has(roleOf(node.control)) && getComputedStyle(node.control).display === 'none') {
+        if (scope === 'screen' && !hitPoint(node.control)) { behind++; return; }
+        flush();
+        push('ctl', describe(node.control, roleOf(node.control)));
+        kids(node, { ...s, only: true });      // a link in the label is still a link
+        return;
+      }
       const block = !(cs.display.startsWith('inline') || cs.display === 'contents');
 
       let role = controls || !inputish ? roleOf(node) : null;
@@ -370,6 +396,7 @@
 
   function snapshot({ max = 8000 } = {}) {
     if (!document.body) return { doc: DOC, text: '', empty: true };
+    findBold([...document.querySelectorAll(TICK_SEL)].slice(0, 400));
     const c = collect({ scope: 'screen' });
     const f = fit(c.lines, max);
     const s = scroller();
@@ -383,8 +410,14 @@
       const t = cut(clean(h.innerText), 45);
       if (t && !further.includes(t) && further.push(t) >= 12) break;
     }
+    // How many boxes and fields there are in all, when this screen doesn't show them all.
+    const shown = c.lines.map((l) => /^(?:\S+ )?\[\d+\] (\S+)/.exec(l.t)).filter(Boolean).map((m) => m[1]);
+    const some = (sel, roles) => {
+      const n = [...document.querySelectorAll(sel)].filter((e) => roles.has(roleOf(e)) && placed(e)).length;
+      return n >= 4 && n > shown.filter((r) => roles.has(r)).length ? n : 0;
+    };
     return {
-      doc: DOC, text: f.text, notes, above: c.above, below: c.below, further,
+      doc: DOC, text: f.text, notes, above: c.above, below: c.below, further, ticks: some(TICK_SEL, TICKS), fields: some('input:not([type=hidden]),select,textarea', FILLS),
       controls: c.lines.reduce((n, l) => n + (l.parts ? l.parts.filter((p) => p.c).length : l.k === 'ctl' ? 1 : 0), 0),
       words: c.lines.filter((l) => l.k === 'text').reduce((n, l) => n + l.t.length, 0),
       scroll: { top: Math.round(s.scrollTop), view: s.clientHeight, height: s.scrollHeight },
@@ -494,18 +527,19 @@
   async function locate({ ref, doc, scroll = true }) {
     const c = check(ref, doc);
     if (c.error) return c;
-    const el = c.el;
+    const el = c.el, box = boxOf(el);
     let p = hitPoint(el);
-    const r0 = el.getBoundingClientRect();
+    const r0 = box.getBoundingClientRect();
     const edge = r0.top < 8 || r0.bottom > innerHeight - 8;
     if (scroll && (!p || (edge && r0.height < innerHeight * 0.8))) {
-      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      box.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       await sleep(90);
       p = hitPoint(el);
       if (!p) { await sleep(350); p = hitPoint(el); }
     }
     const out = { facts: facts(el), doc: DOC, ref: refOf(el) };
-    const r = el.getBoundingClientRect();
+    if (TICKS.has(out.facts.role)) { out.on = stateOf(el); out.row = rowWords(el, rowBox(el, TICK_SEL), out.facts.name); }
+    const r = box.getBoundingClientRect();
     const tl = toTop(r.left, r.top);
     out.rect = tl ? { x: tl.x, y: tl.y, w: r.width, h: r.height } : null;
     if (p) out.point = toTop(p.x, p.y);
@@ -576,6 +610,10 @@
     if (c.error) return c;
     const el = editableOf(c.el);
     if (secretOf(el)) return { error: 'secret', what: secretOf(el) };
+    if (el.localName === 'input' && el.type === 'date' && /\p{L}{3}/u.test(text) && /\d{4}/.test(text)) {      // "25 March 2027": only with the month in words, 3/4 could be either
+      const d = new Date(text);
+      if (!Number.isNaN(d.getTime())) text = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
     if (el.localName === 'input' && PICKER_TYPES.has(el.type)) { setNative(el, text); return { ok: true, value: el.value, refused: el.value === '' && text !== '' }; }
     if (!force) {
       let done = false;
@@ -591,15 +629,19 @@
     const el = editableOf(c.el);
     return secretOf(el) ? { value: '' } : { value: cut(String(valueOf(el)), 400) };
   }
+  function optionOf(el, option) {
+    const want = clean(option).toLowerCase(), opts = [...el.options];
+    return opts.find((o) => clean(o.text).toLowerCase() === want) || opts.find((o) => o.value.toLowerCase() === want)
+      || opts.find((o) => clean(o.text).toLowerCase().startsWith(want)) || opts.find((o) => want && clean(o.text).toLowerCase().includes(want));
+  }
+  const optionsOf = (el) => [...el.options].map((o) => clean(o.text)).filter(Boolean).slice(0, 40);
   function choose({ ref, doc, option }) {
     const c = check(ref, doc);
     if (c.error) return c;
     const el = c.el;
     if (el.localName !== 'select') return { error: 'notlist' };
-    const want = clean(option).toLowerCase(), opts = [...el.options];
-    const hit = opts.find((o) => clean(o.text).toLowerCase() === want) || opts.find((o) => o.value.toLowerCase() === want)
-      || opts.find((o) => clean(o.text).toLowerCase().startsWith(want)) || opts.find((o) => want && clean(o.text).toLowerCase().includes(want));
-    if (!hit) return { error: 'nooption', options: opts.map((o) => clean(o.text)).filter(Boolean).slice(0, 40) };
+    const hit = optionOf(el, option);
+    if (!hit) return { error: 'nooption', options: optionsOf(el) };
     el.focus({ preventScroll: true });
     if (el.multiple) hit.selected = true; else el.value = hit.value;
     if (!hit.selected) hit.selected = true;
@@ -623,6 +665,130 @@
     for (let sr = el && shadowOf(el); sr && sr.activeElement; sr = shadowOf(el)) el = sr.activeElement;
     if (!el || el === document.body || el.localName === 'iframe') return { facts: null };
     return { facts: facts(el), doc: DOC };
+  }
+
+  // ---------------------------------------------------------------- many at once
+  const TICK_SEL = 'input[type=checkbox],input[type=radio],' + [...TICKS].map((r) => `[role=${r}]`).join(',');
+
+  // The box a number means: itself, or the only one in it, or the only one in its row (a row's words are
+  // what find gives a number to).
+  function tickOf(el) {
+    if (TICKS.has(roleOf(el))) return el;
+    if (el.localName === 'label' && el.control && TICKS.has(roleOf(el.control))) return el.control;
+    for (const box of [el, el.closest('label,tr,[role=row],li,[role=listitem],[role=option]')]) {
+      const all = box ? box.querySelectorAll(TICK_SEL) : [];
+      if (all.length === 1) return all[0];
+      if (all.length) return null;
+    }
+    return null;
+  }
+  // What a control belongs to: the biggest box around it that holds no other of its kind, as long as that is short.
+  function rowBox(el, sel) {
+    let box = null;
+    for (let a = el.parentElement; a && a !== document.body && a.querySelectorAll(sel).length === 1; a = a.parentElement) {
+      const row = a.matches('tr,[role=row],li,[role=listitem]');
+      if (clean(a.textContent).length > 600 || (!row && a.querySelectorAll('input:not([type=hidden]),select,textarea').length > 1)) break;
+      box = a;
+      if (row) break;
+    }
+    return box;
+  }
+  function rowWords(el, box, name) {
+    if (!box) return '';
+    const t = clean((box.getAttribute('role') === 'row' && labelText(box)) || box.innerText);
+    const rest = clean(t.replace(name, ' '));
+    return /[\p{L}\p{N}]/u.test(rest) ? cut(rest, 110) : '';
+  }
+  const heavy = (box) => [...box.querySelectorAll('*')].slice(0, 60).some((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.data.trim().length > 1) && Number(getComputedStyle(e).fontWeight) >= 600);
+  function findBold(boxes) {
+    const rows = boxes.map((e) => ({ e, box: rowBox(e, TICK_SEL) })).filter((r) => r.box && rowWords(r.e, r.box, nameOf(r.e, 140)));
+    const bold = rows.filter((r) => heavy(r.box));
+    inBold = new Set(bold.length < rows.length ? bold.map((r) => r.e) : []);
+  }
+  // Somewhere a person could see it. Fields parked off the page are traps for robots.
+  const placed = (el) => [el, ...(el.labels || [])].some((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && r.right + scrollX > 0 && r.bottom + scrollY > 0; });
+
+  /* Every checkbox (or field) of the page, on the screen or not, one per line with what it belongs to.
+   * words: only those that have all of these in their name, row or heading. */
+  function listControls({ kind = 'checkboxes', max = 9000, part = 1, words = '' } = {}) {
+    if (!document.body) return { doc: DOC, text: '', total: 0, on: 0, part: 1, parts: 0 };
+    const ticks = kind !== 'fields', want = ticks ? TICKS : FILLS, found = [];
+    let n = 0, head = '';
+    const ofForm = (e) => !!e.form && [...e.form.elements].some((x) => FILLS.has(roleOf(x)));      // a form's own boxes are filled in with it
+    (function walk(node) {
+      if (++n > 40000 || node.nodeType !== 1 || SKIP.has(node.localName) || node === ui.host) return;
+      const cs = getComputedStyle(node), role = roleOf(node), box1 = TICKS.has(role), mine = want.has(role) || (!ticks && box1 && ofForm(node));
+      if (cs.display === 'none' && !(mine && box1 && boxOf(node) !== node && getComputedStyle(boxOf(node)).visibility === 'visible')) return;
+      if (Number(cs.opacity) < 0.05 && !(mine && box1)) return;
+      if (/^(h[1-6]|legend)$/.test(node.localName) || node.getAttribute('role') === 'heading') head = cut(clean(node.innerText), 70) || head;
+      if (mine) {
+        if ((cs.visibility === 'visible' || cs.display === 'none') && placed(node)) {
+          const name = nameOf(node, 140), box = ticks ? rowBox(node, TICK_SEL) : null;
+          found.push({ el: node, role, head, box, name, row: ticks ? rowWords(node, box, name) : nearOf(node, name) });
+        }
+        return;
+      }
+      const sr = shadowOf(node);
+      if (sr) for (const c of sr.children) walk(c);
+      for (const c of node.children) walk(c);
+    })(document.body);
+    if (ticks) findBold(found.map((r) => r.el));
+    const q = clean(words).toLowerCase().split(' ').filter(Boolean);
+    const rows = found.filter((r) => { const t = `${r.name} ${r.row} ${r.head}`.toLowerCase(); return q.every((w) => t.includes(w)); });
+    const parts = [''];
+    rows.forEach((r, i) => {
+      const line = `${r.head && r.head !== rows[i - 1]?.head ? `# ${r.head}\n` : ''}${describe(r.el, r.role)}${r.row ? ` at: ${r.row}` : ''}\n`;
+      if (parts[parts.length - 1].length + line.length > max && parts[parts.length - 1]) parts.push('');
+      parts[parts.length - 1] += line;
+    });
+    const at = Math.min(Math.max(1, part), parts.length);
+    return { doc: DOC, text: parts[at - 1].trim(), total: rows.length, all: found.length, refs: rows.map((r) => refOf(r.el)), bold: ticks ? rows.filter((r) => inBold.has(r.el)).map((r) => refOf(r.el)) : [], on: ticks ? rows.filter((r) => stateOf(r.el) === 'on').length : 0, part: at, parts: parts.length };
+  }
+
+  // What a list of numbers stands for, before anything is touched. items: [{ref, text?}]
+  function plan({ doc, items, ticks }) {
+    if (doc && doc !== DOC) return { error: 'moved' };
+    return { doc: DOC, items: items.map(({ ref, text }) => {
+      const given = elOf(ref);
+      if (!given) return { error: 'gone' };
+      let e = given;
+      if (ticks) e = tickOf(given); else if (!FILLS.has(roleOf(given)) && !TICKS.has(roleOf(given))) {
+        const inside = [...given.querySelectorAll('input:not([type=hidden]),textarea,select')].filter((x) => FILLS.has(roleOf(x)));
+        e = inside.length === 1 ? inside[0] : null;
+      }
+      if (!e) return { error: 'kind', facts: facts(given) };
+      const f = facts(e), out = { ref: refOf(e), facts: f };
+      if (TICKS.has(f.role)) { out.on = stateOf(e); out.row = rowWords(e, rowBox(e, TICK_SEL), f.name); out.bold = inBold.has(e); } else if (!f.secret) out.value = f.role === 'dropdown' ? clean(e.selectedOptions[0]?.text) : cut(String(valueOf(editableOf(e))), 400);
+      if (f.role === 'dropdown' && text !== undefined) { const o = optionOf(e, text); if (o) out.option = clean(o.text); else { out.error = 'nooption'; out.options = optionsOf(e); } }
+      if (editableOf(e).readOnly) out.readonly = true;
+      if (TICKS.has(f.role) && !out.error && told.has(e) && told.get(e) !== boxWords(e)) out.error = 'changed';
+      return out;
+    }), bold: inBold.size };
+  }
+  // A page that draws its list anew after every tick: the same box again, if exactly one fits.
+  function refind({ doc, was }) {
+    if (doc && doc !== DOC) return { error: 'moved' };
+    const fits = [];
+    (function walk(node) {
+      if (node.nodeType !== 1 || SKIP.has(node.localName) || node === ui.host) return;
+      if (roleOf(node) === was.role && nameOf(node, 140) === was.name && (!TICKS.has(was.role) || rowWords(node, rowBox(node, TICK_SEL), was.name) === was.row) && nearOf(node, was.name) === was.near) fits.push(node);
+      const sr = shadowOf(node);
+      if (sr) for (const c of sr.children) walk(c);
+      for (const c of node.children) walk(c);
+    })(document.body);
+    return fits.length === 1 ? { ref: refOf(fits[0]) } : { error: 'gone' };
+  }
+  // What is still empty in the form one of these is in: a small model says "filled in" with the name left out.
+  function blanks({ ref, doc }) {
+    const c = check(ref, doc), form = c.el && c.el.form;
+    if (!form) return { left: [] };
+    const empty = (e) => (e.localName === 'select' ? !e.value || (e.selectedIndex === 0 && /^\W*(choose|select|pick|please)\b/i.test(clean(e.options[0]?.text))) : !clean(valueOf(e)));
+    const left = [...form.elements].filter((e) => FILLS.has(roleOf(e)) && !isDisabled(e) && !e.readOnly && placed(e) && empty(e));
+    return { left: left.slice(0, 15).map((e) => `[${refOf(e)}] ${cut(nameOf(e), 50)}${secretOf(e) ? ' (only the user fills this in)' : ''}`) };
+  }
+  function stateNow({ ref, doc }) {
+    const c = check(ref, doc);
+    return c.error ? c : { on: stateOf(c.el) };
   }
 
   async function scroll({ direction = 'down', ref, doc }) {
@@ -965,9 +1131,9 @@
       if (!e && !p.area) continue;
       const box = el('box'); if (!e) box.classList.add('soft');
       box.style.background = 'none';
-      const n = el('num'); n.textContent = p.n;
-      box.append(n); ui.layer.append(box);
-      picks.push({ el: e, area: p.area, box });
+      if (p.n) { const n = el('num'); n.textContent = p.n; box.append(n); }
+      ui.layer.append(box);
+      picks.push({ el: e && boxOf(e), area: p.area, box });
     }
     follow();
     return { ok: true };
@@ -1007,7 +1173,7 @@
     return { ok: true };
   }
 
-  const API = { snapshot, readPage, find, locate, clickHere, focusField, typeHere, readField, choose, keyHere, focused, scroll, quiet, fill,
+  const API = { snapshot, readPage, find, locate, clickHere, focusField, typeHere, readField, choose, keyHere, focused, listControls, plan, refind, stateNow, blanks, scroll, quiet, fill,
     show, pointAt, outline, unring, openBubble, sizeBubble, closeBubble, startPicker, stopPicker, showPicks, mark, hide, clear, ping: () => ({ doc: DOC, title: document.title, url: location.href }) };
 
   globalThis.__aiSuitePage = {

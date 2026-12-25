@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Many boxes</title><style>
+body{font:15px sans-serif;margin:0 20px 40px}header{position:sticky;top:0;background:#fff;border-bottom:1px solid #999;padding:12px 0;z-index:2}td{padding:9px 14px}
+.new{font-weight:700}label{display:block;margin:9px 0}.styled input{display:none}.styled i{display:inline-block;width:14px;height:14px;border:1px solid #333;margin-right:7px}.styled input:checked+i{background:#383}
+[role=switch]{display:inline-block;width:34px;height:18px;border-radius:9px;background:#bbb;cursor:pointer}[role=switch][aria-checked=true]{background:#383}
+#win{height:200px;width:420px;overflow:auto;border:1px solid #999;position:relative}#win div.r{position:absolute;height:40px;left:0;right:0}.trap{position:absolute;left:-4000px}</style></head>
+<body><header><b>Many boxes</b></header>
+<h2>Inbox</h2><label><input type="checkbox" id="every"> Select all mail</label><table id="mail"></table>
+<h2>Settings</h2>
+<div class="styled"><label><input type="checkbox" id="news"><i></i>Weekly news</label><label><input type="checkbox" id="terms"><i></i>I have read and I agree to the <a href="/contact.html" target="_blank">terms of service and the privacy notice of this shop</a></label></div>
+<div>Dark colours <span role="switch" aria-checked="false" tabindex="0" id="dark"></span></div><div>Sounds <span role="switch" aria-checked="true" tabindex="0" id="sounds"></span></div>
+<label><input type="checkbox" id="old" disabled> Old option</label><label><input type="checkbox" id="auto" onchange="location='/green.html?slow'"> Show green tea only</label>
+<fieldset id="top"><legend>Toppings, at most 3</legend></fieldset>
+<h2>To do</h2><div id="todo"></div>
+<h2>Long list</h2><div id="win"></div>
+<h2>Order</h2><form onsubmit="event.preventDefault();document.title='SENT'">
+<label>First name <input id="fn"></label><label>Last name <input id="ln"></label><label>Phone <input id="ph" type="tel"></label><label>Country <select id="co"><option>Choose…</option><option value="eg">Egypt</option><option value="jo">Jordan</option></select></label>
+<label>Day <input id="dy" type="date"></label><label>Note <textarea id="no"></textarea></label><label>Order number <input id="on" readonly value="A-17"></label><label>Password <input id="pw" type="password"></label>
+<label><input type="checkbox" id="gi"> Gift wrap</label><div class="trap"><label>Website <input id="hp"></label></div><button>Send order</button></form>
+<script>
+const from=['Sam Reed','Dana Holt','Mina Aziz','Lee Park'],about=['Invoice','Lunch','Photos','Report','Tickets'];
+for(let i=0;i<40;i++){const u=i%4===1,r=mail.insertRow();r.className=u?'new':'';r.innerHTML=`<td><input type="checkbox"></td><td>${from[i%4]}</td><td>${about[i%5]} ${i+1}</td>`}
+const M=()=>[...mail.querySelectorAll('input')];
+every.onchange=()=>M().forEach(b=>b.checked=every.checked);
+mail.onchange=()=>{const n=M().filter(b=>b.checked).length;every.checked=n===40;every.indeterminate=n>0&&n<40};
+for(const s of [dark,sounds])s.onclick=()=>setTimeout(()=>s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true'),250);   // answers a moment later
+for(const t of ['Cheese','Olives','Basil','Onion','Corn'])top0(t);function top0(t){const l=document.createElement('label');l.innerHTML=`<input type="checkbox" name="${t}"> ${t}`;document.getElementById('top').append(l);
+ l.firstChild.onchange=e=>{const b=e.target;setTimeout(()=>{if(document.querySelectorAll('#top input:checked').length>3)b.checked=false},60)}}
+const jobs=['Water plants','Buy milk','Call Dana','Pay rent','Read'].map(t=>({t,d:false}));window.jobs=jobs;                                // draws the whole list anew on every tick
+const draw=()=>{todo.innerHTML=jobs.map((j,i)=>`<label><input type="checkbox" data-i="${i}" ${j.d?'checked':''}> ${j.t}</label>`).join('')};todo.onchange=e=>{jobs[e.target.dataset.i].d=e.target.checked;draw()};draw();
+const rows=Array.from({length:60},(_,i)=>({t:'File '+(i+1),on:false}));window.rows=rows;win.innerHTML='<div style="height:2400px"></div>';                 // rows are used again for others as it scrolls
+const pool=Array.from({length:8},()=>{const d=document.createElement('div');d.className='r';d.innerHTML='<input type="checkbox"> <span></span>';win.append(d);d.firstChild.onchange=()=>{rows[d.i].on=d.firstChild.checked};return d});
+const lay=()=>{const a=Math.min(52,Math.floor(win.scrollTop/40));for(let k=0;k<8;k++){const i=a+k,d=pool[i%8];d.i=i;d.style.top=i*40+'px';d.lastChild.textContent=rows[i].t;d.firstChild.checked=rows[i].on}};win.onscroll=lay;lay();
+ph.oninput=()=>{const d=ph.value.replace(/\D/g,'');ph.value=d.length>3?`(${d.slice(0,3)}) ${d.slice(3)}`:d};
+</script></body></html>

@@ -22,6 +22,7 @@ const browser = new Browser({
   asked: () => S.run?.text || '',
   note: (t) => line(t, 'small'),
   ask: askPerson,
+  progress: (t) => { if (S.run) { S.run.status = t; tick(); } },
   cancelled: () => { if (S.run) stopRun('You closed the browser’s debugging bar, so I stopped.'); },
 });
 
@@ -269,7 +270,7 @@ async function tool(m) {
     else { r.status = doing(m.name, m.args); tick(); out = await browser.act(m.name, m.args); r.steps++; }
     if (S.run !== r) return;
     if (r.tickEl) { r.tickEl.remove(); r.tickEl = null; }
-    if (m.name !== '_view') line(out.did || doing(m.name, m.args), out.ok ? (out.small ? 'small' : 'ok') : out.said === 'no' ? 'no' : 'bad', out.ok ? '' : out.said === 'no' ? 'You said no' : out.text);
+    if (m.name !== '_view') line(out.did || doing(m.name, m.args), out.ok ? (out.small ? 'small' : 'ok') : out.said === 'no' ? 'no' : 'bad', out.ok ? out.more || '' : out.said === 'no' ? 'You said no' : out.text);
     r.status = 'Reading the page'; tick();
     const view = m.view ? await browser.view(m.view) : null;
     if (S.run !== r) return;
@@ -287,7 +288,8 @@ async function tool(m) {
 }
 function doing(name, a = {}) {
   const t = { click: 'Clicking', type_text: 'Typing', choose_option: 'Choosing an option', press_key: `Pressing ${a.key || 'a key'}`, scroll: `Scrolling ${a.direction || 'down'}`, find: `Looking for “${String(a.text || '').slice(0, 50)}”`,
-    read_page: 'Reading the page', go_to: `Opening ${String(a.address || '').slice(0, 60)}`, open_tab: `Opening ${String(a.address || '').slice(0, 60)} in a new tab`, go_back: 'Going back', switch_tab: 'Switching tabs', wait: 'Waiting', look: 'Looking at the page' };
+    read_page: 'Reading the page', go_to: `Opening ${String(a.address || '').slice(0, 60)}`, open_tab: `Opening ${String(a.address || '').slice(0, 60)} in a new tab`, go_back: 'Going back', switch_tab: 'Switching tabs', wait: 'Waiting',
+    list_controls: `Listing the ${/field/.test(a.kind) ? 'fields' : 'checkboxes'}`, tick_many: `${a.on === false ? 'Unticking' : 'Ticking'} ${a.targets?.length || 'some'} boxes`, fill_many: `Filling in ${a.fields?.length || 'some'} fields`, look: 'Looking at the page' };
   return t[name] || name;
 }
 
@@ -326,13 +328,23 @@ function stopRun(note = '') {
 }
 
 // ------------------------------------------------------------------ asking first
-function askPerson({ text, risk, site, target }) {
+function askPerson({ text, risk, site, target, list }) {
   const r = S.run;
   return new Promise((resolve, reject) => {
     r.waiting = true; tick();
     const g = make('div', 'gate'), row = make('div');
     g.append(make('p', '', text + '?'));
-    if (risk) g.append(make('p', 'why', RISK_WORDS[risk]));
+    if (list?.length > 1 || list?.[0]?.to) {              // everything that would happen, the ones to look at twice first
+      const ul = make('ul', 'many');
+      ul.tabIndex = 0;
+      for (const it of [...list].sort((x, y) => !!y.risk - !!x.risk)) {
+        const li = make('li', it.risk ? 'mind' : '', it.text);
+        if (it.to) li.append(make('b', '', it.to));
+        if (it.risk) li.append(make('small', '', RISK_WORDS[it.risk]));
+        ul.append(li);
+      }
+      g.append(ul);
+    } else if (risk) g.append(make('p', 'why', RISK_WORDS[risk]));
     const b = (t, cls, val) => { const x = make('button', cls, t); x.type = 'button'; x.addEventListener('click', () => done(val)); row.append(x); return x; };
     b('Do it', 'main', 'yes'); b('Skip', '', 'no');
     if (!risk && site) b(`Allow all on ${site}`, '', 'site').title = 'For this task only. Settings can allow a site for good.';

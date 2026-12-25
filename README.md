@@ -23,7 +23,8 @@ starts, and asks its user to agree that they know it isn't the original before i
 - **ComfyUI and Visual Builder**: make pictures, video and sound with ComfyUI, or with simple
   one-screen apps made from ComfyUI's templates.
 - **In your browser**: a side panel for Edge, Chrome, Brave and Vivaldi. Point at something on a page
-  or say what you want, and the model you have loaded does it: clicking, typing, choosing, reading.
+  or say what you want, and the model you have loaded does it: clicking, typing, choosing, reading,
+  or ticking and filling in a whole list in one go.
   It asks before it sends, buys or deletes anything.
   You add it by hand, in three steps the app shows you
   ([how](docs/manual-in-depth.md#414-in-your-browser)).

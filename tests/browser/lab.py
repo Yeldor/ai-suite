@@ -2,7 +2,7 @@
 
 The panel is opened as a tab of its own (panel.html?tab=<id>), working on another tab: a real side
 panel can't be opened by a script. Uses a copy of prefs.json, so nobody's settings change."""
-import functools, http.server, json, os, sys, tempfile, threading
+import functools, http.server, json, os, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(os.path.dirname(HERE))
@@ -12,6 +12,11 @@ ID = browser_setup.extension_id()
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if "slow" in self.path:
+            time.sleep(1.5)
+        super().do_GET()
+
     def log_message(self, *a):
         pass
 
