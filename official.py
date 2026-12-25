@@ -39,8 +39,8 @@ PUBLIC_KEY = (0xc78ea3532bef8ce4c1dc1f1aa23f4bc7f581d23744f5c7a576c6df11737742b6
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".ai-suite-release", "signing_key.pem")
 # What counts as the program: these kinds of files, in these folders (user data never does).
 CODE_EXT = (".py", ".js", ".html", ".bat", ".command", ".sh")
-CODE_DIRS = ("", "brains", "core", "tools", "node", "node/host_ui", "vb_ui")
-EXTRA_FILES = ("LICENSE",)
+CODE_DIRS = ("", "brains", "core", "tools", "node", "node/host_ui", "vb_ui", "browser_ext")
+EXTRA_FILES = ("LICENSE", "browser_ext/manifest.json")
 ACCEPTED_FILE = "unofficial_ok.json"
 
 AGREEMENT_TITLE = "This isn't the original AI Suite"

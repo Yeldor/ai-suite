@@ -17,6 +17,7 @@ is encrypted, and the app is free for anyone to use, including to make money.
 |---|---|---|
 | **AI Suite** (the hub) | The window you open first. Tiles for each app, a host picker, setup and sharing controls. | The lobby |
 | **Bootleg Claude** | A chat assistant like Claude or ChatGPT, running on your own models. It can read files, use tools, and look things up on the web. | The front desk clerk |
+| **The browser panel** | A side panel in Edge or Chrome. The same models read the page you're on and do things there for you. | The clerk, sitting next to you |
 | **Ollama** | The engine that runs chat models (Llama, Gemma, Nemotron...). | The clerk's brain |
 | **ComfyUI** | The engine that makes pictures, video and sound. It's a big node editor. | The workshop |
 | **Visual Builder** | Turns ComfyUI templates into simple one-screen apps: pick a template, type, press go. | The workshop's vending machines |
@@ -92,6 +93,18 @@ Each graphics card is a counter with one worker:
    and puts your message back in the box.
 6. The chat is saved on the computer you're chatting from, not on the host.
 
+## In your browser
+
+- Press **In your browser…** on the Bootleg Claude tile, press Connect, and follow the three steps
+  shown there. After that, the AI Suite button in the browser opens a panel next to any page.
+- **Point** at something on the page (or drag a box around it) and pick what should happen, or just
+  type what you want.
+- It clicks, types and reads for you, one step at a time, and you see each step. By default it asks
+  before every one. If you let it act on its own, it **still asks** before anything that sends,
+  buys, deletes, agrees to or downloads something.
+- It never reads or fills in passwords, card numbers or sign-in codes: that part is yours.
+- Closing the panel ends it. Nothing keeps running.
+
 ## Pictures: ComfyUI and Visual Builder
 
 - Each graphics card gets **its own ComfyUI**, locked to that card. Two people on two cards don't
@@ -122,6 +135,8 @@ Each graphics card is a counter with one worker:
 - **Goes to the internet:**
   - model downloads, from the Ollama library, Hugging Face or Civitai;
   - web searches and page reads, when Bootleg Claude researches or uses its web tools;
+  - in the browser panel: whatever the page itself loads, as if you had clicked. The page's words go
+    only to your own model;
   - the daily update check, which asks GitHub for the newest release.
 - **Delete all history** (Host settings › Settings) wipes the chats kept on that host and
   everything ComfyUI made there. It shows counts and sizes first, and leaves models, settings and

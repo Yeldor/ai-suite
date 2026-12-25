@@ -113,6 +113,9 @@ class OllamaBrain(Brain):
         # Value sent as `think` (True/False/"low"/...); None = model default.
         # Mutated in place by the ModelManager when the effort level changes.
         self.think = think
+        # More of Ollama's options for this brain ({"num_predict": 1800, ...}). The browser helper sets
+        # them on its own copy: a model stuck in a loop would otherwise run for minutes with nothing to show.
+        self.options = {}
         self.session = requests.Session()
         # Requests to the host's Ollama never go through a system proxy.
         self.session.trust_env = False
@@ -190,6 +193,8 @@ class OllamaBrain(Brain):
             payload["tools"] = self._tools(tools)
         if self.num_ctx:
             payload["options"] = {"num_ctx": int(self.num_ctx)}
+        if self.options:
+            payload["options"] = {**payload.get("options", {}), **self.options}
         if think is not None:
             payload["think"] = think
         return payload

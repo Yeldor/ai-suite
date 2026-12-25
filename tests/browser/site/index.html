@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Corner Shop</title>
+<style>body{font:16px/1.5 sans-serif;margin:0}header{position:sticky;top:0;background:#eee;padding:10px;display:flex;gap:12px}main{padding:16px;max-width:900px}.card{border:1px solid #ccc;padding:12px;margin:8px 0}.far{height:1600px}
+.sr{position:absolute;left:-9999px}label.sw input{opacity:0;position:absolute}label.sw span{display:inline-block;padding:6px 12px;border:1px solid #888;border-radius:20px}label.sw input:checked+span{background:#8d8}</style></head>
+<body><header><b>Corner Shop</b><a href="/">Home</a><a href="/contact.html">Contact</a>
+<form role="search" action="/search.html"><input name="q" placeholder="Search products"><button>Search</button></form><button aria-label="Cart" id="cart">🛒 <span id="n">0</span></button></header>
+<main><h1>Today's teas</h1><p>We ship worldwide. Orders over $40 ship free.</p>
+<div class="card" id="a"><h2>Jasmine Pearl</h2><p>Hand-rolled green tea, $18.50 for 100 g.</p><button onclick="add('Jasmine Pearl')">Add to cart</button></div>
+<div class="card" id="b"><h2>Smoky Lapsang</h2><p>Pine-smoked black tea, $12.00 for 100 g.</p><button onclick="add('Smoky Lapsang')">Add to cart</button></div>
+<div class="card" id="c"><h2>Mint Garden</h2><p>Nana mint, $9.75 for 50 g. <i>Sold out</i></p><button disabled>Add to cart</button></div>
+<div class="card" id="d" onclick="document.title='card clicked'" style="cursor:pointer">A whole clickable card with a <a href="/contact.html">link inside</a></div>
+<label class="sw"><input type="checkbox" id="gift"><span>Gift wrap</span></label>
+<label>Country <select id="country"><option>Choose…</option><option value="us">United States</option><option value="eg">Egypt</option><option value="jo">Jordan</option></select></label>
+<label>Deliver on <input type="date" id="day"></label>
+<p id="log">Cart: empty</p><div id="shadow"></div><div class="far"></div>
+<h2>Returns</h2><p>You can send tea back within 45 days if the bag is unopened.</p><button id="buy" onclick="document.getElementById('log2').textContent='ORDERED'">Buy now</button><p id="log2"></p></main>
+<script>const items=[];function add(x){items.push(x);n.textContent=items.length;log.textContent='Cart: '+items.join(', ')}
+const r=document.getElementById('shadow').attachShadow({mode:'closed'});r.innerHTML='<button>Hidden garden</button><p>text in a closed shadow root</p>';r.querySelector('button').onclick=()=>{log.textContent='shadow clicked'};
+window.trusted=[];addEventListener('click',e=>trusted.push(e.isTrusted),true)</script></body></html>

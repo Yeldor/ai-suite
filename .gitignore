@@ -27,6 +27,9 @@ hf_cache.json
 torch_probe.json
 *.log
 
+# --- where a browser finds this copy's helper (browser_setup.py writes it) ---
+browser_native.json
+
 # --- built or copied from the code --------------------------------------------------------------
 .venv/
 venv/

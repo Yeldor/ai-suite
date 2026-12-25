@@ -177,9 +177,29 @@ def selected_elsewhere() -> str | None:
     return sid if sid and sid != current_id() else None
 
 
-def switch(node_id: str):
-    """Make node_id the target (saved for the whole Suite). Releases the old target first:
-    this process's private Ollama there is stopped, its tunnel closed. (ok, message)."""
+def suite_choice() -> str | None:
+    """The host the AI Suite is on now (nodes.json "selected"), whatever this process uses."""
+    if _cn is None:
+        return None
+    try:
+        return _cn.selected_id()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def selected_elsewhere_for(own: str | None = None) -> str | None:
+    """selected_elsewhere(), for a program that may have picked a host of its own (`own`): the host it
+    should be on when that isn't the one it is on, else None."""
+    if _cn is None:
+        return None
+    want = own if own and own in _cn.load_nodes() else suite_choice()
+    return want if want and want != current_id() else None
+
+
+def switch(node_id: str, save: bool = True):
+    """Make node_id the target (saved for the whole Suite; save=False: for this process alone, as the
+    browser extension's helper does). Releases the old target first: this process's private Ollama
+    there is stopped, its tunnel closed. (ok, message)."""
     global _node
     if _cn is None:
         return False, "Switching hosts needs the AI Suite's host files (compute_nodes.py)."
@@ -192,7 +212,7 @@ def switch(node_id: str):
             return False, "That host isn't set up any more."
     if old is not None:
         release(old)
-    node = _cn.set_selected(node_id)
+    node = _cn.set_selected(node_id) if save else nodes.get(node_id)
     if node is None:
         return False, "That host isn't set up any more."
     with _lock:

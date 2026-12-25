@@ -54,6 +54,11 @@ APP_FILES = [
     "ai-suite.sh", "start-host.sh",
 ]
 CODE_DIRS = ["brains", "core", "tools"]                # their *.py files
+# the side panel for Edge / Chrome, its helper and how it's registered
+BROWSER_FILES = ["browser_host.py", "browser_agent.py", "browser_setup.py", "browser-host.bat", "browser-host.sh"] + [
+    f"browser_ext/{f}" for f in ("manifest.json", "background.js", "browser.js", "bubble.css", "bubble.html", "bubble.js",
+                                 "page.js", "panel.css", "panel.html", "panel.js", "rules.js",
+                                 "icons/16.png", "icons/32.png", "icons/48.png", "icons/128.png")]
 NODE_FILES = ["agent.py", "gpus.py", "vb_common.py", "appspecs.json", "host.py", "share.py",
               "host_ui/admin.html", "host_ui/overlay.js", "host_ui/waiting.html", "host_ui/join.html",
               "tlsconn.py"]
@@ -61,7 +66,7 @@ VB_FILES = ["vb_ui/index.html", "vb_ui/wait.html"]
 HOST_ONLY = ["START HERE.txt", "Getting Started.pdf", "LICENSE", "docs/manual-eli5.md", "docs/manual-in-depth.md",
              "official.py", "updater.py", "start_host.py", "setup.py",
              "Start host.bat", "Start host.command", "start-host.sh"]
-EXECUTABLE = {"AI Suite.command", "Start host.command", "ai-suite.sh", "start-host.sh", "setup.py", "start_host.py"}
+EXECUTABLE = {"AI Suite.command", "Start host.command", "ai-suite.sh", "start-host.sh", "browser-host.sh", "setup.py", "start_host.py"}
 TEXT_EXT = {".py", ".js", ".html", ".json", ".txt", ".md", ".bat", ".command", ".sh", ".example", ".css"}
 THUMBS_DIR = os.path.join("vb_ui", "thumbs")
 VERSION_FILE = "VERSION.txt"      # written into every package: "<date> <code>" (see version())
@@ -71,7 +76,7 @@ def file_list(host_only: bool, thumbs: bool) -> list:
     files = [os.path.join("node", f) for f in NODE_FILES]
     if host_only:
         return HOST_ONLY + files
-    files = APP_FILES + files + VB_FILES
+    files = APP_FILES + files + VB_FILES + BROWSER_FILES
     for d in CODE_DIRS:
         files += sorted(os.path.relpath(p, APP) for p in glob.glob(os.path.join(APP, d, "*.py")))
     if thumbs:

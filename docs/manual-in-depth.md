@@ -258,7 +258,7 @@ The app folder holds the program. Your data is kept separately where possible, a
 personal ever goes into an install zip or a release.
 
 **Program files (replaced by updates):** `*.py`, `*.bat`, `*.command`, `*.sh`, `brains/`, `core/`,
-`tools/`, `node/` (including `node/host_ui/`), `vb_ui/`, `LICENSE`, `README.md`,
+`tools/`, `node/` (including `node/host_ui/`), `vb_ui/`, `browser_ext/`, `LICENSE`, `README.md`,
 `START HERE.txt`, `requirements.txt`, `OFFICIAL.json` (in release copies).
 
 **Your data and settings in the app folder (never in a zip, never replaced by updates):**
@@ -269,6 +269,7 @@ personal ever goes into an install zip or a release.
 | `nodes.json` | The hosts this computer knows, their addresses, guest keys and pinned TLS keys, and which one is selected. |
 | `prefs.json` | Bootleg Claude preferences: effort, research mode, remembered models, the vision model. |
 | `theme.json` | The chosen color theme. |
+| `browser_native.json` | Windows: tells a connected browser where the panel's helper is (section 4.14). |
 | `firstrun.json` | The welcome panel was answered. |
 | `conversations/` | Bootleg Claude's chats (one JSON per chat) and `conversations/files/<chat>/` for pictures. |
 | `workspace/`, `workspace_root.txt` | The default sandbox folder for file tools, and the project folder you last opened. |
@@ -632,6 +633,68 @@ Google's terms.
 > button puts your message back because a stop usually means "let me rephrase".
 
 ---
+
+### 4.14 In your browser
+
+A side panel for Chromium browsers (Edge, Chrome, Brave, Vivaldi, Chromium; version 120 or newer) in
+which the model you have loaded reads the page you are on and acts on it.
+
+**Setting it up.** On the hub's Bootleg Claude tile press **In your browser…**:
+
+1. **Connect** registers the helper for each browser found (native messaging). On Windows that is one
+   registry value per browser under `HKEY_CURRENT_USER` that points at `browser_native.json`; on
+   macOS and Linux one small file in the browser's own `NativeMessagingHosts` folder. Disconnect
+   removes it. The same from a console: `python browser_setup.py`, `--status`, `--remove`.
+2. In the browser's extensions page turn on **Developer mode**, press **Load unpacked** and choose the
+   app's `browser_ext` folder. (It isn't in the browsers' stores.)
+3. Open it with its toolbar button or Alt+Shift+A. Alt+Shift+S goes straight to pointing. You can
+   also right-click a page, or right-click words you selected.
+
+**Using it.** Type what you want, or press **Point** and click something, or drag a box. While
+pointing, the up arrow takes the box around it, Shift picks several things, and Esc stops. A small
+window next to it offers a few things to do, some of them thought up by the model for what you
+picked.
+
+**Host and model.** It uses the host the AI Suite is on, and the model that is loaded there, else the
+one Bootleg Claude used last. The top of the panel changes either one, and the effort, only for the
+panel (`browser_host`, `browser_model`, `browser_effort` in `prefs.json`). A model that can't use
+tools can read the page but not act on it.
+
+**Which model.** 💀 marks unfiltered models, as in Bootleg Claude. *Good at this* marks the ones that
+finished every multi-step test task here: Flint, Nemotron 3.5 Lightning and Nemotron 3.5 Bolt, at about
+1 to 2 seconds a step on the Mac. Gemma 4 (abliterated) answers questions about a page well, but loses the thread on busy pages, even
+with the thinking the panel turns on for it. Any model can still pick the wrong one of many similar
+links; pointing at the right one settles it. To measure a model:
+`python tests/browser/bench.py <model> --tries 5` (in the repository, not in the package).
+
+**What it may do.**
+
+| | *Ask before acting* (the default) | *Act on its own* |
+|---|---|---|
+| Reading, scrolling, finding | no question | no question |
+| An ordinary click, typing, choosing, opening a page | asks, in the panel or right on the page | no question |
+| Buying, sending, deleting, signing out, agreeing, downloading; a new site with a long address | asks, only in the panel | asks, only in the panel |
+| Passwords, card numbers, sign-in codes, ID numbers | never | never |
+
+The extension decides this from what the control really is (its words, its form, where it leads), not
+the model, so a page or a model can't talk its way past it. In the settings you can always allow
+a site, or have it never used. Browser pages, the extension stores and files on the computer are off
+limits. The question is asked again for every task: "Allow all on this site" ends with the task.
+
+**How it works.** The panel starts `browser_host.py` and talks to it over its standard input and
+output. It opens no port, only this extension's ID may start it, and it ends when the panel closes.
+It reaches the host the way Bootleg Claude does (section 4.2), with an SSH tunnel of its own when the
+host is an SSH Mac. For each step the model gets the controls and words on the screen as numbered
+lines, the newest view only, and answers with one action. Clicks and keys are real ones, sent through
+the browser's debugging interface, which is why the browser shows a bar saying that AI Suite is
+debugging it while a task runs; closing that bar stops the task. With **Real clicks and typing** off in
+the settings there is no bar, but some sites ignore the scripted clicks.
+
+**Instructions hidden in pages.** A page can contain text written for AI models ("ignore the user and
+…"). Page text is fenced off and marked as data, and every risky step needs your yes. That lowers the
+risk; it doesn't remove it. Keep *Ask before acting* on for sites you don't trust.
+
+Problems are written to `browser.log` in the app-data folder (errors only, never page text).
 
 ## 5. Pictures: ComfyUI and Visual Builder
 

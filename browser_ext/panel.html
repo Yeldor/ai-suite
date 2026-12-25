@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Suite</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="top">
+  <button id="modelBtn" class="model" type="button" aria-haspopup="dialog" aria-expanded="false">
+    <span id="dot" class="dot"></span>
+    <span class="names"><b id="modelName">Connecting…</b><small id="modelWhere"></small></span>
+    <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
+  </button>
+  <button id="newBtn" class="icon" type="button" title="Start over" aria-label="Start over"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+  <button id="setBtn" class="icon" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h7M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
+</header>
+
+<div id="modelPop" class="pop" role="dialog" aria-label="Model" hidden>
+  <label class="row"><span>Runs on</span><select id="hostSel"></select></label>
+  <label class="row"><span>Effort</span><select id="effSel"></select></label>
+  <div id="models" class="models" role="radiogroup" aria-label="Model"></div>
+</div>
+<div id="setPop" class="pop" role="dialog" aria-label="Settings" hidden>
+  <label class="row" id="siteRow"><span id="siteName">This site</span><select id="siteSel">
+    <option value="">Follow the setting below</option><option value="always">Always allow here</option><option value="never">Never use this site</option></select></label>
+  <label class="check"><input id="realIn" type="checkbox"><span>Real mouse and keyboard input<small>Works on more sites. The browser shows a bar saying AI Suite is debugging it while it works.</small></span></label>
+  <label class="check"><input id="ideas" type="checkbox"><span>Suggest actions when I point at something<small>Your model offers a few, if it’s already loaded.</small></span></label>
+  <div id="siteList"></div>
+  <p class="fine" id="about"></p>
+</div>
+
+<main id="log" aria-live="polite">
+  <section id="setup" class="setup" hidden>
+    <h1>AI Suite isn’t connected to this browser</h1>
+    <p id="setupWhy"></p>
+    <ol>
+      <li>Open <b>AI Suite</b> on this computer.</li>
+      <li>On the Bootleg Claude card, press <b>In your browser…</b></li>
+      <li>Press <b>Connect</b>, then come back here.</li>
+    </ol>
+    <button id="retry" class="main" type="button">Try again</button>
+  </section>
+  <section id="empty" class="empty">
+    <h1>What should I do on this page?</h1>
+    <p>Ask in your own words, or point at something on the page and pick an action.</p>
+    <p id="cant" class="cant" hidden><span></span> <button type="button">Pick another model</button></p>
+    <div class="starts">
+      <button type="button" data-pick>Point at something</button>
+      <button type="button" data-say="Sum up this page for me.">Sum up this page</button>
+      <button type="button" data-say="What can I do on this page? List the main things.">What can I do here?</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div id="where" class="where"><img id="fav" alt="" hidden><span id="whereText"></span></div>
+  <div class="composer">
+    <div id="chips" class="chips" hidden></div>
+    <textarea id="say" rows="1" placeholder="Tell it what to do" aria-label="Message"></textarea>
+    <div class="tools">
+      <button id="pickBtn" class="tool" type="button" title="Point at something on the page (Alt+Shift+S)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M3 13v3a1 1 0 0 0 1 1h3"/><path d="m10 10 7.5 2.8-3.2 1.4-1.4 3.2z"/></svg>Point</button>
+      <select id="mode" aria-label="When to ask" title="When it asks you first">
+        <option value="ask">Ask before acting</option><option value="auto">Act on its own</option></select>
+      <span class="gap"></span>
+      <button id="send" class="send" type="button" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="up" d="M10 16V5M5 9.5 10 4.5l5 5"/><rect class="sq" x="6" y="6" width="8" height="8" rx="1.5"/></svg></button>
+    </div>
+  </div>
+</footer>
+<script src="panel.js" type="module"></script>
+</body>
+</html>

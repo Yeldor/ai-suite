@@ -1,0 +1,20 @@
+:root{--bg:#faf9f6;--panel:#f1efe9;--panel2:#e9e6df;--line:#dcd8cf;--ink:#2b2926;--muted:#6b6660;--faint:#94908a;--accent:#c25b3a;--accent-ink:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:transparent;font:14px/1.4 system-ui,"Segoe UI",-apple-system,sans-serif;color:var(--ink)}
+main{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 10px 10px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+#what{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#what b{color:var(--ink);font-weight:600}
+button{font:inherit;cursor:pointer;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#close{border:0;background:none;padding:2px 5px;color:var(--faint)}
+form{display:flex;gap:6px}
+input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input::placeholder{color:var(--faint)}
+#go,.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#quick,#choices{display:flex;flex-wrap:wrap;gap:6px}
+#quick button{font-size:12.5px;padding:4px 9px;text-align:left}
+#quick button.own{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+#ask{margin:0;overflow-wrap:anywhere;max-height:84px;overflow:auto}

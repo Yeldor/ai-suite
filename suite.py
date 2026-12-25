@@ -624,6 +624,53 @@ class SuiteApi:
                     "error": "This computer couldn’t open its file manager."}
         return {"ok": True}
 
+    # --- "In your browser…": the side panel for Edge, Chrome and the like (browser_ext/) --------- #
+    @_safe(_FAIL)
+    def browser_status(self) -> dict:
+        """The browsers here and whether each may start this copy's helper (browser_host.py)."""
+        import browser_setup
+        r = browser_setup.status()
+        r["ok"] = r["ready"]
+        if not r["ready"]:
+            r["message"] = r["error"] = "This copy is missing the browser extension’s files."
+        return r
+
+    @_safe(_FAIL)
+    def browser_connect(self) -> dict:
+        """Register the helper with every browser found here (the person pressed Connect)."""
+        import browser_setup
+        bad = [d for d in browser_setup.connect() if not d["ok"]]
+        _log("browser: connected" + (f", not: {[d['id'] for d in bad]}" if bad else ""))
+        r = self.browser_status()
+        if bad:
+            msg = f"Couldn’t connect {bad[0]['name']}: {bad[0].get('error') or 'it didn’t stay connected'}."
+            r.update(ok=False, message=msg, error=msg)
+        return r
+
+    @_safe(_FAIL)
+    def browser_disconnect(self) -> dict:
+        import browser_setup
+        browser_setup.disconnect()
+        _log("browser: disconnected")
+        return self.browser_status()
+
+    @_safe(_FAIL)
+    def browser_page(self, browser_id) -> dict:
+        """Open a browser on its own extensions page."""
+        import browser_setup
+        if browser_setup.open_extensions_page(str(browser_id)):
+            return {"ok": True}
+        msg = "That browser couldn’t be opened. Open it yourself and go to its extensions page."
+        return {"ok": False, "message": msg, "error": msg}
+
+    @_safe(_FAIL)
+    def browser_folder(self) -> dict:
+        import browser_setup
+        if osbits.open_folder(browser_setup.EXT_DIR):
+            return {"ok": True}
+        msg = "This computer couldn’t open its file manager."
+        return {"ok": False, "message": msg, "error": msg}
+
     # --- "Give AI Suite to someone…": one install file made from this copy ---------------------- #
     @_safe(_FAIL)
     def export_info(self) -> dict:
@@ -3439,6 +3486,7 @@ HTML = r"""
     <div class="what">Chat with local AI models — tools, files, web search, effort scale.</div>
     <div class="facts" id="chatFacts">…</div>
     <div class="row"><button class="go" id="chatBtn" onclick="openChat()">Open</button>
+      <button class="ghost" id="webBtn" onclick="openBrowserDlg()" title="A side panel in Edge or Chrome: your model reads the page and does things on it">In your browser…</button>
       <span class="state" id="chatState"></span></div>
   </div>
   <div class="card">
@@ -3522,6 +3570,32 @@ HTML = r"""
       <button class="ghost" id="xCopy" onclick="copyHow()">Copy instructions</button>
       <button class="ghost" id="xShow" onclick="exportShow()" style="display:none">Show in folder</button>
       <div style="flex:1"></div><button class="ghost" onclick="closeExport()">Close</button></div>
+  </div>
+</div>
+<div class="modal" id="browserDlg" onclick="if(event.target===this)closeBrowserDlg()">
+  <div class="dlg" role="dialog" aria-label="AI Suite in your browser" style="width:620px">
+    <h3>AI Suite in your browser</h3>
+    <div class="note">A side panel next to any page. Point at something or say what you want, and the model you have loaded
+      does it: clicking, typing, choosing, reading. It asks first before anything that sends, buys or deletes.</div>
+    <div class="sec">1 · Connect</div>
+    <div class="found" id="brList"></div>
+    <div class="row"><button class="go" id="brConnect" onclick="browserConnect()">Connect</button>
+      <button class="ghost" id="brOff" onclick="browserOff(this)" style="display:none">Disconnect</button>
+      <span class="state" id="brState"></span></div>
+    <div class="sec">2 · Add the extension (once per browser)</div>
+    <ol class="shlist">
+      <li>Open the browser’s extensions page: <span id="brPages"></span></li>
+      <li>Turn on <b>Developer mode</b> there.</li>
+      <li>Press <b>Load unpacked</b> and choose this folder:
+        <div class="row" style="margin-top:6px"><span class="mono" id="brFolder" style="overflow-wrap:anywhere"></span>
+          <button class="link" id="brCopy" onclick="browserCopy()">Copy</button>
+          <button class="link" onclick="browserFolder()">Show in folder</button></div></li>
+    </ol>
+    <div class="sec">3 · Use it</div>
+    <div class="note">Press the AI Suite button in the browser’s toolbar (or Alt+Shift+A). Keep this app’s folder where it is: the
+      browser starts the helper from it. The helper only runs while the side panel is open.</div>
+    <div class="err" id="brMsg"></div>
+    <div class="row"><div style="flex:1"></div><button class="ghost" onclick="closeBrowserDlg()">Close</button></div>
   </div>
 </div>
 <div class="modal" id="foldersDlg" onclick="if(event.target===this)closeFolders()">
@@ -3955,6 +4029,58 @@ function copyHow(){
   fallback();
 }
 function closeExport(){ byId('exportDlg').classList.remove('show'); }
+// ---- "In your browser…": the side panel for Edge, Chrome and the like (browser_setup.py) ----
+function brErr(r, or_){ byId('brMsg').textContent = r && r.ok ? '' : (r && (r.message||r.error)) || or_; }
+function fillBrowser(r){
+  if(!r || !r.ok){ brErr(r, 'Couldn’t look at your browsers.'); return; }
+  brErr(r);
+  const l=byId('brList'), pages=byId('brPages'); l.textContent=''; pages.textContent='';
+  let on=0, have=0;
+  r.browsers.forEach(function(b){
+    const d=document.createElement('div'); d.className='host'; d.style.cursor='default';
+    const n=document.createElement('span'); n.className='hn'; n.textContent=b.name;
+    const a=document.createElement('span'); a.className='ha';
+    a.textContent=b.connected ? 'Connected' : b.elsewhere ? 'Connected to another copy of AI Suite' : 'Not connected';
+    if(b.connected){ if(b.installed) on++; a.style.color='var(--ok)'; }
+    d.appendChild(n); d.appendChild(a); l.appendChild(d);
+    if(!b.installed) return;
+    have++;
+    const k=document.createElement('button'); k.className='link'; k.style.marginRight='6px'; k.textContent=b.name;
+    k.onclick=function(){ api().browser_page(b.id).then(function(x){ brErr(x, 'Couldn’t open '+b.name+'.'); }); };
+    pages.appendChild(k);
+  });
+  if(!have){
+    const d=document.createElement('div'); d.className='note';
+    d.textContent='No browser this works with was found here. It needs Edge, Chrome, Brave, Vivaldi or Chromium.';
+    l.appendChild(d);
+  }
+  byId('brConnect').style.display = have ? '' : 'none';
+  byId('brConnect').textContent = on && on>=have ? 'Connect again' : 'Connect';
+  byId('brConnect').className = on && on>=have ? 'ghost' : 'go';
+  byId('brOff').style.display = on ? '' : 'none';
+  byId('brFolder').textContent=r.folder;
+}
+function openBrowserDlg(){
+  byId('brState').textContent=''; byId('brMsg').textContent='';
+  byId('browserDlg').classList.add('show');
+  api().browser_status().then(fillBrowser);
+}
+function browserConnect(){
+  const b=byId('brConnect'); b.disabled=true; byId('brState').textContent='Connecting…';
+  api().browser_connect().then(function(r){
+    b.disabled=false; byId('brState').textContent = r && r.ok ? 'Connected. Now step 2.' : ''; fillBrowser(r);
+  });
+}
+function browserOff(b){
+  b.disabled=true;
+  api().browser_disconnect().then(function(r){ b.disabled=false; byId('brState').textContent = r && r.ok ? 'Disconnected. Remove the extension in the browser too if you’re done with it.' : ''; fillBrowser(r); });
+}
+function browserFolder(){ api().browser_folder().then(function(r){ brErr(r, 'Couldn’t open the folder.'); }); }
+function browserCopy(){
+  const b=byId('brCopy');
+  api().copy_text(byId('brFolder').textContent).then(function(r){ if(r && r.ok){ b.textContent='Copied'; setTimeout(function(){ b.textContent='Copy'; }, 1500); } else brErr(r, 'Couldn’t copy it.'); });
+}
+function closeBrowserDlg(){ byId('browserDlg').classList.remove('show'); }
 // ---- the welcome panel (a fresh copy's first start; "Set up this computer…" opens it again) ----
 let WELCOME=null;
 function wLink(text, fn){ const b=document.createElement('button'); b.className='link'; b.textContent=text; b.onclick=fn; return b; }

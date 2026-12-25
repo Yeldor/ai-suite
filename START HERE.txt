@@ -32,6 +32,12 @@ A welcome panel then asks how this computer will be used:
 Pictures on THIS computer need ComfyUI, chat needs Ollama - the welcome panel says whether they
 are here and where to get them. Using another computer's cards needs neither.
 
+=== In your browser ===
+A side panel for Edge, Chrome, Brave or Vivaldi: your own model reads the page you're on and clicks,
+types and looks things up there for you. In the hub, press "In your browser..." on the Bootleg Claude
+tile and follow the three steps (it's added by hand, with the browser's Developer mode). Keep this
+folder where it is afterwards: the browser starts the helper from it.
+
 === Only share this computer's cards (no app) ===
   Windows : double-click  Start host.bat
   macOS   : double-click  Start host.command
