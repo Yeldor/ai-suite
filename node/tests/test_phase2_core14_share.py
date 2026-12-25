@@ -117,7 +117,7 @@ class StopWhileStarting(B14):
         self.assertEqual(self.holder(), "a")
 
     def test_core1_guard_a_chat_cards_stop_by_device_alone_isnt_the_picture_engines(self):
-        """GUARD: a "stopped" poke naming only a device that also runs a chat engine (Bootleg Claude's) and
+        """GUARD: a "stopped" poke naming only a device that also runs a chat engine (Chat-Bot's) and
         a port it never had is left alone."""
         self.b.engine_up("gpu1", PORT + 1, PORT + 1001)
         self.join("a", card="gpu1")

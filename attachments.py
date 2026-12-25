@@ -1,4 +1,4 @@
-"""Files and pictures dropped into Bootleg Claude, turned into what a model can read.
+"""Files and pictures dropped into Chat-Bot, turned into what a model can read.
 
 The page reads each dropped file and hands it over as base64. Pictures arrive already
 shrunk and re-encoded by the page (PNG or JPEG, longest side <= 1568 px) and go to the

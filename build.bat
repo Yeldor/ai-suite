@@ -1,6 +1,6 @@
 @echo off
 rem ===========================================================================
-rem  Bootleg Claude - build a single windowed .exe with PyInstaller.
+rem  Chat-Bot - build a single windowed .exe with PyInstaller.
 rem
 rem  Run from the gemini-agent root so the FLAT engine modules
 rem  (switching_agent, model_manager, router, config, ...) are on the analysis
@@ -8,7 +8,7 @@ rem  path. The HTML/CSS/JS UI is embedded in gui.py as a string, so there is NO
 rem  --add-data / _MEIPASS path juggling and no data-file to go stale.
 rem
 rem  Usage:
-rem     build.bat            -> windowed onefile  -> dist\BootlegClaude.exe
+rem     build.bat            -> windowed onefile  -> dist\Chat-Bot.exe
 rem     build.bat console    -> SAME but WITH a console window, for reading a
 rem                             ModuleNotFoundError when the windowed exe dies
 rem                             silently on first run. Add the missing
@@ -33,7 +33,7 @@ if /I "%~1"=="console" set "WINFLAG=--console"
 echo [build] mode: %WINFLAG%
 
 "%PY%" -m PyInstaller --noconfirm --clean %WINFLAG% --onefile ^
-  --name BootlegClaude ^
+  --name Chat-Bot ^
   --hidden-import webview.platforms.edgechromium ^
   --hidden-import brains.ollama_brain ^
   --hidden-import brains.gemini_brain ^
@@ -46,5 +46,5 @@ echo [build] mode: %WINFLAG%
   gui.py || exit /b 1
 
 echo.
-echo [build] done -^> "%~dp0dist\BootlegClaude.exe"
+echo [build] done -^> "%~dp0dist\Chat-Bot.exe"
 endlocal

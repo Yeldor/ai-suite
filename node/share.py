@@ -3067,7 +3067,7 @@ class Board:
             self._bump()
 
     def lease_presence(self, devices) -> None:
-        """The owner's own leases (a Suite window, Bootleg Claude) on image engines, by device, as
+        """The owner's own leases (a Suite window, Chat-Bot) on image engines, by device, as
         the agent's `engines` list shows them (after a poke)."""
         devices = set(devices or ())
         with self.lock:
@@ -3097,7 +3097,7 @@ class Board:
         with self.lock:
             now = self.now()
             # (By the engine's port: the owner's window on the very ComfyUI this host shares. A chat
-            # engine's lease on the same card - Bootleg Claude - isn't a picture window; the look at
+            # engine's lease on the same card - Chat-Bot - isn't a picture window; the look at
             # the agent's engines that follows sorts every card out by kind.)
             card = next((c for c in self.cards.values() if c.port is not None and c.port == port), None) \
                 if isinstance(port, int) and not isinstance(port, bool) else None
@@ -3105,7 +3105,7 @@ class Board:
                 if card is None and isinstance(port, int) and not isinstance(port, bool):
                     # (A holder's request may have found the engine gone first - engine_down cleared the port
                     # and asked for a restart, as for a crash: the card whose engine that port was, by its
-                    # device. Not just any engine on that device - Bootleg Claude's chat engine shares it.
+                    # device. Not just any engine on that device - Chat-Bot's chat engine shares it.
                     # An engine still starting for a turn on a card that never had one here yet: by the
                     # device alone, on a picture-only card - no chat engine there to mistake it for.)
                     dev = body.get("device")
@@ -3813,8 +3813,8 @@ class Board:
             if access == "vip_only" and not self._vip(person):
                 return f"Right now {host} shares chat only with its VIPs."
             if self.paused_all is not None:
-                # (Never the owner's own message: free text could say "think" or "tools", and Bootleg
-                # Claude would then retry without them.)
+                # (Never the owner's own message: free text could say "think" or "tools", and Chat-Bot
+                # would then retry without them.)
                 return f"Sharing on {host} is paused by the owner."
             return None
 

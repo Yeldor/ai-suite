@@ -26,7 +26,7 @@ or evaluating a long prompt), not just between chunks. On cancel we return
 whatever partial turn was accumulated.
 
 Which server: unless a base_url is passed, every request goes to the host
-Bootleg Claude currently runs on (host_link.ollama_base() + ollama_headers():
+Chat-Bot currently runs on (host_link.ollama_base() + ollama_headers():
 the Mac through its tunnel, this computer's private Ollama, or a LAN host's
 /ollama with this computer's key), looked up per request.
 """

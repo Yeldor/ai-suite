@@ -3,7 +3,7 @@ which file sizes (quantizations) a repo offers.
 
 Ollama can pull any public GGUF repo straight from Hugging Face as
 `hf.co/<user>/<repo>:<quant>`, so "download" is just a normal pull through the
-Updates queue (gui.Api.start_updates), on the host Bootleg Claude runs on
+Updates queue (gui.Api.start_updates), on the host Chat-Bot runs on
 (model_updates.pull -> host_link). This module only searches and lists:
   - search(): GGUF repos whose pipeline is chat (text or image+text -> text),
     public and not gated (gated repos need a login Ollama doesn't have).
@@ -41,7 +41,7 @@ _PREFERRED = ["Q8_0", "Q6_K", "Q6_K_L", "Q5_K_M", "UD-Q4_K_XL", "Q4_K_M", "Q4_K_
 
 
 def _get(url: str, timeout: float = 15.0):
-    req = urllib.request.Request(url, headers={"User-Agent": "bootleg-claude"})
+    req = urllib.request.Request(url, headers={"User-Agent": "ai-suite"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
 

@@ -53,7 +53,7 @@ AUTO_TUNNEL = os.environ.get("AUTO_TUNNEL", "1").strip().lower() not in ("0", "f
 # 11435 by default: 11434 is where a Windows PC's own Ollama app listens, and a tunnel there
 # would make this computer's Ollama look like the Mac's.
 TUNNEL_LOCAL_PORT = int(os.environ.get("TUNNEL_LOCAL_PORT", "11435"))
-# Which host Bootleg Claude chats on is chosen in the app ("Running on" switcher, shared with
+# Which host Chat-Bot chats on is chosen in the app ("Running on" switcher, shared with
 # the AI Suite hub through nodes.json); see host_link.py. OLLAMA_HOST_URL above is only used
 # when the AI Suite's host files are missing.
 

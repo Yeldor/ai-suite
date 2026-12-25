@@ -1,4 +1,4 @@
-"""Bootleg Claude - a desktop chat GUI (pywebview) wrapping the local agent.
+"""Chat-Bot - a desktop chat GUI (pywebview) wrapping the local agent.
 
 This file lives in the gemini-agent/ ROOT so the flat engine modules
 (`switching_agent`, `model_manager`, `router`, `config`, ...) import cleanly.
@@ -442,8 +442,8 @@ class Api:
     # --- research before answering (Settings -> System) ------------------- #
     # --- is this the original? (official.py, LICENSE section 2) ------------ #
     def official(self) -> dict:
-        """Bootleg Claude started on its own: a modified copy asks for the agreement first (the hub
-        asks it when Bootleg Claude is opened from there)."""
+        """Chat-Bot started on its own: a modified copy asks for the agreement first (the hub
+        asks it when Chat-Bot is opened from there)."""
         try:
             return official.view()
         except Exception:  # noqa: BLE001 - the check must never stop the app from opening
@@ -940,7 +940,7 @@ class Api:
             self._end()
 
     # --- agent dogmas (persistent custom instructions) ------------------- #
-    # Kept on the host Bootleg Claude runs on (dogmas -> host_link store). Each tab
+    # Kept on the host Chat-Bot runs on (dogmas -> host_link store). Each tab
     # opening reads them fresh; each save names the version it edits ("version"), and
     # a save over a change made from another computer is refused ("conflict") with the
     # newer text sent back, so nobody's edit is overwritten.
@@ -2143,7 +2143,7 @@ HTML = r"""
 
 <div class="main">
 <div class="top">
-  <div class="brand">Bootleg&nbsp;Claude <span class="dim">&nbsp;· local agent</span></div>
+  <div class="brand">Chat-Bot <span class="dim">&nbsp;· local agent</span></div>
   <div class="hostsw" id="hostsw">
     <button class="host-btn" id="hostBtn" title="Which computer runs the AI models — click to change"><span class="k">Running on:</span> <b id="hostName">—</b><span class="chev">▾</span></button>
     <div class="hostmenu" id="hostmenu" role="listbox"></div>
@@ -2179,7 +2179,7 @@ HTML = r"""
 <div class="scroll" id="scroll">
   <div class="col" id="col">
     <div class="empty" id="empty">
-      <h1>Bootleg Claude</h1>
+      <h1>Chat-Bot</h1>
       Ask the agent to do something. Watch it think, call tools, and report back.
     </div>
   </div>
@@ -2313,13 +2313,13 @@ HTML = r"""
         <button class="ubtn" id="updCheck" onclick="checkUpdates()">Check for updates</button>
       </div>
       <div class="upd-opts">
-        <label><input type="checkbox" id="updOnLaunch"> Check for updates when Bootleg Claude starts</label>
+        <label><input type="checkbox" id="updOnLaunch"> Check for updates when Chat-Bot starts</label>
         <label><input type="checkbox" id="updAuto"> Install updates automatically when one is found</label>
       </div>
       <div class="upd-actions" id="updActions"></div>
       <div class="upd-list" id="updList"></div>
       <div class="upd-server" id="updServer"></div>
-      <div class="upd-note" id="updNote">The check asks the Mac's Ollama directly, so it compares against the exact build the Mac uses (Apple MLX builds included). Updates only download what changed and apply the next time the model loads. Keep Bootleg Claude open while one downloads.</div>
+      <div class="upd-note" id="updNote">The check asks the Mac's Ollama directly, so it compares against the exact build the Mac uses (Apple MLX builds included). Updates only download what changed and apply the next time the model loads. Keep Chat-Bot open while one downloads.</div>
     </div>
     <div class="tabpane" id="tab-system" style="display:none">
       <div class="modalhead"><b>Research before answering</b></div>
@@ -2346,7 +2346,7 @@ function byId(id){ return document.getElementById(id); }
 function scrollBottom(){ const s=byId('scroll'); s.scrollTop=s.scrollHeight; }
 function ready(){ return window.pywebview && window.pywebview.api; }
 
-const EMPTY_HTML='<div class="empty" id="empty"><h1>Bootleg Claude</h1>'
+const EMPTY_HTML='<div class="empty" id="empty"><h1>Chat-Bot</h1>'
   +'Ask the agent to do something. Watch it think, call tools, and report back.</div>';
 
 // ------------------------------------------------------------- markdown (tiny)
@@ -3256,7 +3256,7 @@ function hostTexts(){
     : 'Checks everything between this PC and the AI models on '+(mac ? 'the Mac' : HOST.label)+', basic to advanced, and stops at the first thing that\'s broken.';
   byId('dscSum').textContent='Chat models in GGUF format — the kind '+hostPoss()+' Ollama can run. 💀 = unfiltered.';
   byId('dscNote').textContent='Downloads go to '+hostWhere()+' and appear in the model picker when they finish (they also show under Updates while downloading). Only public, ungated repos are listed. Sizes marked ⚠ are too big for '+fitPoss()+'; split files aren\'t supported by Ollama.';
-  byId('updNote').textContent='The check asks '+hostPoss()+' Ollama directly, so it compares against the exact build '+hostWhere()+' uses'+(mac ? ' (Apple MLX builds included)' : '')+'. Updates only download what changed and apply the next time the model loads. Keep Bootleg Claude open while one downloads.';
+  byId('updNote').textContent='The check asks '+hostPoss()+' Ollama directly, so it compares against the exact build '+hostWhere()+' uses'+(mac ? ' (Apple MLX builds included)' : '')+'. Updates only download what changed and apply the next time the model loads. Keep Chat-Bot open while one downloads.';
   byId('menuRefresh').title='Re-check what\'s installed on '+hostWhere();
 }
 function closeHostMenu(){ byId('hostmenu').classList.remove('show'); }
@@ -3874,7 +3874,7 @@ function renderSystem(s){
   const t=s.target||HOST;
   ctx.appendChild(srow('Running on', (t.label||'—')+(t.card_text ? ' · '+t.card_text : '')));
   if(t.engine_note) mem.appendChild(el('div','note', t.engine_note));
-  if(t.kind==='local' && t.lazy){ mem.appendChild(el('div','note','Chat isn\'t started on this computer yet — it starts when a model loads, and stops when you close Bootleg Claude.')); return; }
+  if(t.kind==='local' && t.lazy){ mem.appendChild(el('div','note','Chat isn\'t started on this computer yet — it starts when a model loads, and stops when you close Chat-Bot.')); return; }
   if(s.loaded===null){ mem.appendChild(el('div','note', t.kind==='ssh' ? 'Ollama unreachable — open your tunnel, then refresh.' : 'Can\'t reach the models on '+(t.label||'the host')+' — run the troubleshooter.')); return; }
   if(!s.loaded.length){ mem.appendChild(el('div','note','No models currently resident in memory.')); return; }
   let total=0;
@@ -3941,13 +3941,13 @@ window.addEventListener('pywebviewready', function(){
 # traceback to a file and pop a last-resort native message box.
 # --------------------------------------------------------------------------- #
 def _log_dir() -> str:
-    # (Windows %LOCALAPPDATA%\BootlegClaude; macOS ~/Library/Application Support/BootlegClaude;
-    # Linux ~/.local/share/BootlegClaude - osbits)
+    # (Windows %LOCALAPPDATA%\AI Suite; macOS ~/Library/Application Support/AI Suite;
+    # Linux ~/.local/share/AI Suite - osbits)
     try:
         import osbits  # noqa: PLC0415
         d = osbits.app_data_dir()
     except Exception:  # noqa: BLE001 - never let the reporter itself fail
-        d = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "BootlegClaude")
+        d = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "AI Suite")
     try:
         os.makedirs(d, exist_ok=True)
     except OSError:
@@ -3968,10 +3968,10 @@ def _report_fatal(exc_text: str) -> None:
         pass
     # A notice a person sees (Windows: a message box; macOS: a notification; Linux: notify-send
     # when there is one) - never let the reporter itself crash; the log file is the fallback.
-    msg = f"Bootleg Claude failed to start.\n\n{exc_text}\n\nLog: {path}"
+    msg = f"Chat-Bot failed to start.\n\n{exc_text}\n\nLog: {path}"
     try:
         import osbits  # noqa: PLC0415 - lazy; only on the fatal path
-        osbits.tell("Bootleg Claude", msg)
+        osbits.tell("Chat-Bot", msg)
     except Exception:
         sys.stderr.write(exc_text + "\n")
 
@@ -3997,14 +3997,14 @@ def _install_excepthooks() -> None:
 
 
 def _already_running() -> bool:
-    """One Bootleg Claude at a time. Every instance opens (and on close tears
+    """One Chat-Bot at a time. Every instance opens (and on close tears
     down) the same SSH tunnel on TUNNEL_LOCAL_PORT, so a second copy fights the
     first for it and closing either one cuts the other's connection to its host.
     A named Windows mutex (a locked file on macOS / Linux: osbits) lives exactly
     as long as the process holding it."""
     try:
         import osbits  # noqa: PLC0415
-        return not osbits.claim_single("Local\\BootlegClaudeSingleInstance")
+        return not osbits.claim_single(osbits.CHAT_SINGLE)
     except Exception:  # noqa: BLE001 - can't tell: allow it
         return False
 
@@ -4012,7 +4012,7 @@ def _already_running() -> bool:
 def main() -> None:
     if _already_running():
         import osbits  # noqa: PLC0415
-        osbits.tell("Bootleg Claude", f"Bootleg Claude is already open — check {osbits.where_windows_are()}.\n\n"
+        osbits.tell("Chat-Bot", f"Chat-Bot is already open — check {osbits.where_windows_are()}.\n\n"
                                       "Running two copies makes them fight over the connection to the host.")
         return
     default_model = None
@@ -4037,7 +4037,7 @@ def main() -> None:
 
     api = Api(default_model=default_model)
     window = webview.create_window(
-        "Bootleg Claude",
+        "Chat-Bot",
         html=HTML,
         js_api=api,
         width=1040,

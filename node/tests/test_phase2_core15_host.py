@@ -115,8 +115,8 @@ class StopTheSessionsFirstEngine(Base):
         self.stop_while_the_first_start_runs("--all")
 
     def test_p3_8_the_suites_stop_poke_on_the_chat_card(self):
-        """The RTX 4050 also runs chat, so the line can't tell a Stop poke naming only its device from Bootleg
-        Claude's chat engine: the poke's own look at the agent's port map can ("comfy|gpu1")."""
+        """The RTX 4050 also runs chat, so the line can't tell a Stop poke naming only its device from Chat-Bot's
+        chat engine: the poke's own look at the agent's port map can ("comfy|gpu1")."""
         self.stop_kills_the_start()
         self.fake.start_sleep = 2.0
         got = {}

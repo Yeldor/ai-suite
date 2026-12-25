@@ -19,11 +19,11 @@ paramiko>=3.4.0
 # Optional: auto-load a local .env file (config.py reads it at import if present)
 python-dotenv>=1.0.0
 
-# Bootleg Claude desktop GUI (gui.py). On Windows 11 it renders via the built-in
+# Chat-Bot desktop GUI (gui.py). On Windows 11 it renders via the built-in
 # Edge WebView2 runtime — no extra install. Verified with 6.2.1.
 pywebview>=6.0
 
-# Build-only (NOT needed to run the GUI): produce dist\BootlegClaude.exe via
+# Build-only (NOT needed to run the GUI): produce dist\Chat-Bot.exe via
 # build.bat. Kept as an explicit build dependency; build.bat also self-installs.
 pyinstaller>=6.0
 

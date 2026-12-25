@@ -26,7 +26,7 @@ if HERE not in sys.path:
 
 from helpers import Env, WSClient, host, prompt, raw_exchange, req, wait_for  # noqa: E402
 
-SUITE_PID, BOOTLEG_PID, SUITE2_PID = 990001, 990002, 990003     # fake programs (never real pids)
+SUITE_PID, CHATBOT_PID, SUITE2_PID = 990001, 990002, 990003     # fake programs (never real pids)
 
 
 def quiet(fn):
@@ -62,7 +62,7 @@ class Base(unittest.TestCase):
         """What the owner's Suite does on this computer (LocalTransport straight to the agent)."""
         self.fake.live.add(pid)
         return self.fake(["engine-start", "--kind", kind, "--device", device, "--lease-pid", str(pid),
-                          "--lease-role", "owner", "--lease-by", "suite" if pid != BOOTLEG_PID else "bootleg",
+                          "--lease-role", "owner", "--lease-by", "suite" if pid != CHATBOT_PID else "chat-bot",
                           "--lease-label", "Visual Builder"])
 
     def alive(self, port):
@@ -343,23 +343,23 @@ class Leftovers(Base):
         s, _, _, _ = req(self.P, "GET", "/ollama/api/tags", token=self.OWN)
         self.assertEqual(s, 200)
         p_ = self.app._ollama_port
-        bc = self.suite_lease(pid=BOOTLEG_PID, device="gpu1", kind="ollama")   # Bootleg Claude's LlmEngine
+        bc = self.suite_lease(pid=CHATBOT_PID, device="gpu1", kind="ollama")   # Chat-Bot's LlmEngine
         self.assertTrue(bc["already"])
         self.assertEqual(bc["port"], p_)
         self.app.stop("test")
-        self.assertTrue(self.alive(p_), "Bootleg Claude still holds it")
+        self.assertTrue(self.alive(p_), "Chat-Bot still holds it")
         self.assertEqual(self.fake.count("engine-stop"), 0)
-        # and the other way round: Bootleg closes first, then the host: stopped
-        self.fake.live.discard(BOOTLEG_PID)
+        # and the other way round: Chat-Bot closes first, then the host: stopped
+        self.fake.live.discard(CHATBOT_PID)
         r = self.fake(["engine-sweep"])
         self.assertIn(p_, r["stopped"])
 
-    def test_bootleg_closing_keeps_hosts_chat_engine(self):
-        """Manual case 3 of phase 0: Bootleg Claude closes while a guest chats."""
+    def test_chat_bot_closing_keeps_hosts_chat_engine(self):
+        """Manual case 3 of phase 0: Chat-Bot closes while a guest chats."""
         s, _, _, _ = req(self.P, "GET", "/ollama/api/tags", token=self.A)
         p_ = self.app._ollama_port
-        bc = self.suite_lease(pid=BOOTLEG_PID, device="gpu1", kind="ollama")
-        self.fake.live.discard(BOOTLEG_PID)
+        bc = self.suite_lease(pid=CHATBOT_PID, device="gpu1", kind="ollama")
+        self.fake.live.discard(CHATBOT_PID)
         r = self.fake(["engine-release", "--lease", bc["lease"]])
         self.assertEqual(r["stopped"], [])
         s, j, raw, _ = req(self.P, "POST", "/ollama/api/chat", token=self.A,

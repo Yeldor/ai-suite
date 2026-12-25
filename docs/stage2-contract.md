@@ -67,7 +67,7 @@ server. Do NOT start real ComfyUI engines or pull models.
   `http://<host>:<proxy_port>/__aihost_auth?token=<token>&next=/` for the first page load and
   `http://<host>:<proxy_port>` as the origin; no tunnels.
 - nodes.json: nodes of kind "http" {id, label, url, token, host_id}; top-level `"selected": <node id>` = the
-  switcher's choice, shared with Bootleg Claude (stage 3). "This computer" = the local node (kind local).
+  switcher's choice, shared with Chat-Bot (stage 3). "This computer" = the local node (kind local).
 - `discover(timeout=1.5) -> [{name, url, host_id, os}]` (UDP broadcast to 255.255.255.255 + each local IPv4
   subnet broadcast), `pair(url, code, client_name) -> Node` (saves to nodes.json), `forget(node_id)`.
 - Hub: replace the two Visual Builder cards by ONE Visual Builder card + a switcher at the top of the hub:

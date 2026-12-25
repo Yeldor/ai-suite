@@ -1,7 +1,7 @@
 """Troubleshooter: step-by-step checks from "is this PC online" to "does a model
 actually answer", stopping at the first failure with a plain-English diagnosis
-and, where it can be automated, a fix. The steps depend on the host Bootleg
-Claude runs on (host_link):
+and, where it can be automated, a fix. The steps depend on the host Chat-Bot
+runs on (host_link):
 
 This computer (local):
   1 ollama_installed  the Ollama program is on this computer
@@ -181,7 +181,7 @@ class Diagnostics:
         ver = getattr(e, "version", None)
         note = getattr(e, "note", None)
         return f"Running on {card}" + (f" · Ollama {ver}" if ver else "") + (
-            " · stops when Bootleg Claude closes") + (f" · {note}" if note else "")
+            " · stops when Chat-Bot closes") + (f" · {note}" if note else "")
 
     # --- a host on the network ---------------------------------------------- #
     def hello(self):

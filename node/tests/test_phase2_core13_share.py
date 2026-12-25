@@ -217,7 +217,7 @@ class LatePoke(B13):
         self.assertFalse(self.b.turn_wants_engine("gpu0", "a", self.t.id))
 
     def test_core5_guard_another_engines_stop_changes_nothing(self):
-        """GUARD: a "stopped" for some other port (Bootleg Claude's chat engine on that card) isn't this one."""
+        """GUARD: a "stopped" for some other port (Chat-Bot's chat engine on that card) isn't this one."""
         self.b.poke({"port": PORT + 55, "device": "gpu0", "change": "stopped"})
         self.assertIs(self.b.cards["gpu0"].turn, self.t)
         self.assertTrue(self.t.restarting)

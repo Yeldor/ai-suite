@@ -16,7 +16,7 @@ is encrypted, and the app is free for anyone to use, including to make money.
 | Part | What it is | Think of it as |
 |---|---|---|
 | **AI Suite** (the hub) | The window you open first. Tiles for each app, a host picker, setup and sharing controls. | The lobby |
-| **Bootleg Claude** | A chat assistant like Claude or ChatGPT, running on your own models. It can read files, use tools, and look things up on the web. | The front desk clerk |
+| **Chat-Bot** | A chat assistant like Claude or ChatGPT, running on your own models. It can read files, use tools, and look things up on the web. | The front desk clerk |
 | **The browser panel** | A side panel in Edge or Chrome. The same models read the page you're on and do things there for you. | The clerk, sitting next to you |
 | **Ollama** | The engine that runs chat models (Llama, Gemma, Nemotron...). | The clerk's brain |
 | **ComfyUI** | The engine that makes pictures, video and sound. It's a big node editor. | The workshop |
@@ -30,8 +30,8 @@ is encrypted, and the app is free for anyone to use, including to make money.
    your laptop                     your network                    the host (big GPUs)
  ┌─────────────┐                                                ┌──────────────────────┐
  │  AI Suite   │ ──── encrypted (TLS) or SSH ────────────────▶ │ host server          │
- │  Bootleg    │                                                │   ├─ Ollama (chat)    │
- │  Claude     │ ◀─── answers, pictures ─────────────────────── │   ├─ ComfyUI, card 1  │
+ │  Chat-Bot   │                                                │   ├─ Ollama (chat)    │
+ │             │ ◀─── answers, pictures ─────────────────────── │   ├─ ComfyUI, card 1  │
  └─────────────┘                                                │   └─ ComfyUI, card 2  │
                                                                 └──────────────────────┘
  a friend's PC or browser ── encrypted ── with their own guest pass ──▶ (same host)
@@ -78,12 +78,12 @@ Each graphics card is a counter with one worker:
 - A **browser** can join too, with nothing installed. Open the host's address, type the code, and
   press "Open ComfyUI" on a card.
 
-## What happens when you chat with Bootleg Claude
+## What happens when you chat with Chat-Bot
 
 1. You start typing, and the chosen model starts loading in the background, so it's usually ready
    by the time you press Enter.
 2. You can **drop in files and pictures**. Pictures go to a model that can see; if yours can't,
-   Bootleg Claude switches to one that can. PDFs, Word, Excel, PowerPoint, code and text are read as
+   Chat-Bot switches to one that can. PDFs, Word, Excel, PowerPoint, code and text are read as
    text.
 3. If your message asks about something current, it **searches the web first** and reads a few
    pages, so it isn't relying on old memory. This setting is Auto, Always or Off.
@@ -95,7 +95,7 @@ Each graphics card is a counter with one worker:
 
 ## In your browser
 
-- Press **In your browser…** on the Bootleg Claude tile, press Connect, and follow the three steps
+- Press **In your browser…** on the Chat-Bot tile, press Connect, and follow the three steps
   shown there. After that, the AI Suite button in the browser opens a panel next to any page.
 - **Point** at something on the page (or drag a box around it) and pick what should happen, or just
   type what you want.
@@ -134,7 +134,7 @@ Each graphics card is a counter with one worker:
 - **Stays home:** chats, pictures, prompts, files you drop in, settings, and keys.
 - **Goes to the internet:**
   - model downloads, from the Ollama library, Hugging Face or Civitai;
-  - web searches and page reads, when Bootleg Claude researches or uses its web tools;
+  - web searches and page reads, when Chat-Bot researches or uses its web tools;
   - in the browser panel: whatever the page itself loads, as if you had clicked. The page's words go
     only to your own model;
   - the daily update check, which asks GitHub for the newest release.

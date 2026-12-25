@@ -25,7 +25,7 @@ HTTP on <listen>:<port> (JSON unless stated; errors are {"error": "plain English
                                          default, items: [{what, path, count, unit, bytes}], engines, note}],
                                          skipped: [{what, path, why}]}
   POST   /v1/history/delete {groups: [...], confirm: "delete"}   owner: empties those places for good.
-                                         chats: Bootleg Claude's saved chats when this server runs from its
+                                         chats: Chat-Bot's saved chats when this server runs from its
                                          app folder (CONVERSATIONS_DIR, else <app>/conversations: *.json and
                                          files/) and Ollama's ~/.ollama/history; made: ComfyUI's output and
                                          temp folders (<home>/engine-<port> too) and the job lists of the
@@ -92,7 +92,7 @@ P-256 key made on the first start in <home>/tls/, kept; the certificate naming t
 397 days, kept and made again in its last month); plain http from another computer is never served
 (a GET is sent to the same address over https, anything else gets 400). Only this computer itself
 (127.0.0.1, ::1: the owner's own windows, and ssh tunnels, which ssh encrypts) may also speak plain
-http. The AI Suite and Bootleg Claude pin the host's key when they pair (the SHA-256 of the
+http. The AI Suite and Chat-Bot pin the host's key when they pair (the SHA-256 of the
 certificate's public key: hello's tls.pin) and refuse a host whose key changed; browsers warn about
 the self-made certificate once.
 Auth: "Authorization: Bearer <token>" or cookie aihost_token. Requests addressed (Host header) to
@@ -118,7 +118,7 @@ note). Refs lapse after REF_TTL seconds without a request or an open connection.
 is gone the server keeps the engine ready for the owner's keep_warm_minutes (<home>/share.json, as
 the AI Suite reads it; KEEP_WARM_S without it) - none while a full-screen program is up or that can't
 be told - then releases its lease, and the agent stops the engine unless the owner (the AI Suite,
-Bootleg Claude) holds one too. A release the agent couldn't do keeps the hold and is tried again.
+Chat-Bot) holds one too. A release the agent couldn't do keeps the hold and is tried again.
 The server's own chat engine is held the same way (it replaces --owner-pid), for as long as the
 server runs. Other computers never pass lease options (403) and never see the server's lease id.
 The owner's engine-start without lease options gets the server's lease too (and a ref); with lease
@@ -900,7 +900,7 @@ def _history_problem(path: str, protect: list):
 
 
 def _chats_dir():
-    """Where Bootleg Claude keeps its saved chats on this computer, or None when this server doesn't run
+    """Where Chat-Bot keeps its saved chats on this computer, or None when this server doesn't run
     from the app's folder (a host that only shares, like ~/ai-host/node on a Mac)."""
     env = os.environ.get("CONVERSATIONS_DIR")
     if env:
@@ -1636,7 +1636,7 @@ class Holds:
     held while the server runs ("chat"). When nothing holds an engine any more, it is kept ready for
     app.keep_warm_s() seconds (none while a full-screen program is up, or when that can't be told),
     then its lease is given back
-    (engine-release; the agent stops the engine unless someone else - the AI Suite, Bootleg Claude -
+    (engine-release; the agent stops the engine unless someone else - the AI Suite, Chat-Bot -
     holds a lease too). One clock thread sleeps until the next deadline (no polling; with nothing
     due it waits without a time-out). Releases run outside the lock, through app._release_hold.
 
@@ -3947,7 +3947,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if_match = self.headers.get_all("If-Match") or []
         if_none = self.headers.get_all("If-None-Match") or []
         # The check and the write in one step - also against the agent's store-set (the AI Suite and
-        # Bootleg Claude on this computer), which takes the same file lock with the same settings
+        # Chat-Bot on this computer), which takes the same file lock with the same settings
         # (agent.Host._store_lock: <home>/store/<name>.lock, 15 s, stale after 60 s).
         with st.store_lock:
             try:
@@ -4045,7 +4045,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._fail(404, "That isn't available through the host.")
         if c["role"] != "admin" and method == "POST" and sub in CHAT_GATED:
             # (Blocked, chat not allowed for this computer, nobody / only VIPs, sharing paused: plain
-            # words that never say "think" or "tools" - Bootleg Claude would retry without them.)
+            # words that never say "think" or "tools" - Chat-Bot would retry without them.)
             why = self.app.share.chat_refusal(c["id"])
             if why:
                 self._fail(403, why)
@@ -4905,7 +4905,7 @@ class HostServer:
     def _release_engines(self) -> None:
         """On the way out: wait (at most START_WAIT) for engine starts still under way, then give
         back every lease this server holds, with no keep-warm. Engines someone else still holds a
-        lease on (the owner's open windows, Bootleg Claude) keep running; the rest stop."""
+        lease on (the owner's open windows, Chat-Bot) keep running; the rest stop."""
         end = time.monotonic() + START_WAIT
         with self._starts_cond:
             while self._starts > 0:
@@ -5149,7 +5149,7 @@ class HostServer:
 
         cd = _chats_dir()
         if cd:
-            targets.append({"group": "chats", "what": "Bootleg Claude chats", "unit": "chat", "path": cd,
+            targets.append({"group": "chats", "what": "Chat-Bot chats", "unit": "chat", "path": cd,
                             "how": "chats"})
         hist = os.path.join(ollama_dir, "history")
         if os.path.isfile(hist):
@@ -5256,7 +5256,7 @@ class HostServer:
         groups = {
             "chats": {"key": "chats", "title": "Chats", "default": HISTORY_DEFAULT["chats"], "items": [],
                       "engines": 0, "note": None if _chats_dir() else
-                      "Bootleg Claude doesn't run from this computer's AI Suite folder, so its chats aren't kept "
+                      "Chat-Bot doesn't run from this computer's AI Suite folder, so its chats aren't kept "
                       "here: they stay on the computer that runs it."},
             "made": {"key": "made", "title": "Pictures, videos and sounds made here",
                      "default": HISTORY_DEFAULT["made"], "items": [], "engines": len(engines),
@@ -5578,7 +5578,7 @@ class HostServer:
         through the agent once (engine-start --kind ollama with this server's lease: --lease-pid
         <this process> --lease-role host --lease-by host; one start at a time) and held while the
         server runs; on the way out the lease is given back (the engine stops unless another program,
-        such as Bootleg Claude, holds a lease on it too). `failed_gen`: the engine of that generation
+        such as Chat-Bot, holds a lease on it too). `failed_gen`: the engine of that generation
         refused the connection (stopped, or died): it is started again ONCE for all the requests
         that failed with it - also when it comes back on the same port."""
         if not self.own_ollama():

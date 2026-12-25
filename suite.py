@@ -3,12 +3,12 @@
   "Using: <target> ▾"   the switcher at the top: This computer, the Mac Studio (ssh), or
                         a host on the network (paired with a 6-digit code — "Add a host on
                         my network…"). The choice is nodes.json "selected", shared with
-                        Bootleg Claude. Under it, one line of the target's set-up ("RTX 4050
+                        Chat-Bot. Under it, one line of the target's set-up ("RTX 4050
                         → images · RTX 5070 Ti → not shared"). "Host settings" opens the
                         target's own admin page (This computer and ssh hosts — the ones you
                         own), starting its host server (node/host.py) on demand.
-  Bootleg Claude        chat. Launched as its own process (gui.py), exactly as
-                        "Bootleg Claude.bat" does; it keeps its own single-instance guard.
+  Chat-Bot        chat. Launched as its own process (gui.py), exactly as
+                        "Chat-Bot.bat" does; it keeps its own single-instance guard.
   ComfyUI · <target>    the full ComfyUI on the target's engine, in a window here.
   Visual Builder        the catalog of ready-made apps for the target (one window per host).
 
@@ -17,7 +17,7 @@ node/agent.py; this file only asks it to start/stop ComfyUI "engines" (one per
 graphics card) and shows them in windows. Opening a window takes a lease on its
 engine (docs/gpu-sharing.md §5); when the last window using it closes the Suite
 lets go of that lease, and the host stops the engine unless someone else (another
-computer through this computer's host server, Bootleg Claude) still uses it — while
+computer through this computer's host server, Chat-Bot) still uses it — while
 this computer is shared it stays ready a few minutes first. The Stop buttons stop
 it for everyone, after asking when someone else uses it. Every engine is stopped
 when the Suite exits, and engines orphaned by a crash are stopped at start-up —
@@ -310,7 +310,7 @@ class SuiteApi:
         if not node_id:
             return compute_nodes.get_selected()
         n = self._nodes.get(node_id)
-        if n is None:                        # paired from Bootleg Claude meanwhile?
+        if n is None:                        # paired from Chat-Bot meanwhile?
             n = compute_nodes.sync_nodes().get(node_id)
         return n
 
@@ -335,7 +335,7 @@ class SuiteApi:
         """Stop this computer's host server (if this Suite started it), giving it HOST_STOP_WAIT to
         hand back the engines it held for other computers, then sweep: an engine it still held
         when it ended (or crashed) stops unless someone's live lease holds it — never the Suite's
-        or Bootleg Claude's, never the Mac's Ollama app, never one recorded without leases (older
+        or Chat-Bot's, never the Mac's Ollama app, never one recorded without leases (older
         callers; only engine-stop ends those). An adopted ComfyUI (the Mac's start.sh one) that
         has leases is swept like any other once none of them is live (engine-sweep). then_share:
         start it again with that network setting (the Host settings window still needs it)."""
@@ -472,7 +472,7 @@ class SuiteApi:
         but one made for it): no ssh at all, and the page shows no Mac line."""
         if not str(_mac().get("host") or "").strip():
             return {"online": False, "no_mac": True, "comfy_state": "stopped",
-                    "chat_open": _mutex_exists("Local\\BootlegClaudeSingleInstance")}
+                    "chat_open": _mutex_exists(osbits.CHAT_SINGLE)}
         code, out, err = self._ssh(
             "curl -s -m 3 localhost:11434/api/tags; echo; echo '@@SPLIT@@';"
             "curl -s -m 3 localhost:11434/api/ps; echo; echo '@@SPLIT@@';"
@@ -480,7 +480,7 @@ class SuiteApi:
             "memory_pressure 2>/dev/null | tail -1", timeout=15)
         comfy_state = self._mac_engine_state()
         st = {"online": code == 0 and "@@SPLIT@@" in out, "chat_open": _mutex_exists(
-              "Local\\BootlegClaudeSingleInstance"), "comfy_state": comfy_state}
+              osbits.CHAT_SINGLE), "comfy_state": comfy_state}
         if not st["online"]:
             st["error"] = (err or "no answer").strip()[:200]
             return st
@@ -512,7 +512,7 @@ class SuiteApi:
 
     @_safe(_FAIL)
     def open_chat(self) -> dict:
-        if _mutex_exists("Local\\BootlegClaudeSingleInstance"):
+        if _mutex_exists(osbits.CHAT_SINGLE):
             return {"ok": True, "already": True}
         py = osbits.venv_python(APP_DIR, windowed=True)
         subprocess.Popen([py, os.path.join(APP_DIR, "gui.py")], cwd=APP_DIR,
@@ -594,13 +594,13 @@ class SuiteApi:
              cfg.get("output_dir") or (os.path.join(comfy, "output") if comfy else "")),
             ("image_models", "Image models", "What Visual Builder and ComfyUI download (checkpoints, LoRAs, …)",
              cfg.get("image_models") or (os.path.join(comfy, "models") if comfy else "")),
-            ("chat_models", "Chat models", "Ollama’s models (Bootleg Claude)", chat_models),
-            ("chats", "Bootleg Claude chats", "Your saved conversations",
+            ("chat_models", "Chat models", "Ollama’s models (Chat-Bot)", chat_models),
+            ("chats", "Chat-Bot chats", "Your saved conversations",
              os.path.abspath(os.environ.get("CONVERSATIONS_DIR") or os.path.join(APP_DIR, "conversations"))),
             ("comfyui", "ComfyUI itself", "The ComfyUI program this computer runs", comfy),
             ("host", "Sharing and host data", "Paired computers, the owner key, the line, downloads in progress",
              os.path.abspath(os.path.expanduser(home))),
-            ("logs", "Logs", "What AI Suite and Bootleg Claude write down while they run", osbits.app_data_dir(create=False)),
+            ("logs", "Logs", "What AI Suite and Chat-Bot write down while they run", osbits.app_data_dir(create=False)),
             ("app", "AI Suite itself", "This app’s own folder", APP_DIR),
         ]
         return [{"key": k, "label": lab, "what": what, "path": p, "exists": bool(p) and os.path.isdir(p)}
@@ -795,7 +795,7 @@ class SuiteApi:
 
     @_safe(_FAIL)
     def select_target(self, node_id: str) -> dict:
-        """The switcher's choice: what the ComfyUI and Visual Builder cards (and Bootleg Claude) use."""
+        """The switcher's choice: what the ComfyUI and Visual Builder cards (and Chat-Bot) use."""
         node = compute_nodes.set_selected(node_id or "")
         if node is None:
             msg = "That host isn't set up any more."
@@ -1307,7 +1307,7 @@ class SuiteApi:
 
     def _ask_first(self, node, engines, port=None):
         """Before a Stop stops a host's engines for everyone: who else uses them, as a question
-        ("Bootleg Claude is using it — stop it for everyone?"), or None when nobody else does (or
+        ("Chat-Bot is using it — stop it for everyone?"), or None when nobody else does (or
         the host can't say). LAN hosts: never asked — a Stop there only lets go of this
         computer's own use. port: a ComfyUI running there with no Engine here (the Mac's)."""
         if node.kind == "http":
@@ -2693,8 +2693,8 @@ class SuiteApi:
         """Stop the ComfyUI engines recorded on a local host (orphans of a crash, or a start
         whose answer timed out) — a forced stop, whoever holds a lease: no ComfyUI lease can
         outlive the Suite. `engine-stop --all --kind comfy` stops ComfyUI engines plus chat
-        engines whose client process has gone (orphans), never Bootleg Claude's live private
-        Ollama (its lease belongs to a running process; Bootleg Claude lets go of it on close)."""
+        engines whose client process has gone (orphans), never Chat-Bot's live private
+        Ollama (its lease belongs to a running process; Chat-Bot lets go of it on close)."""
         r = n.run("engine-stop", "--all", "--kind", "comfy", timeout=90)
         refused = compute_nodes.stop_refusal(r)
         if refused:
@@ -3337,7 +3337,7 @@ def _install_download_routing() -> bool:
 
 
 def _themes_js() -> str:
-    """Reuse Bootleg Claude's palettes so the Suite wears the same theme."""
+    """Reuse Chat-Bot's palettes so the Suite wears the same theme."""
     import gui
     m = re.search(r"const THEME_VARS=.*?\n(const THEMES=\{.*?\n\};)", gui.HTML, re.S)
     head = re.search(r"const THEME_VARS=\[.*?\];", gui.HTML, re.S)
@@ -3482,7 +3482,7 @@ HTML = r"""
 <div class="cards">
   <div class="card">
     <div class="ic">💬</div>
-    <h2>Bootleg Claude</h2>
+    <h2>Chat-Bot</h2>
     <div class="what">Chat with local AI models — tools, files, web search, effort scale.</div>
     <div class="facts" id="chatFacts">…</div>
     <div class="row"><button class="go" id="chatBtn" onclick="openChat()">Open</button>
@@ -3632,7 +3632,7 @@ HTML = r"""
         name, system and version.</li>
       <li><b>Paired computers can</b> make pictures on your cards (taking turns), chat with your chat models, and
         download image models here (you can turn that off in Host settings › Settings). They share this computer’s
-        Bootleg Claude axioms, dogmas and look, and can change them. ComfyUI’s page also shows them what ComfyUI
+        Chat-Bot axioms, dogmas and look, and can change them. ComfyUI’s page also shows them what ComfyUI
         has made on a card, your pictures included.</li>
       <li><b>They can’t</b> browse your files, read your chats, change this host’s settings, or add or remove chat
         models.</li>
@@ -3808,7 +3808,7 @@ function openComfy(card){
   });
 }
 // Stop stops ComfyUI for everyone. When someone else uses it, the first press only asks
-// ("Bootleg Claude is using it — stop it for everyone?"); pressing again within 8 s stops it.
+// ("Chat-Bot is using it — stop it for everyone?"); pressing again within 8 s stops it.
 function disarmStop(b){ clearTimeout(b._t); b._armed=0; b.classList.remove('armed'); b.textContent='Stop'; }
 function askStop(b, call, stateId){
   const id=SEL;

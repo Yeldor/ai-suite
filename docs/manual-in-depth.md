@@ -21,7 +21,7 @@ Conventions used here:
 1. What the AI Suite is, in one page
 2. Glossary
 3. Installing, first start, editions, folders, ports
-4. Bootleg Claude in depth
+4. Chat-Bot in depth
 5. Pictures: ComfyUI and Visual Builder
 6. Hosts and clients
 7. Sharing graphics cards
@@ -44,7 +44,7 @@ It has three parts that you open from one window, the **hub**:
 
 | Part | What it does | What it needs |
 |---|---|---|
-| **Bootleg Claude** | A chat agent in the style of Anthropic's Claude, running on open models through Ollama. It can read files, look things up on the web, run commands (with your permission), and work in a project folder. | Ollama with at least one chat model, on this computer or on a host. |
+| **Chat-Bot** | A chat agent in the style of Anthropic's Claude, running on open models through Ollama. It can read files, look things up on the web, run commands (with your permission), and work in a project folder. | Ollama with at least one chat model, on this computer or on a host. |
 | **ComfyUI** | The full ComfyUI node editor for making pictures, video and sound. | ComfyUI installed on this computer or on a host. |
 | **Visual Builder** | ComfyUI's own templates (250+ of them) turned into simple one-screen apps: fill in a prompt, press Run. It downloads the model files a template needs. | Same as ComfyUI. |
 
@@ -64,7 +64,7 @@ Behind those three parts sits a **host / client** system:
            CLIENTS                                         HOSTS
  ┌───────────────────────────┐                ┌─────────────────────────────────────┐
  │ AI Suite hub (suite.py)   │   local:       │ host agent (node/agent.py)          │
- │  ├ Bootleg Claude (gui.py)│   subprocess   │  ├ finds graphics cards (gpus.py)   │
+ │  ├ Chat-Bot       (gui.py)│   subprocess   │  ├ finds graphics cards (gpus.py)   │
  │  ├ ComfyUI windows        │ ─────────────▶ │  ├ ComfyUI "engines", one per card  │
  │  └ Visual Builder         │   ssh:         │  ├ Ollama chat engines              │
  │                           │   ssh + tunnels│  └ model downloads                  │
@@ -97,10 +97,10 @@ Two promises shape the whole design:
 
 | Term | Meaning |
 |---|---|
-| **AI Suite** | The whole program: the hub plus Bootleg Claude, ComfyUI windows and Visual Builder. |
+| **AI Suite** | The whole program: the hub plus Chat-Bot, ComfyUI windows and Visual Builder. |
 | **Hub** | The AI Suite's main window (`suite.py`). It shows three tiles and a "Using:" switcher. |
-| **Bootleg Claude** | The chat agent (`gui.py`). It is a local, Claude-style agent. It is not Claude and is told never to claim to be. |
-| **Ollama** | A free program that runs open chat models (LLMs) and serves them over a local HTTP API (default port 11434). Bootleg Claude talks to Ollama. |
+| **Chat-Bot** | The chat agent (`gui.py`). It is a local, Claude-style agent. It is not Claude and is told never to claim to be. |
+| **Ollama** | A free program that runs open chat models (LLMs) and serves them over a local HTTP API (default port 11434). Chat-Bot talks to Ollama. |
 | **ComfyUI** | A free, node-based program for image, video and audio generation. It runs a local web server (default port 8188) and a web page. |
 | **Visual Builder** | The AI Suite's catalog of ComfyUI templates, opened as simple "App Mode" apps. |
 | **Model** | The trained weights an AI program loads. Chat models are usually GGUF files in Ollama's folder. Image models are files in ComfyUI's `models` folder. |
@@ -111,7 +111,7 @@ Two promises shape the whole design:
 | **Host** | A computer that owns models and cards and runs the host agent. |
 | **Client** | A computer that uses a host. Every AI Suite is a client. |
 | **Node** | The client's record of one host (in `nodes.json`). |
-| **Target** | The host the whole Suite currently works on. The hub calls it "Using:", Bootleg Claude calls it "Running on:". Both share one setting. |
+| **Target** | The host the whole Suite currently works on. The hub calls it "Using:", Chat-Bot calls it "Running on:". Both share one setting. |
 | **Host agent** | `node/agent.py`. A standard-library Python program that runs on the host. It answers one JSON object per command. |
 | **Host server** | `node/host.py`. The network face of a host: an HTTP(S) API, the card doors, the chat proxy, discovery, the line. |
 | **Host home** | The host's data folder, `~/ai-host` by default. |
@@ -144,10 +144,10 @@ Two promises shape the whole design:
 | **SSH / SSH tunnel** | Secure Shell: an encrypted remote login. A tunnel forwards a local port to a port on the remote computer through that encrypted link. |
 | **Loopback** | The computer talking to itself: `127.0.0.1` or `::1`. Loopback traffic never touches the network. |
 | **Private network / LAN** | Home and office address ranges (10.x, 172.16–31.x, 192.168.x, link-local, and their IPv6 forms). The host answers only these. |
-| **Effort** | Bootleg Claude's low / medium / high / extra high / max scale for how hard the model works. |
+| **Effort** | Chat-Bot's low / medium / high / extra high / max scale for how hard the model works. |
 | **Thinking** | Some models can "think" (reason in hidden text) before answering. Effort maps onto each model's thinking levels. |
 | **Context window** | How much text (in tokens) a model can hold at once. |
-| **Permission mode** | Bootleg Claude's plan / approve / bypass setting for tool calls. |
+| **Permission mode** | Chat-Bot's plan / approve / bypass setting for tool calls. |
 | **Tool** | An action the chat model can request: read a file, run a command, search the web, and so on. |
 | **Axioms / Dogmas** | Axioms are the built-in behavior rules. Dogmas are your own standing instructions. Both go into every chat and are stored on the host. |
 | **Store** | A host's small text storage for axioms, dogmas, prefs and theme (`<host home>/store/`). |
@@ -173,7 +173,7 @@ Two promises shape the whole design:
 
 | Edition | File name | What's in it | Who it's for |
 |---|---|---|---|
-| **Full** | `AI-Suite-<date>.zip` | The hub, Bootleg Claude, Visual Builder, the host parts | Most people |
+| **Full** | `AI-Suite-<date>.zip` | The hub, Chat-Bot, Visual Builder, the host parts | Most people |
 | **Host-only** | `AI-Suite-host-<date>.zip` | Only "Start host" and the host server | A computer that only lends its cards; no app window |
 | **Ready to run** | `AI-Suite[-host]-<date>-<System>.zip` where System is `Windows`, `Mac-Apple-chip`, `Mac-Intel` or `Linux` | Either edition plus its own Python 3.12 and all libraries | A computer with no Python or no internet |
 
@@ -223,7 +223,7 @@ The main packages in `requirements.txt` and why they are there:
 | Package | Used for |
 |---|---|
 | `pywebview` | The app windows (Edge WebView2 on Windows, WebKit on macOS, Qt or GTK on Linux) |
-| `requests` | Bootleg Claude's streaming chat with Ollama |
+| `requests` | Chat-Bot's streaming chat with Ollama |
 | `ddgs`, `trafilatura` | Web search and reading web pages |
 | `pypdf`, `pillow` | Reading dropped PDFs and pictures |
 | `paramiko` | The `ssh_exec` chat tool |
@@ -267,11 +267,11 @@ personal ever goes into an install zip or a release.
 |---|---|
 | `.env` | Optional settings: an SSH Mac (`MAC_SSH_*`), an SSH server for the `ssh_exec` tool, model and context defaults. Copy `.env.example` to start. |
 | `nodes.json` | The hosts this computer knows, their addresses, guest keys and pinned TLS keys, and which one is selected. |
-| `prefs.json` | Bootleg Claude preferences: effort, research mode, remembered models, the vision model. |
+| `prefs.json` | Chat-Bot preferences: effort, research mode, remembered models, the vision model. |
 | `theme.json` | The chosen color theme. |
 | `browser_native.json` | Windows: tells a connected browser where the panel's helper is (section 4.14). |
 | `firstrun.json` | The welcome panel was answered. |
-| `conversations/` | Bootleg Claude's chats (one JSON per chat) and `conversations/files/<chat>/` for pictures. |
+| `conversations/` | Chat-Bot's chats (one JSON per chat) and `conversations/files/<chat>/` for pictures. |
 | `workspace/`, `workspace_root.txt` | The default sandbox folder for file tools, and the project folder you last opened. |
 | `axioms.txt`, `agent_dogmas.txt` | Local seed copies of axioms and dogmas (the real ones live on the host). |
 | `model_speeds.<host>.json`, `model_loads.<host>.json` | Learned speeds and load times per host. |
@@ -281,9 +281,9 @@ personal ever goes into an install zip or a release.
 
 | System | Folder |
 |---|---|
-| Windows | `%LOCALAPPDATA%\BootlegClaude` (for example `C:\Users\<you>\AppData\Local\BootlegClaude`) |
-| macOS | `~/Library/Application Support/BootlegClaude` |
-| Linux | `$XDG_DATA_HOME/BootlegClaude` (usually `~/.local/share/BootlegClaude`) |
+| Windows | `%LOCALAPPDATA%\AI Suite` (for example `C:\Users\<you>\AppData\Local\AI Suite`) |
+| macOS | `~/Library/Application Support/AI Suite` |
+| Linux | `$XDG_DATA_HOME/AI Suite` (usually `~/.local/share/AI Suite`) |
 
 It holds `nodes.log` (host connections), other logs, `unofficial_ok.json` (agreements for modified
 copies), `update_check.json` (last update check), single-instance lock files on macOS and Linux,
@@ -365,7 +365,7 @@ download from then on lands there:
 
 ---
 
-## 4. Bootleg Claude in depth
+## 4. Chat-Bot in depth
 
 ### 4.1 The window
 
@@ -377,19 +377,19 @@ download from then on lands there:
   picker ("fastest first"), and Send / Stop.
 - **Banner:** appears when the models can't be reached, with Troubleshoot, Retry and Dismiss.
 
-Only one Bootleg Claude can run at a time (a single-instance lock). If one is already open, the
+Only one Chat-Bot can run at a time (a single-instance lock). If one is already open, the
 hub's "Open" button doesn't start a second.
 
 ### 4.2 Where chat runs
 
-Bootleg Claude chats on the **target** host. The hub's "Using:" switcher and Bootleg Claude's
+Chat-Bot chats on the **target** host. The hub's "Using:" switcher and Chat-Bot's
 "Running on:" switcher read and write the same setting (`"selected"` in `nodes.json`).
 `host_link.py` is the one place that knows the target. Every request to Ollama goes through
 `host_link.ollama_base()` and `ollama_headers()`.
 
 | Target kind | How chat reaches Ollama | Started / stopped by |
 |---|---|---|
-| **local** (This computer) | A private `ollama serve` bound to the host's chat card, on `127.0.0.1:11500+`. | Started lazily on the first model load. Bootleg Claude holds a lease; when you switch away or close, the lease is released and the engine stops unless another program still holds one. |
+| **local** (This computer) | A private `ollama serve` bound to the host's chat card, on `127.0.0.1:11500+`. | Started lazily on the first model load. Chat-Bot holds a lease; when you switch away or close, the lease is released and the engine stops unless another program still holds one. |
 | **ssh** (an SSH Mac) | An SSH tunnel from this computer's `127.0.0.1:11435` to the Mac's Ollama app on `127.0.0.1:11434`. | The tunnel opens on launch or when you switch to the Mac (`AUTO_TUNNEL`), and closes when you leave. The Mac's Ollama app is never stopped. |
 | **http** (a paired LAN host) | The host's `/ollama` proxy, through this computer's pinned TLS relay, with `Authorization: Bearer <guest key>`. | The host runs its own chat engine. |
 
@@ -419,7 +419,7 @@ Host settings › Graphics cards. By default that is every usable card, biggest 
   chat card with 8 GB or less gets 8192, and 12 GB or less gets 16384, so the model and its context
   fit on the card. History is trimmed on a copy, never on the saved chat, to fit what the model
   can hold. The trimming is deliberately conservative (it assumes 3.5 characters per token).
-- **Native API.** Bootleg Claude uses Ollama's native `/api/chat` with streaming (NDJSON), not the
+- **Native API.** Chat-Bot uses Ollama's native `/api/chat` with streaming (NDJSON), not the
   OpenAI-compatible `/v1`. The native API honors the context size and the `think` setting, and
   its last chunk carries real token counts for the meter.
 
@@ -449,7 +449,7 @@ models that cannot think.
 2. You press Enter. The page sends the text, a run id and any attachments to Python. The work runs
    on a background thread so the window never freezes.
 3. **Attachments** are read (section 4.8). If pictures are attached and the selected model can't
-   see, Bootleg Claude switches to a vision model for this message and says so in the run's log.
+   see, Chat-Bot switches to a vision model for this message and says so in the run's log.
 4. The model is loaded if it still isn't.
 5. **Research** runs if it is on (section 4.7). Its notes are added to the conversation.
 6. The **agent loop** starts. For each step, up to the effort's step budget:
@@ -509,7 +509,7 @@ run, so switching folders mid-run can't redirect a running task.
 
 **Important limit.** The classifier and denylist are a speed bump, not a security boundary. A
 shell command can be disguised in ways no regular expression catches. The real boundary is the
-operating system account Bootleg Claude runs under. Do not rely on **bypass** for containment.
+operating system account Chat-Bot runs under. Do not rely on **bypass** for containment.
 
 **Web safety.** `web_fetch` refuses any address that resolves to a private, loopback or link-local
 address (including cloud metadata addresses), pins the checked address for the connection, and
@@ -545,7 +545,7 @@ message and 40 MB per file.
 
 | Kind | What happens |
 |---|---|
-| Pictures (PNG, JPEG, GIF, WebP, BMP, AVIF, ICO) | The page shrinks them so the longest side is at most 1568 pixels and re-encodes them as PNG (screenshots) or JPEG (photos). They go to the model as images, so **only vision models see them**. If the selected model can't see, Bootleg Claude switches to the vision model you last picked, or the fastest suitable one, for that message. |
+| Pictures (PNG, JPEG, GIF, WebP, BMP, AVIF, ICO) | The page shrinks them so the longest side is at most 1568 pixels and re-encodes them as PNG (screenshots) or JPEG (photos). They go to the model as images, so **only vision models see them**. If the selected model can't see, Chat-Bot switches to the vision model you last picked, or the fastest suitable one, for that message. |
 | PDF | The text of every page (pypdf). A scanned PDF with no text layer is sent as up to 10 page pictures instead. |
 | Word `.docx`, Excel `.xlsx`, PowerPoint `.pptx` | Text read straight from the file's XML. |
 | Text and code (anything that decodes as text) | Read as text. |
@@ -558,7 +558,7 @@ Pictures are saved as files next to the chat (`conversations/files/<chat>/`), no
 
 Stop does two things at once: it signals the run to end (at the next safe point, mid-stream, or by
 killing a running shell command and its children), and it denies any open approval card. If a
-tool call was cut off, Bootleg Claude records a "cancelled" result for it so the saved chat stays
+tool call was cut off, Chat-Bot records a "cancelled" result for it so the saved chat stays
 valid. Then the message you sent goes **back into the message box** with its attachments, ready to
 edit and resend. This only happens when the box is empty, so nothing you typed since is ever
 overwritten.
@@ -579,7 +579,7 @@ never sent to a host for storage. (They are, of course, sent to the host's chat 
 | **Axioms** | The built-in behavior rules. Editable, with a "Revert to original axioms" button. |
 | **Themes** | Color themes and custom colors (saved in `theme.json`; the hub uses the same palette). |
 | **System** | Research before answering (Auto / Always / Off), a button to run the troubleshooter, the context window, and the models in memory. |
-| **Updates** | Checks which installed chat models have a newer build, and pulls them with progress. Options: check when Bootleg Claude starts, install automatically. Also shows the host's Ollama version and the latest Ollama release. |
+| **Updates** | Checks which installed chat models have a newer build, and pulls them with progress. Options: check when Chat-Bot starts, install automatically. Also shows the host's Ollama version and the latest Ollama release. |
 | **Discover** | Searches Hugging Face for GGUF chat models (Trending, New this month, Most downloaded, Most liked), lists each repo's sizes with a recommended one that fits the host's memory, and downloads through the Updates queue. |
 
 **Where dogmas and axioms live.** On the **host**, in its store, not on the client. So every
@@ -589,7 +589,7 @@ compare-and-swap: a save names the version it edited, and if another computer ch
 between, the save is refused and the newer text comes back. While a host can't be reached, the
 local files are a read-only fallback.
 
-**How model updates are checked.** Bootleg Claude asks the host's Ollama to start a real pull of
+**How model updates are checked.** Chat-Bot asks the host's Ollama to start a real pull of
 each model and reads only the first report. An up-to-date model reports every layer complete. A
 model with a new build reports a layer still to download; the check closes the connection right
 there, so nothing changes. This compares against the exact build the host uses, including Apple
@@ -639,7 +639,7 @@ Google's terms.
 A side panel for Chromium browsers (Edge, Chrome, Brave, Vivaldi, Chromium; version 120 or newer) in
 which the model you have loaded reads the page you are on and acts on it.
 
-**Setting it up.** On the hub's Bootleg Claude tile press **In your browser…**:
+**Setting it up.** On the hub's Chat-Bot tile press **In your browser…**:
 
 1. **Connect** registers the helper for each browser found (native messaging). On Windows that is one
    registry value per browser under `HKEY_CURRENT_USER` that points at `browser_native.json`; on
@@ -656,11 +656,11 @@ window next to it offers a few things to do, some of them thought up by the mode
 picked.
 
 **Host and model.** It uses the host the AI Suite is on, and the model that is loaded there, else the
-one Bootleg Claude used last. The top of the panel changes either one, and the effort, only for the
+one Chat-Bot used last. The top of the panel changes either one, and the effort, only for the
 panel (`browser_host`, `browser_model`, `browser_effort` in `prefs.json`). A model that can't use
 tools can read the page but not act on it.
 
-**Which model.** 💀 marks unfiltered models, as in Bootleg Claude. *Good at this* marks the ones that
+**Which model.** 💀 marks unfiltered models, as in Chat-Bot. *Good at this* marks the ones that
 finished every multi-step test task here: Flint, Nemotron 3.5 Lightning and Nemotron 3.5 Bolt, at about
 1 to 2 seconds a step on the Mac. Gemma 4 (abliterated) answers questions about a page well, but loses the thread on busy pages, even
 with the thinking the panel turns on for it. Any model can still pick the wrong one of many similar
@@ -683,7 +683,7 @@ limits. The question is asked again for every task: "Allow all on this site" end
 
 **How it works.** The panel starts `browser_host.py` and talks to it over its standard input and
 output. It opens no port, only this extension's ID may start it, and it ends when the panel closes.
-It reaches the host the way Bootleg Claude does (section 4.2), with an SSH tunnel of its own when the
+It reaches the host the way Chat-Bot does (section 4.2), with an SSH tunnel of its own when the
 host is an SSH Mac. For each step the model gets the controls and words on the screen as numbered
 lines, the newest view only, and answers with one action. Clicks and keys are real ones, sent through
 the browser's debugging interface, which is why the browser shows a bar saying that AI Suite is
@@ -1081,7 +1081,7 @@ These decide when an engine may stop. They are what make "nothing keeps running"
 doesn't kill the owner's work" both true.
 
 - Every process that needs an engine adds a **lease** to `engines.json`: the hub (one per engine),
-  Bootleg Claude (its chat engine), the host server (one per engine it serves), and the hub on an
+  Chat-Bot (its chat engine), the host server (one per engine it serves), and the hub on an
   SSH host (a named lease that expires after 12 hours unless renewed).
 - A process lease is live while that process lives. Named and warm leases are live until they expire.
 - **Releasing** a lease stops the engine only if no live lease is left.
@@ -1319,7 +1319,7 @@ Host settings › Settings › **Delete all history** (owner only). It empties, 
 
 | Group | Default | What |
 |---|---|---|
-| **Chats** | on | Bootleg Claude's saved chats and their pictures, when this host server runs from the same app folder; and Ollama's own `~/.ollama/history` |
+| **Chats** | on | Chat-Bot's saved chats and their pictures, when this host server runs from the same app folder; and Ollama's own `~/.ollama/history` |
 | **Pictures, videos and sounds made here** | on | ComfyUI's output and temp folders (including each extra engine's), and the job lists of running picture engines |
 | **Pictures uploaded to work from** | off | ComfyUI's `input` folder |
 
@@ -1401,7 +1401,7 @@ for its own system with no internet. Approximate sizes: Windows 51 MB, Mac 66 MB
 
 ### 10.4 Official, author, or modified (official.py)
 
-At start, the hub, Bootleg Claude and Start host check whether this copy is the original:
+At start, the hub, Chat-Bot and Start host check whether this copy is the original:
 
 | Status | Meaning | What you see |
 |---|---|---|
@@ -1417,7 +1417,7 @@ Details:
   SHA-256 of the zip's other files, and an ECDSA P-256 signature over all of that. The public half
   of the author's key is built into `official.py`. The private half never leaves the author's computer.
 - A **modified** copy shows "This isn't the original AI Suite" with **Quit** and **I understand
-  this isn't the original**. In the hub and Bootleg Claude it is a dialog. In Start host it is a
+  this isn't the original**. In the hub and Chat-Bot it is a dialog. In Start host it is a
   console question: type `yes`. If no console can be asked, it stops and says to start it once in
   a window.
 - The agreement is remembered for **that exact set of files** (a fingerprint over their names and
@@ -1532,7 +1532,7 @@ Code, docs and tests are in git; personal settings, keys, chats and builds are n
 
 ### 11.6 Chat model updates are separate
 
-Updating the AI Suite never updates models. Chat models update from Bootleg Claude's Settings ›
+Updating the AI Suite never updates models. Chat models update from Chat-Bot's Settings ›
 Updates (section 4.11). Ollama and ComfyUI themselves are updated with their own installers.
 
 ---
@@ -1556,7 +1556,7 @@ Updates (section 4.11). Ollama and ComfyUI themselves are updated with their own
 | "This computer isn't paired with this host" | The owner removed it, or `nodes.json` lost the key | Pair again |
 | "This host only answers computers on its own private network" | The client's address isn't private (VPN, public IP) | Connect from the same LAN |
 | "This host only answers requests addressed to its IP address..." (421) | Used a router's DNS name | Use the IP address or the `.local` name |
-| Bootleg Claude: "Can't reach the AI models" banner | Ollama or the link to it is down | Click Troubleshoot (4.12) |
+| Chat-Bot: "Can't reach the AI models" banner | Ollama or the link to it is down | Click Troubleshoot (4.12) |
 | "Ollama isn't installed on <host> — get it from ollama.com" | No Ollama found | Install Ollama, or set its path (`ollama_bin` in the host's `node.json`) |
 | Model list empty | No models on the host | Pull one (Settings › Discover, or Host settings › Chat models) |
 | A model never finishes loading | Too big for the card; or a cold load of a very large model | Pick a smaller model or quantization; the first load of a large model can take minutes |
@@ -1611,7 +1611,7 @@ Ollama can too, but slowly.
 Yes. Pair with a host that has them.
 
 **Can a guest see my chats?**
-No. Chats are stored on the computer that runs Bootleg Claude. A guest chatting on your host sends
+No. Chats are stored on the computer that runs Chat-Bot. A guest chatting on your host sends
 its messages through your host's chat engine; they aren't stored on the host (Ollama's own CLI
 history aside). Guests do share the host's dogmas and axioms.
 
@@ -1632,7 +1632,7 @@ computers (waiting for starts under way). Their connections end. Nothing keeps r
 An SSH host's host server may keep running there between sessions, listening on its own `127.0.0.1`
 only. Engines started for the PC are held by named leases that expire, and the PC releases them on exit.
 
-**Why "Bootleg Claude"?**
+**Why "Chat-Bot"?**
 It is a local homage to Anthropic's Claude: it behaves in that style on open models. It is not
 Claude, isn't made by Anthropic, and is told to say so if asked.
 
@@ -1658,7 +1658,7 @@ each must Remove the host and pair again.
 
 **Is the AI Suite a security boundary for running agents?**
 No. Permission modes and the denylist slow down mistakes; they don't contain a determined attack.
-Run Bootleg Claude under an account that can't reach anything you can't afford to lose, and avoid
+Run Chat-Bot under an account that can't reach anything you can't afford to lose, and avoid
 bypass mode with untrusted content.
 
 **Is my copy the original?**

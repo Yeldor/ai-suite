@@ -166,7 +166,7 @@ Do not touch other files. `import vb_common` via `sys.path.insert(0, os.path.joi
   `open_app(name, title, outputs, app)` → suite._open_template_app(node, ...) and returns {ok} or
   {ok:false, message}. Remove the local guess_folder/FOLDERS copies in favour of vb_common.
 - `suite.py`:
-  * Hub: 4 cards (Bootleg Claude, ComfyUI [Mac], Visual Builder [Mac], Visual Builder · This PC). The local card
+  * Hub: 4 cards (Chat-Bot, ComfyUI [Mac], Visual Builder [Mac], Visual Builder · This PC). The local card
     has a GPU `<select>` filled from `SuiteApi.node_gpus("pc")` (label like "RTX 5070 Ti · 16 GB",
     "+ · 9 GB in use" when memory_used is high, unusable ones disabled with `why` as title) and calls
     `set_node_device("pc", id)`. Cards: `open_builder(node_id)`. Window ~1240 wide.
@@ -185,7 +185,7 @@ Do not touch other files. `import vb_common` via `sys.path.insert(0, os.path.joi
     `node.run("add", url, "auto")` in a thread, then show a short toast in that window via evaluate_js
     ("Downloading <file> to <node label> — see Visual Builder › Models"). Other new-window links keep the default
     behaviour. Set `webview.settings['ALLOW_DOWNLOADS'] = True` so generated images/videos can be saved.
-  * Keep everything else (Bootleg Claude launch, Mac status, theme, mutex) working. Replace start.sh/stop.sh use
+  * Keep everything else (Chat-Bot launch, Mac status, theme, mutex) working. Replace start.sh/stop.sh use
     with the node engine API.
 Test PART B without opening GUI windows: `python -c` imports, `load_nodes()`, pc node `run("info")`,
 `gpus()`; ssh node `run("info")` will fail until the agent is deployed — that is fine, but do not deploy it

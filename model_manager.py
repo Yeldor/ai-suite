@@ -280,7 +280,7 @@ class ModelManager:
 
     # --- the host (target) ------------------------------------------------- #
     def retarget(self, registry: mr.ModelRegistry) -> Optional[str]:
-        """Bootleg Claude moved to another host: use that host's catalog. History
+        """Chat-Bot moved to another host: use that host's catalog. History
         (the open conversation) is untouched. The active model becomes the one last
         used on that host, else the current one if that host has it, else the usual
         default. Brains are rebuilt (each host reports its own context windows and

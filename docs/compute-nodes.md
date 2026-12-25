@@ -4,8 +4,8 @@
 - A **host node** has the models and the GPUs. The **host edition** downloads LLMs and image models and
   configures which video card is used for what (e.g. the RTX 4050 for AI while the RTX 5070 Ti stays free for
   games — "maximize the diversity").
-- **Clients** connect to a host and make requests — for BOTH Bootleg Claude (chat) and image generation.
-  Bootleg Claude's axioms, dogmas etc. are stored on the host. A client can SEE the host's configuration
+- **Clients** connect to a host and make requests — for BOTH Chat-Bot (chat) and image generation.
+  Chat-Bot's axioms, dogmas etc. are stored on the host. A client can SEE the host's configuration
   (which card does what, what models it has).
 - The **client edition** can do everything either LOCALLY (this computer's own GPU) or ON A HOST, with a
   switcher. Implementation: every install carries the host core; "This computer" is just a built-in local host,
@@ -19,10 +19,10 @@
 2. Host edition + LAN: `node/host.py` LAN server (pairing token, private-network only, agent API, engine proxy
    incl. WebSocket, Ollama proxy, settings store), host app UI (GPU assignment per service, LLM + image model
    downloads, connected clients), client HTTP transport + LAN discovery + the Local/Host switcher.
-3. Bootleg Claude as a client: chat through the selected host's LLM engine, axioms/dogmas/prefs on that host,
+3. Chat-Bot as a client: chat through the selected host's LLM engine, axioms/dogmas/prefs on that host,
    LLM engines bound to a GPU (Ollama per device).
 
-Status: Visual Builder runs on it (2026-11-13). Bootleg Claude (Ollama) is the next
+Status: Visual Builder runs on it (2026-11-13). Chat-Bot (Ollama) is the next
 thing to move onto it. Goal: anything the Suite does with AI runs on a **host** you
 choose — the Mac Studio, this PC on a GPU you pick, later any machine on the LAN —
 and the Suite itself is just a **client**.

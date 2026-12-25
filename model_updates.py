@@ -14,7 +14,7 @@ download are kept for resume). Layers under 1 MB (a changed config or license)
 are allowed to finish: that's a free metadata refresh, not an update.
 
 Everything talks to the server over plain HTTP the same way the brains do, so
-this acts on the host Bootleg Claude runs on (host_link: the Mac through its
+this acts on the host Chat-Bot runs on (host_link: the Mac through its
 tunnel, this computer's private Ollama, or a LAN host's /ollama with this
 computer's key; pulls there need the owner's key). This computer's Ollama has to
 be started for a check or pull (callers do that: host_link.ensure_llm); before
@@ -124,7 +124,7 @@ def server_versions(timeout: float = 5.0) -> dict:
         out["current"] = v.get("version")
     try:
         req = urllib.request.Request(_RELEASES, headers={"Accept": "application/vnd.github+json",
-                                                         "User-Agent": "bootleg-claude"})
+                                                         "User-Agent": "ai-suite"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             tag = json.loads(resp.read().decode("utf-8")).get("tag_name") or ""
         out["latest"] = tag.lstrip("v") or None

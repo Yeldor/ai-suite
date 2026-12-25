@@ -4,7 +4,7 @@
 Everything that crosses the network between computers is encrypted; only connections that stay on
 one computer (127.0.0.1 / ::1: the owner's own windows, and ssh tunnels, which are encrypted by ssh)
 may stay plain. Used by node/host.py (the server side) and compute_nodes.py (the AI Suite and
-Bootleg Claude, the client side).
+Chat-Bot, the client side).
 
   ServerTLS(home)        the host's key and certificate in <home>/tls/ (made on first use: an ECDSA
                          P-256 key, kept for good; a certificate for it naming this computer and its

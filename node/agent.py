@@ -1723,7 +1723,7 @@ class Host:
         if by is not None:
             by = str(by).strip().lower()
             if not LEASE_BY_RE.match(by):
-                raise AgentError("--lease-by must be a short name such as suite, bootleg or host "
+                raise AgentError("--lease-by must be a short name such as suite, chat-bot or host "
                                  "(letters, digits, '.', '_' or '-').")
         label = opts.get("--lease-label")
         if label is not None:
@@ -3737,7 +3737,7 @@ class Host:
         return {"disk_free": self._free(), "disk_total": total, "models_dir": self.models}
 
     # =========================================================================== store
-    # Bootleg Claude's axioms / dogmas (and prefs, theme) live on the host: <home>/store/<name>.txt,
+    # Chat-Bot's axioms / dogmas (and prefs, theme) live on the host: <home>/store/<name>.txt,
     # the very files host.py serves at /v1/store/<name> (same names, same 64 KB UTF-8 limit).
     def _store_path(self, name: str) -> str:
         if name not in STORE_NAMES:

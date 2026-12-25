@@ -264,7 +264,7 @@ class VBApi:
             if m.get("gated") or m.get("private"):
                 continue          # needs a login: skipped by design
             if m.get("pipeline_tag") not in CREATIVE_PIPES and "lora" not in tags:
-                continue          # chat models belong in Bootleg Claude's Discover tab
+                continue          # chat models belong in Chat-Bot's Discover tab
             out.append({"id": m.get("id"), "likes": m.get("likes", 0), "downloads": m.get("downloads", 0),
                         "kind": "LoRA" if "lora" in tags else (m.get("pipeline_tag") or ""),
                         "pipeline_tag": m.get("pipeline_tag"), "created": m.get("createdAt")})

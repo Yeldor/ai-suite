@@ -41,7 +41,7 @@ APP_FILES = [
     "docs/manual-eli5.md", "docs/manual-in-depth.md",
     # is this the original? (official.py: the signed release record, the agreement for modified copies)
     "official.py", "updater.py",
-    # the hub, Visual Builder, the host list and its settings, Bootleg Claude
+    # the hub, Visual Builder, the host list and its settings, Chat-Bot
     "suite.py", "compute_nodes.py", "hosts_ui.py", "visual_builder.py", "vb_app.js", "gui.py", "host_link.py",
     "config.py", "conversations.py", "diagnose.py", "dogmas.py", "hf_discover.py", "model_manager.py",
     "model_registry.py", "model_updates.py", "router.py", "ssh_tunnel.py", "switching_agent.py", "theme.py",
@@ -50,7 +50,7 @@ APP_FILES = [
     "make_package.py", "offline.py",
     # setting up and starting
     "setup.py", "start_host.py", "requirements.txt", ".env.example",
-    "AI Suite.bat", "Bootleg Claude.bat", "Start host.bat", "AI Suite.command", "Start host.command",
+    "AI Suite.bat", "Chat-Bot.bat", "Start host.bat", "AI Suite.command", "Start host.command",
     "ai-suite.sh", "start-host.sh",
 ]
 CODE_DIRS = ["brains", "core", "tools"]                # their *.py files

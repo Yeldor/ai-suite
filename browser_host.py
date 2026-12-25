@@ -5,7 +5,7 @@ talks to it over stdin/stdout (a 4-byte length, then JSON), closing the panel cl
 go of everything and ends. It opens no port and nothing else on this computer can reach it; the browser
 only starts it for the one extension ID in its registration (browser_setup.py).
 
-It runs the same parts as Bootleg Claude: host_link (which host: the Mac over ssh, this computer's own
+It runs the same parts as Chat-Bot: host_link (which host: the Mac over ssh, this computer's own
 Ollama on its chat card, a paired host on the network), ModelManager (models, effort, context windows)
 and the brains. The host is the AI Suite's choice unless the panel picked its own; the model is
 "whatever is loaded" unless the panel picked one. Both are kept in prefs.json (browser_*).
@@ -55,8 +55,8 @@ def _free_port() -> int:
 INP = OUT = None
 if __name__ == "__main__" and not CHECK:
     INP, OUT = _take_pipes()
-# This helper's own end of the tunnel to an ssh host. Bootleg Claude's (11435) closes with Bootleg
-# Claude, and this one with the panel: neither may cut the other off.
+# This helper's own end of the tunnel to an ssh host. Chat-Bot's (11435) closes with
+# Chat-Bot, and this one with the panel: neither may cut the other off.
 os.environ["TUNNEL_LOCAL_PORT"] = str(_free_port())
 
 import osbits  # noqa: E402
@@ -79,7 +79,7 @@ def log(msg: str) -> None:
 
 
 def theme_vars() -> dict:
-    """The colours Bootleg Claude and the hub wear (theme.json over gui.py's palettes, read as text:
+    """The colours Chat-Bot and the hub wear (theme.json over gui.py's palettes, read as text:
     importing gui.py would need a window)."""
     import theme
     t = theme.get_theme()
@@ -177,7 +177,7 @@ class Session:
 
     def _pick(self):
         """The model to use: the one picked in the panel, else what is loaded on the host (one that can
-        act before one that can't, Bootleg Claude's own first), else what Bootleg Claude last used there,
+        act before one that can't, Chat-Bot's own first), else what Chat-Bot last used there,
         or, when that one can't act, one that can."""
         reg = self.m.registry
 

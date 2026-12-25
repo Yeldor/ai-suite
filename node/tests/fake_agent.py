@@ -4,7 +4,7 @@ Engines are in-process fakes (fake_comfy.FakeComfy for kind comfy, fake_ollama.F
 ollama) on random loopback ports; their "pids" are made-up numbers (from 900000 up) that no real
 process has, and nothing real is ever started, stopped or killed. A proc lease is live while its pid
 is this test process or is in .live (add / remove a pid there to open / close a fake Suite or
-Bootleg Claude). Commands: engine-start (--kind --device --port --owner-pid --lease-pid --lease-name
+Chat-Bot). Commands: engine-start (--kind --device --port --owner-pid --lease-pid --lease-name
 --lease-ttl --lease-role --lease-by --lease-label), engine-release (--lease | --lease-name --all,
 --keep-warm), engine-sweep, engine-stop (--port | --device | --all, --kind), engines, config, gpus,
 info. Every call is recorded in .calls (argv lists).

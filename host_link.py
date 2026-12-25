@@ -1,8 +1,8 @@
-"""host_link: the one place Bootleg Claude knows which host ("target") it runs on.
+"""host_link: the one place Chat-Bot knows which host ("target") it runs on.
 
 The targets are the AI Suite's compute nodes (compute_nodes / nodes.json): "This computer"
 (kind local), the Mac Studio (kind ssh) and hosts paired on the network (kind http). The AI
-Suite hub switcher and Bootleg Claude's own switcher share one choice (nodes.json "selected").
+Suite hub switcher and Chat-Bot's own switcher share one choice (nodes.json "selected").
 
 How chat reaches each kind of target (every Ollama request goes through ollama_base() +
 ollama_headers()):
@@ -11,9 +11,9 @@ ollama_headers()):
   local  a private `ollama serve` on the host's chat card (the agent's engine-start --kind
          ollama, e.g. the RTX 4050), held with a lease for this process (docs/gpu-sharing.md
          §5). It starts lazily on the first model load (ensure_llm); when the target changes or
-         Bootleg Claude closes the lease is let go of, and the engine stops unless another
+         Chat-Bot closes the lease is let go of, and the engine stops unless another
          program (this computer's host server, serving other computers) still uses it. One
-         that was already running when Bootleg Claude came to it is never stopped from here.
+         that was already running when Chat-Bot came to it is never stopped from here.
          Until then the model list is read from this computer's Ollama folder on disk
          (local_models), so browsing never starts anything.
   http   the LAN host's /ollama proxy with this computer's key
@@ -52,7 +52,7 @@ import config
 
 try:
     import compute_nodes as _cn
-except Exception:  # noqa: BLE001 - without it Bootleg Claude works as before (the Mac only)
+except Exception:  # noqa: BLE001 - without it Chat-Bot works as before (the Mac only)
     _cn = None
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -222,7 +222,7 @@ def switch(node_id: str, save: bool = True):
 
 def connect(wait: float = 8.0):
     """Open the way to the target's chat models where that needs no model load:
-    ssh -> the auto SSH tunnel (as Bootleg Claude always did on launch); local -> nothing
+    ssh -> the auto SSH tunnel (as Chat-Bot always did on launch); local -> nothing
     (its Ollama starts on the first model load); http -> nothing. (ok, message)."""
     n = current()
     if n is None or n.kind == "ssh":
@@ -234,7 +234,7 @@ def connect(wait: float = 8.0):
 def _make_tunnel(node):
     import ssh_tunnel
     if node is None or node.cfg.get("ssh_alias") == "mac-studio":
-        t = ssh_tunnel.from_config(config)          # the tunnel Bootleg Claude always opened
+        t = ssh_tunnel.from_config(config)          # the tunnel Chat-Bot always opened
         if t is not None and node is not None:
             # Listen where chat requests go (ollama_base): an old .env may still say
             # TUNNEL_LOCAL_PORT=11434, which the node never uses (this computer's own Ollama).
@@ -378,7 +378,7 @@ _atexit_set = False
 
 
 def _stop_at_exit() -> None:
-    """Whatever program started this computer's chat engine (Bootleg Claude, or the
+    """Whatever program started this computer's chat engine (Chat-Bot, or the
     command-line agent) stops it when it exits, however it got there."""
     global _atexit_set
     with _lock:
@@ -414,7 +414,7 @@ def release(node=None) -> None:
 
 
 def shutdown() -> None:
-    """Bootleg Claude is closing: let go of everything this process holds, on every host (what
+    """Chat-Bot is closing: let go of everything this process holds, on every host (what
     nobody else uses stops)."""
     _stop_tunnel()
     if _cn is None:

@@ -31,7 +31,7 @@ everything else sits under **More options**.
 | Roles: the owner key is `role:"admin"`. Paired computers are `role:"user"`. | `State.find_client`, `Handler._client` L1469 | "Guest" in this spec means `role:"user"`. |
 | The HTTP server is a `ThreadingHTTPServer` with 256 connections (64 per address). | L116–117, L1244 | Long-polls are affordable. |
 | Engines listen on `127.0.0.1` (node.json `listen` default). | `agent.py` `_engine_cfg` L795 | Guests can reach ComfyUI **only** through the proxy, and the owner's own windows go straight to `127.0.0.1:<port>`. So any queue item without our tag is the owner's. |
-| `engines.json` is shared by every process that uses the home `~/ai-host`: the Suite (`LocalTransport`, home None means `~/ai-host`), Bootleg Claude, and host.py (agent in-process). It is protected by a `FileLock`. | `agent.py` `_engines_lock` L889, `DEFAULT_HOME` L69 | Leases recorded there are seen by every process (§5). |
+| `engines.json` is shared by every process that uses the home `~/ai-host`: the Suite (`LocalTransport`, home None means `~/ai-host`), Chat-Bot, and host.py (agent in-process). It is protected by a `FileLock`. | `agent.py` `_engines_lock` L889, `DEFAULT_HOME` L69 | Leases recorded there are seen by every process (§5). |
 | `--owner-pid` keeps **one** owner per chat engine, and a newer caller overwrites it. | `agent._ollama_start` L1280–1282 | Gap G3. |
 | ComfyUI `POST /prompt`:<br>- `number` (float) sets the queue order; lower runs first.<br>- `front` negates the number.<br>- `prompt_id` may be chosen by the caller (canonical UUID).<br>- `extra_data` is stored in `/queue` and `/history`. | server.py L1164–1234 | The host can tag ownership (`extra_data.aihost_person`), keep the owner first (guest numbers start at 10⁹), and re-submit saved pictures under the same id. |
 | ComfyUI's `/queue` endpoints: `GET /queue` returns running and pending items (`[number, prompt_id, prompt, extra_data, outputs]`); `POST /queue {"clear"}` / `{"delete":[ids]}`. | L1156, L1248 | |
@@ -40,8 +40,8 @@ everything else sits under **More options**.
 | Every route is also served under `/api/...`. | L1341–1347 | The proxy strips a leading `/api` before deciding what a request is. |
 | `queue_updated()` broadcasts `status` to **every** socket. Progress and previews go only to the submitting `client_id`. A new `/ws` with an existing `clientId` replaces the old socket. | L1522, L336–395 | A host-side watcher socket sees every queue change without polling (§4.5). |
 | ComfyUI-Manager is **not** installed on this PC (`custom_nodes` holds only examples). | `custom_nodes/` | Its routes are blocked for guests anyway, in case it is installed later. |
-| Bootleg Claude's `_consume` skips stream lines whose content is empty and raises on `{"error"}` lines. `step()` retries without `think`/`tools` **only** when `_post` fails **and** the error text contains "think" or "tools". Read timeout is 900 s. | `brains/ollama_brain.py` L221–232, L266–301, `_TIMEOUT` L49 | Waiting lines are safe for it. A host refusal must **never** contain "think" or "tools". A later error inside the stream skips the retry unless the client is changed (§4.10). |
-| Bootleg Claude warms the model on a **keystroke** (`keep_alive` "30m") and evicts older warmed models with `keep_alive: 0`. | `gui.prepare_model` L739, `model_manager.warm` L540, `_evict_for` L516, `unload` L579 | Gap G4. |
+| Chat-Bot's `_consume` skips stream lines whose content is empty and raises on `{"error"}` lines. `step()` retries without `think`/`tools` **only** when `_post` fails **and** the error text contains "think" or "tools". Read timeout is 900 s. | `brains/ollama_brain.py` L221–232, L266–301, `_TIMEOUT` L49 | Waiting lines are safe for it. A host refusal must **never** contain "think" or "tools". A later error inside the stream skips the retry unless the client is changed (§4.10). |
+| Chat-Bot warms the model on a **keystroke** (`keep_alive` "30m") and evicts older warmed models with `keep_alive: 0`. | `gui.prepare_model` L739, `model_manager.warm` L540, `_evict_for` L516, `unload` L579 | Gap G4. |
 | Visual Builder retries `open_app` for 3 minutes while the answer matches `/busy\|try again in a moment/i`. | `vb_ui/index.html` L301, L777–788 | Host refusal messages must not match that, or the window retries for 3 minutes. |
 | `vb_app.js` starts with `if (window.VB) return;`, and the Suite injects it again on every `loaded` event. | `vb_app.js` L10, `suite._open_template_app` L746 | A waiting page that later turns into ComfyUI still gets its app injected. |
 | `_TOAST_JS` / `_BANNER_JS` exist for messages inside a window. | `suite.py` L112–128 | Reused for turn messages. |
@@ -51,7 +51,7 @@ everything else sits under **More options**.
 
 - **G1. Any guest can stop any guest's engine.** `_user_engine` (L1913–1917) checks only `role == "user"`, not who started it. Guest B's job dies when guest A closes their window.
 - **G2. The owner's Suite stops engines that guests are using.** Local `Engine._start` sets `started_here = True` even when the agent answered `already` (`compute_nodes.py` L998). The owner closes their last window, `engine-stop --device` runs, and the guest's job dies.
-- **G3. Closing Bootleg Claude kills the shared chat engine.** `LlmEngine._start` sets `started_here = not adopted` and ignores `already` (L1212–1213). On top of that, `--owner-pid` is overwritten. Guests' answers die in the middle of the stream.
+- **G3. Closing Chat-Bot kills the shared chat engine.** `LlmEngine._start` sets `started_here = not adopted` and ignores `already` (L1212–1213). On top of that, `--owner-pid` is overwritten. Guests' answers die in the middle of the stream.
 - **G4. Guests swap and unload each other's chat models.** Causes: warm on keystroke, eviction with `keep_alive:0`, unbounded `keep_alive`, and a different `num_ctx` per client (which makes Ollama reload the same model).
 - **G5. A guest can wreck others' ComfyUI work through the raw pipe:**
   - `POST /queue {"clear":true}` wipes everyone's queue.
@@ -62,7 +62,7 @@ everything else sits under **More options**.
 - **G6. Guests overwrite the owner's ComfyUI settings and saved workflows.** There is one ComfyUI user (`user/default`).
 - **G7. The host can't see prompts after the first request on a connection.** It can't tell whose job is running, or stop someone queuing more work exactly when their turn ends.
 - **G8. The owner's own use never reaches host.py.** It goes through `LocalTransport` or straight to `127.0.0.1`.
-- **G9. Host refusal messages must avoid two traps:** the words "think"/"tools" (Bootleg Claude) and the pattern `busy|try again in a moment` (Visual Builder).
+- **G9. Host refusal messages must avoid two traps:** the words "think"/"tools" (Chat-Bot) and the pattern `busy|try again in a moment` (Visual Builder).
 
 ### 0.3 Rules this design keeps
 
@@ -414,7 +414,7 @@ The settings are schema-driven:
 - **Guest refs** lapse after 5 min without contact.
 - **Ask me first** requests expire after 10 min.
 - **Rate limits per person:** 6 joins per minute, and "let the next person go first" at most 3 times per hour.
-- **Old chat clients** (no wait lines) are held silently for at most 600 s, then get a 503. (Bootleg Claude's read timeout is 900 s.)
+- **Old chat clients** (no wait lines) are held silently for at most 600 s, then get a 503. (Chat-Bot's read timeout is 900 s.)
 - **Size caps:**
   - a `POST /prompt` body: 16 MB
   - a rewritten JSON response: 8 MB (larger ones are passed through unfiltered only to the owner and refused to guests with a plain message)
@@ -472,7 +472,7 @@ The settings are schema-driven:
 20. **Prewarm.** If the card's engine is stopped and someone is next, the host starts it during the holder's last minutes, or as soon as someone joins a free card.
 21. **Auto-open with a chime.** On "your turn" the Suite brings the waiting window forward, plays a short chime, flashes the taskbar button (`FlashWindowEx`), starts the engine and loads the app.
 22. **Usage summary.** "This week: Dad 3 h 10 m (1 h 05 m while others waited), Sara 45 m, 212 chat answers." Built from `share_usage.jsonl`.
-23. **Owner's message** in every waiting room, the overlay, the hub, and Bootleg Claude's wait line.
+23. **Owner's message** in every waiting room, the overlay, the hub, and Chat-Bot's wait line.
 
 ---
 
@@ -678,7 +678,7 @@ The explicit buttons work no matter what `owner_take` says:
 ### 4.9 How the owner's local use reaches the host
 
 1. **Leases plus the poke (pictures, and anything that goes through the agent).**
-   - The Suite's `Engine` and Bootleg Claude's `LlmEngine` start engines with owner leases (§5).
+   - The Suite's `Engine` and Chat-Bot's `LlmEngine` start engines with owner leases (§5).
    - After any lease change made by a process that isn't the host server itself, the agent does one best-effort poke:
      1. read `<home>/host.json` (pid, port) and check the pid is alive and isn't this process
      2. read `<home>/admin_token`
@@ -692,7 +692,7 @@ The explicit buttons work no matter what `owner_take` says:
    - It is called at `ensure_llm` and after any connection failure, never on a timer.
    - When it answers, the local `LlmEngine.base_url` becomes `http://127.0.0.1:<host port>/ollama`, with the owner bearer token.
    - Every owner chat request is then visible and goes first (`owner_chat_first`). The chat engine has one gatekeeper.
-   - Bootleg Claude still holds its own lease on that engine. If sharing turns off in the middle of a chat, the engine stays and `host_link` falls back to the direct port on the next request.
+   - Chat-Bot still holds its own lease on that engine. If sharing turns off in the middle of a chat, the engine stays and `host_link` falls back to the direct port on the next request.
 3. **What the host still can't see.** Owner chat over the ssh tunnel straight to the Mac's Ollama app bypasses the Mac's host.py. This is documented. It is routed through the Mac's door once its host server runs on the LAN.
 
 ### 4.10 Chat: the gate inside `/ollama`
@@ -719,7 +719,7 @@ After `_read_body` (L1732), for `POST api/chat|api/generate|api/embed|api/embedd
 5. **Load (warm-up):**
    - Forward it if it would be admitted right now and its model is already loaded or fits.
    - Otherwise answer at once with `{"model":m,"done":true,"done_reason":"load","aihost":{"deferred":true}}`.
-   - The person's real message then loads the model in its turn. So Bootleg Claude's warm-up on a keystroke can never swap out someone's model.
+   - The person's real message then loads the model in its turn. So Chat-Bot's warm-up on a keystroke can never swap out someone's model.
 6. **Pick the card:** the first usable card in `assign.llm`, as today. With `multi_chat_cards`:
    1. a card that has the model loaded
    2. a card with nothing loaded
@@ -730,10 +730,10 @@ After `_read_body` (L1732), for `POST api/chat|api/generate|api/embed|api/embedd
    1. owner and "Counts as me" requests, first come first served (`owner_chat_first`)
    2. round-robin by person (whoever was served longest ago goes first), with the VIP pass rule
    3. **Prefer the loaded model:** if the next request needs a model that isn't loaded and doesn't fit beside the loaded ones, a later request for the loaded model goes first, until the next request has waited `swap_wait_seconds`. "Fits" means: the loaded models' `size_vram` (one `/api/ps` at the decision point) + the requested model's `/api/tags` size × 1.15 + other programs' memory ≤ 90% of the card.
-   4. **Don't switch mid-task:** for `chat_hold_seconds` after a person's answer ends, requests for *other* models wait. Same-model requests from anyone keep their round-robin order. A Bootleg Claude agent task (many `/api/chat` steps with tool calls between them) is never interrupted by a model swap, and it never gets ahead of anyone.
+   4. **Don't switch mid-task:** for `chat_hold_seconds` after a person's answer ends, requests for *other* models wait. Same-model requests from anyone keep their round-robin order. A Chat-Bot agent task (many `/api/chat` steps with tool calls between them) is never interrupted by a model swap, and it never gets ahead of anyone.
    5. Up to `chat_parallel` answers on one card at once, all for the same model.
 8. **While waiting:**
-   - **Clients that opt in** (request header `X-AIHost-Wait: lines`, sent by the new Bootleg Claude):
+   - **Clients that opt in** (request header `X-AIHost-Wait: lines`, sent by the new Chat-Bot):
      - `200` is sent at once with chunked NDJSON.
      - A status line is sent every 10 s and whenever the position changes:
        `{"model":"gemma3:12b","created_at":"…","message":{"role":"assistant","content":""},"done":false,"aihost":{"state":"waiting","card":"RTX 4050","position":2,"eta":[20,60],"why":"model_switch","text":"qwen3:8b is answering Sam; yours loads next (about 1 min).","note":"<owner message>"}}`
@@ -835,8 +835,8 @@ Each `running[port]` record gains:
 "leases": {
   "L-3f9a": {"holder": "proc", "pid": 4120, "pid_start": 1763041122.4, "role": "owner", "by": "suite",
              "label": "Visual Builder · Flux Schnell", "since": 1763041200},
-  "L-0c2e": {"holder": "proc", "pid": 7720, "pid_start": 1763039000.2, "role": "owner", "by": "bootleg",
-             "label": "Bootleg Claude"},
+  "L-0c2e": {"holder": "proc", "pid": 7720, "pid_start": 1763039000.2, "role": "owner", "by": "chat-bot",
+             "label": "Chat-Bot"},
   "L-77c1": {"holder": "proc", "pid": 9932, "pid_start": 1763040001.0, "role": "host", "by": "host",
              "label": "Shared with other computers"},
   "L-a810": {"holder": "named", "name": "pc-suite@3e1170c0", "expires": 1763084400, "role": "owner", "by": "ssh-suite"},
@@ -877,8 +877,8 @@ In host.py, `AGENT_VALUED` (L150) gains `--lease-pid --lease-name --lease-ttl --
   - It uses `--lease-name pc-suite@<pc host_id> --lease-ttl 43200` and renews on each `ensure`.
   - It releases when the window closes and when the Suite exits.
   - At start-up it runs `engine-release --lease-name pc-suite@<id> --all`.
-- **Bootleg Claude (local `LlmEngine`).**
-  - `--lease-pid <own pid> --lease-by bootleg`.
+- **Chat-Bot (local `LlmEngine`).**
+  - `--lease-pid <own pid> --lease-by chat-bot`.
   - Fix for G3: `started_here = not (adopted or already)`.
   - `release()` calls `engine-release`.
 - **host.py.**
@@ -898,7 +898,7 @@ In host.py, `AGENT_VALUED` (L150) gains `--lease-pid --lease-name --lease-ttl --
 
     Engines that still have an owner lease keep running, so the owner's open windows carry on. Turning sharing off no longer kills the owner's ComfyUI.
 - **Sweeps.**
-  - The Suite's start-up sweep stays `engine-stop --all --kind comfy`. No legitimate ComfyUI lease can survive a Suite exit; Bootleg Claude's chat engines are kept as today, through their lease, `_orphan`, or both.
+  - The Suite's start-up sweep stays `engine-stop --all --kind comfy`. No legitimate ComfyUI lease can survive a Suite exit; Chat-Bot's chat engines are kept as today, through their lease, `_orphan`, or both.
   - The exit sweep stays a forced stop, so **nothing outlives the Suite**.
   - host.py dying (crash) leaves dead `proc` leases. Those count as no lease, and the next release or sweep collects them.
 
@@ -1080,7 +1080,7 @@ The overlay is injected by the host, so it reaches old Suites and plain browsers
 - **Sound:** a short WebAudio chime on "your turn".
 - **The fallback waiting page** (`html` class when the person may not view): a small page that refreshes itself every 15 s. It shows the position, the estimate and the owner's message, and reloads into ComfyUI once the person is admitted (the Suite's `loaded` hook then injects the app as usual).
 
-### 7.6 Bootleg Claude
+### 7.6 Chat-Bot
 
 - `ollama_brain` sends `X-AIHost-Wait: lines` when the target is a host door (LAN, or the local door).
 - **`_consume` changes:**
@@ -1147,7 +1147,7 @@ The overlay is injected by the host, so it reaches old Suites and plain browsers
 15. **A saved picture's `clientId` is stale.** It is rewritten to the person's newest WebSocket `clientId`. If they have none yet, submission waits up to 30 s for their first connection, then sends anyway (the result lands in My pictures).
 16. **Old clients:**
     - Guests are auto-joined; they get the overlay and the fallback page from the host; a guest stop is read as "stopped"; the `409`s are plain English.
-    - Old Bootleg Claude is held silently for up to 600 s, then gets a 503.
+    - Old Chat-Bot is held silently for up to 600 s, then gets a 503.
     - A new client talking to an old host gets `404` on `/v1/share/*` and behaves as today.
 17. **Chat Stop while waiting.** The status-line write fails and the request leaves the line. Non-streaming requests are held up to 600 s, then 503.
 18. **Agent task across a swap.** The don't-switch window keeps the model during tool steps. If the window runs out (a slow tool), the next step may wait behind one other model's answer, shown as "switching models".
@@ -1171,11 +1171,11 @@ The overlay is injected by the host, so it reaches old Suites and plain browsers
 
 | Phase | Build | Tests |
 |---|---|---|
-| **0. Quick safety fixes** (½ day) | - local `Engine._start`: `started_here = not already` (G2)<br>- local `LlmEngine._start`: `not (adopted or already)` (G3)<br>- `_user_engine` requires `by == caller` (G1)<br>- guest `engine-stop` of an engine others use answers "released, still running" (no `_after_stop`) | - Unit: `_user_engine` with two guests<br>- **Manual:** guest A starts, guest B uses it, A closes, B's picture survives<br>- **Manual:** the owner opens the same card as a guest, then closes it; the guest survives<br>- **Manual:** Bootleg Claude closes while a guest chats; the answer survives |
-| **1. Leases + guest safety** | - agent: lease options, `engine-release`, `engine-sweep`, `users[]` in `engines`, `--owner-pid`→lease, the poke<br>- compute_nodes / suite / host_link: leases, release, keep-warm Timer<br>- host.py: one lease per engine + guest refs; `stop()` hands engines back<br>- proxy **per-request mode** with the guest route table (§4.3), guest numbering from 10⁹, `aihost_person` tags<br>- `/ollama` unload shield, `keep_alive` clamp, deferred warm-ups<br>- `HOST_VERSION=2` | - Unit (stdlib `unittest`, fake pids via `same_process` stubs): every close order across 2 guests + owner + Bootleg; warm lease expiry then sweep; dead-lease collection; exit sweep still stops all ComfyUI; `host.stop()` with an owner lease keeps the engine<br>- Integration: a stdlib **fake ComfyUI** (HTTP + minimal WS: `/prompt` with `number`/`prompt_id`/`extra_data`, `/queue`, `/interrupt`, `/history`, `/free`, `/api/jobs`, status broadcasts, set job lengths). A guest's global `/interrupt` and `/queue clear` leave the owner's job alone; an owner prompt runs before queued guest prompts; a recorded real frontend session replayed through the proxy loads and runs. |
+| **0. Quick safety fixes** (½ day) | - local `Engine._start`: `started_here = not already` (G2)<br>- local `LlmEngine._start`: `not (adopted or already)` (G3)<br>- `_user_engine` requires `by == caller` (G1)<br>- guest `engine-stop` of an engine others use answers "released, still running" (no `_after_stop`) | - Unit: `_user_engine` with two guests<br>- **Manual:** guest A starts, guest B uses it, A closes, B's picture survives<br>- **Manual:** the owner opens the same card as a guest, then closes it; the guest survives<br>- **Manual:** Chat-Bot closes while a guest chats; the answer survives |
+| **1. Leases + guest safety** | - agent: lease options, `engine-release`, `engine-sweep`, `users[]` in `engines`, `--owner-pid`→lease, the poke<br>- compute_nodes / suite / host_link: leases, release, keep-warm Timer<br>- host.py: one lease per engine + guest refs; `stop()` hands engines back<br>- proxy **per-request mode** with the guest route table (§4.3), guest numbering from 10⁹, `aihost_person` tags<br>- `/ollama` unload shield, `keep_alive` clamp, deferred warm-ups<br>- `HOST_VERSION=2` | - Unit (stdlib `unittest`, fake pids via `same_process` stubs): every close order across 2 guests + owner + Chat-Bot; warm lease expiry then sweep; dead-lease collection; exit sweep still stops all ComfyUI; `host.stop()` with an owner lease keeps the engine<br>- Integration: a stdlib **fake ComfyUI** (HTTP + minimal WS: `/prompt` with `number`/`prompt_id`/`extra_data`, `/queue`, `/interrupt`, `/history`, `/free`, `/api/jobs`, status broadcasts, set job lengths). A guest's global `/interrupt` and `/queue clear` leave the owner's job alone; an owner prompt runs before queued guest prompts; a recorded real frontend session replayed through the proxy loads and runs. |
 | **2. Turns, line, VIPs, owner override** | - `node/share.py`: Board, `pick_next`, Clock, EngineWatch, drain + saved pictures, admission<br>- `/v1/share/state/join/leave/start/done/let-next-go/check-again/owner/admin/poke/people/settings`<br>- overlay.js + fallback page<br>- admin Sharing tab (board, basics, People/VIP, More options from the schema)<br>- the owner policies, Use it now, Gaming (manual), Pause | - Table-driven fake-clock tests for `pick_next` (owner/give/booking/hand-back/VIP passes/least-used), deadlines (none until someone waits; late joiner grace; clock pause for owner jobs), ETAs<br>- **Race tests:** a submit 1 ms before and after draining; owner "right away" during a graceful drain; a double join; a show-up timeout vs a late connection; two any-card picks at once<br>- Restore from a snapshot under / over 10 minutes old<br>- Message grep: no "think"/"tools" in `/ollama` messages, nothing matching `busy\|try again in a moment` in Visual Builder-facing messages |
 | **3. Client experience** | - hub card lines + Reserve / Leave / I'm done<br>- `vb_ui/wait.html` + `WaitApi`<br>- auto-open + chime + `FlashWindowEx`<br>- toasts for poke notes<br>- the owner's hub strip + approvals<br>- the VB picker states | - **Manual, two computers** (the laptop or Mac as guest, the PC as owner): join while busy (position and estimate right); turn offered; auto-open; bump mid-picture (saved, owed time, resume first); "get ready" picture starts by itself with progress shown<br>- An old Suite build still works through walk-in, the overlay and the fallback page |
-| **4. Chat gate + Bootleg Claude** | - classification, line, round-robin, loaded-model preference, don't-switch window, `chat_parallel` + `ollama_env`<br>- status lines (`X-AIHost-Wait`), streamed errors, old-client hold + 503, `same_ctx`, house model, `chat_max_answer_minutes`, `chat_per_hour`<br>- the local door (`local_host_door`) for the owner's chat<br>- Bootleg `on_wait` + composer status + streamed-error retry | - A stdlib **fake Ollama** (NDJSON, set load times, `/api/ps`, `/api/tags`): 3 simulated people on 2 models; swaps stay bounded; nobody waits longer than `swap_wait_seconds` + one answer; agent steps are not split by a swap; Stop removes a waiter; an old client gets the 503; the think/tools retry works through a streamed 400<br>- **Manual on the 4050:** a Bootleg agent task while a guest chats on another model |
+| **4. Chat gate + Chat-Bot** | - classification, line, round-robin, loaded-model preference, don't-switch window, `chat_parallel` + `ollama_env`<br>- status lines (`X-AIHost-Wait`), streamed errors, old-client hold + 503, `same_ctx`, house model, `chat_max_answer_minutes`, `chat_per_hour`<br>- the local door (`local_host_door`) for the owner's chat<br>- Chat-Bot `on_wait` + composer status + streamed-error retry | - A stdlib **fake Ollama** (NDJSON, set load times, `/api/ps`, `/api/tags`): 3 simulated people on 2 models; swaps stay bounded; nobody waits longer than `swap_wait_seconds` + one answer; agent steps are not split by a swap; Stop removes a waiter; an old client gets the 503; the think/tools retry works through a streamed 400<br>- **Manual on the 4050:** a Chat-Bot agent task while a guest chats on another model |
 | **5. Bookings, time rules, limits, games** | - bookings (+ approval, no-show, stand-in turn), Ask me first, sharing hours, away check<br>- daily allowance + usage view<br>- game guard (full-screen check + nvidia-smi at decision points) + `share_ctl.py` + Gaming auto-release<br>- the memory referee (`one_card_both`) | - Fake-clock tests: booking clash, a booking interrupting a turn with grace, no-show release, a stand-in ending when the booker arrives, hours edges and daylight saving, allowance soft/hard<br>- Referee order on a fake single card (free → chat → unload → picture)<br>- **Game guard is tested by the user**: they launch a game themselves and report whether the card showed "Gaming". Tests never close or kill a running game. The log must show **no** nvidia-smi run while nothing was full-screen. |
 | **6. Extras** | - **All at once** (`number` rounds, long jobs quick-first, `max_job_minutes`)<br>- private pictures (prefix rewrite + filters)<br>- My pictures<br>- guest passes<br>- any-card tickets<br>- `multi_chat_cards`<br>- the Mac checks<br>- a "Sharing" section in `docs/compute-nodes.md` | - Fake ComfyUI: rounds order A,A,B,B,C,C with a late joiner placed in the right round; the owner's direct prompt runs first; a guest's `/view` of someone else's subfolder is refused; filtered `/queue` and `/history`<br>- Guest pass expiry closes connections<br>- One manual end-to-end run on the Mac host with the PC as a guest, and the Mac's Ollama app untouched |
 

@@ -3,7 +3,7 @@
 The original, trusted AI Suite is published only at OFFICIAL_URL. Every official zip carries
 OFFICIAL.json: the SHA-256 of each of its code files, signed by the original author's release key
 (ECDSA P-256; the private key never leaves the author's computer, its public half is PUBLIC_KEY
-below). At start the AI Suite, Bootleg Claude and the host-only edition call status():
+below). At start the AI Suite, Chat-Bot and the host-only edition call status():
 
   official   OFFICIAL.json is signed by that key and every code file matches it, none added
   author     no OFFICIAL.json, but this computer holds the release key: the author's working copy

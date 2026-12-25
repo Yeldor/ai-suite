@@ -27,7 +27,7 @@ Load time works the same way (`expected_load_s`, model_loads.<host>.json, learne
 from real model switches) and drives the GUI's loading progress bar. Both are
 kept per host (a model runs at very different speeds on the Mac and on a PC card).
 
-Which Ollama: the host Bootleg Claude runs on (host_link: the Mac through its
+Which Ollama: the host Chat-Bot runs on (host_link: the Mac through its
 tunnel, this computer's private Ollama, or a LAN host). For this computer before
 its Ollama has started, reconcile() reads the installed models from disk
 (host_link.local_models) so browsing the list never starts or loads anything; the
@@ -344,7 +344,7 @@ def describe(rec: "ModelRecord") -> str:
 # HTTP helpers (native Ollama /api/*). All fail SOFT: return None on any error.
 # --------------------------------------------------------------------------- #
 def native_base_url() -> str:
-    """The native Ollama base (no /v1) of the host Bootleg Claude runs on; '' while
+    """The native Ollama base (no /v1) of the host Chat-Bot runs on; '' while
     this computer's private Ollama hasn't started yet."""
     return host_link.ollama_base() or ""
 

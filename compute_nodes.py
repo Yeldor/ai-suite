@@ -5,7 +5,7 @@ folder, the download jobs and the ComfyUI "engines" (one per graphics card).
 This module is the client side (see docs/compute-nodes.md):
 
   nodes.json      the hosts this client knows (created with defaults on first use) and
-                  "selected": the one the whole Suite works on (hub switcher + Bootleg Claude)
+                  "selected": the one the whole Suite works on (hub switcher + Chat-Bot)
   LocalTransport  this computer: runs the agent as a subprocess (no console window)
   SshTransport    a machine over ssh: pushes node/* to it when it changed, runs the
                   agent there, and tunnels each remote engine port to localhost
@@ -95,11 +95,11 @@ _PRIVATE_NETS = tuple(ipaddress.ip_network(n) for n in (
     "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",
     "::1/128", "fc00::/7", "fe80::/10"))
 _NO_WINDOW = 0x08000000 if os.name == "nt" else 0          # CREATE_NO_WINDOW
-try:                                # (Windows %LOCALAPPDATA%\BootlegClaude; macOS / Linux: osbits)
+try:                                # (Windows %LOCALAPPDATA%\AI Suite; macOS / Linux: osbits)
     import osbits as _osbits
     _LOG = os.path.join(_osbits.app_data_dir(create=False), "nodes.log")
 except Exception:  # noqa: BLE001
-    _LOG = os.path.join(os.environ.get("LOCALAPPDATA") or APP_DIR, "BootlegClaude", "nodes.log")
+    _LOG = os.path.join(os.environ.get("LOCALAPPDATA") or APP_DIR, "AI Suite", "nodes.log")
 _file_lock = threading.RLock()                               # nodes.json read-modify-write
 _os_lock_depth = 0                  # how deep this process holds nodes.json.lock (changed under _file_lock)
 _last_selected = None               # the last "selected" read from (or written to) nodes.json
@@ -537,13 +537,17 @@ def other_users(users, mine_by: str | None = None, mine: int = 1) -> list:
     return out
 
 
+# What the chat app calls itself on a lease ("bootleg": copies from before 2026-12-24, when it had another name).
+CHAT_BY = ("chat-bot", "bootleg")
+
+
 def _host_user(u) -> bool:
     """Is this users[] entry a host server's lease (held for other computers on the network)?"""
     return isinstance(u, dict) and (u.get("role") == "host" or u.get("by") == "host")
 
 
 def describe_users(users) -> str:
-    """'Bootleg Claude', 'Bootleg Claude and another computer on your network' — who users[] are,
+    """'Chat-Bot', 'Chat-Bot and another computer on your network' — who users[] are,
     in plain words ('' for nobody)."""
     names = _user_names(users)
     if not names:
@@ -559,8 +563,8 @@ def _user_names(users) -> list:
         if not isinstance(u, dict):
             continue
         by, role = str(u.get("by") or ""), str(u.get("role") or "")
-        if by == "bootleg":
-            n = "Bootleg Claude"
+        if by in CHAT_BY:
+            n = "Chat-Bot"
         elif role == "host" or by == "host":
             n = "another computer on your network"
         elif by == "ssh-suite":
@@ -577,7 +581,7 @@ def _user_names(users) -> list:
 
 
 def using_phrase(users) -> str:
-    """'Bootleg Claude is using it', 'AI Suite and another computer on your network are using it'
+    """'Chat-Bot is using it', 'AI Suite and another computer on your network are using it'
     ('' for nobody) — for the Stop buttons' "stop it for everyone?" question."""
     who = describe_users(users)
     if not who:
@@ -666,7 +670,7 @@ def _ssh_processes() -> list:
 
 def _is_engine_tunnel(cmd: str, ranges: list) -> bool:
     """Is this command line one of our engine tunnels (ssh_tunnel's command, to
-    127.0.0.1, on a local port from a tunnel range)? Bootleg Claude's Ollama
+    127.0.0.1, on a local port from a tunnel range)? Chat-Bot's Ollama
     tunnel and every other ssh are never matched."""
     if "ExitOnForwardFailure=yes" not in cmd or not _FLAG_N.search(cmd):
         return False
@@ -1365,8 +1369,8 @@ class Engine:
     def _run_start(self, args: list, timeout: float, old_way: list | None = None) -> dict:
         """engine-start with this program's lease. A host helper from before leases says it
         doesn't know the options: then asked again the old way (old_way: its extra options), and
-        every later start on that host goes the old way at once (still with old_way: Bootleg
-        Claude's --owner-pid is what lets the clean-up recognise its engine as an orphan)."""
+        every later start on that host goes the old way at once (still with old_way: Chat-Bot's
+        --owner-pid is what lets the clean-up recognise its engine as an orphan)."""
         node = self.node
         if node._no_leases:
             r = node.run(*(args + list(old_way or [])), timeout=timeout)
@@ -1834,13 +1838,13 @@ class Engine:
 
 
 class LlmEngine(Engine):
-    """A host's chat engine (Ollama), as Bootleg Claude uses it:
+    """A host's chat engine (Ollama), as Chat-Bot uses it:
 
       local  a private `ollama serve` the agent starts on one graphics card
              (engine-start --kind ollama, with a lease for this process); stop() gives the
              lease back, so it stops only when nobody else (the host server's guests) uses it
       ssh    the host's own Ollama app through the tunnel PC:<ollama_port> -> host:11434
-             (Bootleg Claude's usual tunnel; opened here when nothing answers there yet,
+             (Chat-Bot's usual tunnel; opened here when nothing answers there yet,
              and only that tunnel is closed by stop() — the Ollama app keeps running)
       http   the LAN host's /ollama proxy with this computer's key; stop() lets go only
 
@@ -1848,8 +1852,8 @@ class LlmEngine(Engine):
     uses (base_url has no /v1 and no trailing slash)."""
 
     kind = "ollama"
-    lease_by = "bootleg"
-    default_label = "Bootleg Claude"
+    lease_by = CHAT_BY[0]
+    default_label = "Chat-Bot"
 
     def __init__(self, node: "Node", device: str | None):
         super().__init__(node, device)
@@ -1903,7 +1907,7 @@ class LlmEngine(Engine):
             self.adopted, self.started_here = True, False
             return True, "running"
         if node.kind == "ssh":
-            if self.answering():               # Bootleg Claude's own tunnel (or an earlier one) is up
+            if self.answering():               # Chat-Bot's own tunnel (or an earlier one) is up
                 self.adopted, self.started_here = True, False
                 return True, "running"
             t = node.transport
@@ -1922,7 +1926,7 @@ class LlmEngine(Engine):
             self._tunnel = tun
             self.adopted, self.started_here = False, True
             return True, "running"
-        # A lease for this process (Bootleg Claude): the engine is stopped only once nobody's lease
+        # A lease for this process (Chat-Bot): the engine is stopped only once nobody's lease
         # is left (the host server's guests, the Suite...), and if this process dies without letting
         # go, its lease counts as gone. A helper from before leases gets --owner-pid instead (the
         # next clean-up, engine-stop --all, then recognises the engine as an orphan).
@@ -3220,7 +3224,7 @@ class Node:
             return list({id(e): e for e in self._llms.values()}.values())
 
     def ollama_tunnel_port(self) -> int:
-        """ssh hosts: this computer's end of the tunnel to the host's Ollama (Bootleg Claude's
+        """ssh hosts: this computer's end of the tunnel to the host's Ollama (Chat-Bot's
         TUNNEL_LOCAL_PORT, 11435 here). Never 11434: that is where an Ollama app on THIS
         computer listens, and it would be taken for the host's (config.py's default when .env
         doesn't set TUNNEL_LOCAL_PORT)."""
@@ -3442,7 +3446,7 @@ def _ssh_alias(alias: str) -> dict:
 
 
 # A node with "ssh_alias" takes these from config.SSH_HOSTS[alias] (MAC_SSH_* in .env)
-# on every load, so Bootleg Claude and the Suite always reach the Mac the same way.
+# on every load, so Chat-Bot and the Suite always reach the Mac the same way.
 # To make nodes.json win for some of them, list them: "override": ["host"] (or true).
 _ALIAS_FIELDS = ("host", "user", "key_path", "port")
 
@@ -3500,7 +3504,7 @@ def _read_file():
 
 def _write_file(data: dict) -> None:
     """Replace nodes.json in one step. Every writer has its own temp file (the AI Suite and
-    Bootleg Claude may save at the same moment), and the swap is tried again for a second
+    Chat-Bot may save at the same moment), and the swap is tried again for a second
     while Windows says the file is in use (another program is reading it)."""
     tmp = f"{NODES_FILE}.{os.getpid()}-{threading.get_ident()}.tmp"
     try:
@@ -3568,7 +3572,7 @@ def _os_unlock(fh) -> None:
 @contextlib.contextmanager
 def _nodes_file_locked(wait: float = 5.0):
     """Hold nodes.json for a read-modify-write: against this process's other threads and
-    against the other programs that change it (the AI Suite and Bootleg Claude), so neither
+    against the other programs that change it (the AI Suite and Chat-Bot), so neither
     saves over a change the other just made (a newly paired host, the switcher's choice)."""
     global _os_lock_depth
     with _file_lock:
@@ -3668,7 +3672,7 @@ def _busy(node) -> bool:
 
 def sync_nodes() -> dict:
     """Bring this process's nodes in step with nodes.json, which another process (the AI Suite
-    or Bootleg Claude) may have changed: hosts paired there are added, re-paired or renamed ones
+    or Chat-Bot) may have changed: hosts paired there are added, re-paired or renamed ones
     take their new address/key/name, removed ones are dropped (unless an engine of theirs is in
     use here). The same Node objects are kept, so engines aren't lost. Returns {id: Node}."""
     global _NODES_FROM_DEFAULTS
@@ -3718,7 +3722,7 @@ def _default_selected(ids) -> str | None:
 
 def selected_id() -> str | None:
     """The id of the target the whole Suite works on (re-read from nodes.json every time:
-    the hub and Bootleg Claude share it)."""
+    the hub and Chat-Bot share it)."""
     global _last_selected
     nodes = sync_nodes()
     with _file_lock:

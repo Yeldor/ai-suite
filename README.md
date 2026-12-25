@@ -18,10 +18,8 @@ starts, and asks its user to agree that they know it isn't the original before i
 
 ## What's in it
 
-- **Bootleg Claude**: a chat agent on your own models (Ollama). It reads files and pictures you
+- **Chat-Bot**: a chat agent on your own models (Ollama). It reads files and pictures you
   drop in, looks things up on the web before answering, and works with your files and projects.
-  (A homage to Anthropic's Claude on open models. It isn't Claude, and Anthropic has nothing to do
-  with it.)
 - **ComfyUI and Visual Builder**: make pictures, video and sound with ComfyUI, or with simple
   one-screen apps made from ComfyUI's templates.
 - **In your browser**: a side panel for Edge, Chrome, Brave and Vivaldi. Point at something on a page

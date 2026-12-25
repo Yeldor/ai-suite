@@ -458,7 +458,7 @@ class BrowserAgent:
         page_max = max(700, min(VIEW_TOKENS.get(effort, 3400), int((budget - _size(system)) * 0.5)))
         view_chars = int(page_max * 3.5)
 
-        brain = copy.copy(self.m.active_brain())       # (its own cap and thinking, not Bootleg Claude's)
+        brain = copy.copy(self.m.active_brain())       # (its own cap and thinking, not Chat-Bot's)
         can_think = bool(rec) and True in (rec.thinking_values or [])
         self.goal, self.done = goal, []
         text, images = self._goal(goal, picks or [], vision, page_max)

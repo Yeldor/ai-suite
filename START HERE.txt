@@ -34,7 +34,7 @@ are here and where to get them. Using another computer's cards needs neither.
 
 === In your browser ===
 A side panel for Edge, Chrome, Brave or Vivaldi: your own model reads the page you're on and clicks,
-types and looks things up there for you. In the hub, press "In your browser..." on the Bootleg Claude
+types and looks things up there for you. In the hub, press "In your browser..." on the Chat-Bot
 tile and follow the three steps (it's added by hand, with the browser's Developer mode). Keep this
 folder where it is afterwards: the browser starts the helper from it.
 

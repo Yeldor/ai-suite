@@ -12,11 +12,11 @@ inside one computer (127.0.0.1), where no packet crosses the network. Tested wit
 
 | # | Connection | Who uses it | Before | Now |
 |---|---|---|---|---|
-| 1 | Host API, TCP 47800 (pairing, settings, chat via `/ollama`, stored texts) | AI Suite, Bootleg Claude, browsers | **plain http** on the network | **TLS** from other computers; plain http from the network is redirected (GET) or refused |
+| 1 | Host API, TCP 47800 (pairing, settings, chat via `/ollama`, stored texts) | AI Suite, Chat-Bot, browsers | **plain http** on the network | **TLS** from other computers; plain http from the network is redirected (GET) or refused |
 | 2 | Card doors, TCP 9188+ (ComfyUI pages, pictures, uploads, WebSockets) | AI Suite windows, browsers | **plain http/ws** on the network | **TLS** from other computers; same redirect/refusal |
 | 3 | Host API and doors from the host computer itself (127.0.0.1 / ::1) | the owner's own windows | plain, never leaves the computer | unchanged (plain, local only) |
-| 4 | PC → Mac Studio (agent commands, file copy, tunnels to the host, ComfyUI, Ollama) | AI Suite, Bootleg Claude | SSH (encrypted, key only) | unchanged |
-| 5 | Bootleg Claude → Mac Ollama | Bootleg Claude | SSH tunnel | unchanged |
+| 4 | PC → Mac Studio (agent commands, file copy, tunnels to the host, ComfyUI, Ollama) | AI Suite, Chat-Bot | SSH (encrypted, key only) | unchanged |
+| 5 | Chat-Bot → Mac Ollama | Chat-Bot | SSH tunnel | unchanged |
 | 6 | UDP 47801 discovery ("who's a host?") | AI Suite | plain | plain: carries only the host's name, OS, version and public security code (nothing secret) |
 | 7 | ComfyUI engines and the hosts' own chat engines | the host server | 127.0.0.1 only | unchanged: only reachable through the encrypted doors / `/ollama` |
 | 8 | Model downloads (Hugging Face, Civitai) | hosts | https (guests may only use https sources) | unchanged |
@@ -43,7 +43,7 @@ Checked live today: on the Mac Studio the host server (47800) and Ollama (11434)
   hello and Settings show a **security code** (a short form of the key's pin) and the
   **certificate fingerprint** as browsers display it. The doors' key cookie is marked **Secure**
   for browsers, so it can never travel in plain http.
-- **Clients (`compute_nodes.py`; the AI Suite and Bootleg Claude):** a host on the network is
+- **Clients (`compute_nodes.py`; the AI Suite and Chat-Bot):** a host on the network is
   never spoken to in plain http. Each of its ports is reached through a **pinned TLS relay** on
   the client's own 127.0.0.1, so windows, WebSockets and chat keep working unchanged.
   - **Pinning:** at pairing, the client pins the SHA-256 of the host's public key and checks it

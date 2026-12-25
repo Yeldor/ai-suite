@@ -1628,10 +1628,11 @@ async function viewEngines(){
   </div></div>`;
 }
 // Who holds an engine (the agent's leases, users[]) and which computers use it through this host
+// ('bootleg' is what the chat app called itself before 2026-12-24.)
 // (guests[]): "Used by: you (AI Suite), Sam". Older hosts send neither: nothing is shown.
-const BY = {suite: 'you (AI Suite)', bootleg: 'you (Bootleg Claude)', 'ssh-suite': 'your AI Suite on another computer',
+const BY = {suite: 'you (AI Suite)', 'chat-bot': 'you (Chat-Bot)', bootleg: 'you (Chat-Bot)', 'ssh-suite': 'your AI Suite on another computer',
             app: 'a program on this computer', named: 'a program on another computer'};
-const BY_GUEST = {suite: 'the host’s owner (AI Suite)', bootleg: 'the host’s owner (Bootleg Claude)',
+const BY_GUEST = {suite: 'the host’s owner (AI Suite)', 'chat-bot': 'the host’s owner (Chat-Bot)', bootleg: 'the host’s owner (Chat-Bot)',
                   'ssh-suite': 'the host’s owner', app: 'the host’s owner', named: 'the host’s owner'};
 function guestNames(e){
   const owner = ME && ME.role === 'admin';
@@ -1651,8 +1652,8 @@ function usedBy(e){
   return out.length ? 'Used by: ' + out.join(', ') : '';
 }
 // The names of everyone and everything other than this page who would lose their work if it stopped
-// (the owner's own programs too: a Stop here ends Bootleg Claude's chat and the AI Suite's windows).
-const OTHER = {suite: 'the AI Suite', bootleg: 'Bootleg Claude', 'ssh-suite': 'your AI Suite on another computer',
+// (the owner's own programs too: a Stop here ends Chat-Bot's chat and the AI Suite's windows).
+const OTHER = {suite: 'the AI Suite', 'chat-bot': 'Chat-Bot', bootleg: 'Chat-Bot', 'ssh-suite': 'your AI Suite on another computer',
                app: 'a program on this computer', named: 'a program on another computer'};
 function othersOn(e){
   const names = guestNames(e).filter(n => n !== 'you');

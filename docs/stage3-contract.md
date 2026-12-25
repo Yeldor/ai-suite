@@ -1,4 +1,4 @@
-# Stage 3 contract — Bootleg Claude as a client (+ the stage-2 client pieces it needs)
+# Stage 3 contract — Chat-Bot as a client (+ the stage-2 client pieces it needs)
 
 Read first: `docs/compute-nodes.md` (the user's target), `docs/stage1-contract.md`, `docs/stage2-contract.md`.
 APP = `<app folder>` (not a git repo; CRLF files; keep .bak copies; edit with the
@@ -6,7 +6,7 @@ Edit tool, never bash heredocs — they mangle backslashes).
 
 ## Decisions (made for the user; keep them)
 - One target choice for the whole Suite: `nodes.json` top-level `"selected": <node id>` ("This computer" = the local
-  node `pc`, the Mac = `mac` over ssh, LAN hosts = kind `http`). The AI Suite hub switcher and Bootleg Claude's own
+  node `pc`, the Mac = `mac` over ssh, LAN hosts = kind `http`). The AI Suite hub switcher and Chat-Bot's own
   switcher read and write the same value.
 - Chat (LLM) per target kind:
   * `ssh` (Mac): unchanged — the existing tunnel PC:11435 → Mac:11434 (Ollama app). The agent ADOPTS the Mac's
@@ -15,7 +15,7 @@ Edit tool, never bash heredocs — they mangle backslashes).
   * `local` (this PC): a private `ollama serve` started by the agent (`engine-start --kind ollama [--device ID]`),
     bound to ONE GPU (`CUDA_VISIBLE_DEVICES=GPU-<uuid>`, `CUDA_DEVICE_ORDER=PCI_BUS_ID`), `OLLAMA_HOST=127.0.0.1:<port>`
     (ports from 11500 up, persisted per device like ComfyUI's), default models dir (shared with the Ollama tray app).
-    Started when Bootleg Claude needs it, stopped when Bootleg Claude closes (the PC never keeps it running).
+    Started when Chat-Bot needs it, stopped when Chat-Bot closes (the PC never keeps it running).
 - Which GPU does chat: the HOST decides (`assign.llm` in node.json; default = usable GPUs, biggest VRAM first; the
   host admin page lets the owner pick, e.g. the RTX 4050 for chat so the RTX 5070 Ti stays free for games).
 - Axioms / dogmas (and `prefs` text) live on the HOST: `<home>/store/<name>.txt` (the same files host.py's
@@ -44,12 +44,12 @@ Edit tool, never bash heredocs — they mangle backslashes).
 - `get_selected() -> Node`, `set_selected(node_id)`.
 - `Node.store_get(name) -> str|None`, `Node.store_set(name, text) -> (ok, msg)`: local → direct file in the host home;
   ssh → agent store-get / store-set --b64; http → /v1/store.
-- `Node.llm(device=None) -> Engine(kind="ollama")` with `ensure()` → (ok, msg) and `base_url` (the URL Bootleg Claude's
+- `Node.llm(device=None) -> Engine(kind="ollama")` with `ensure()` → (ok, msg) and `base_url` (the URL Chat-Bot's
   Ollama code should use: local → http://127.0.0.1:<port>, ssh → the existing tunnel URL http://127.0.0.1:11435,
   http → `<url>/ollama`) and `headers` ({} or the bearer header). `stop()` stops a local private ollama.
 - `Node.role` ("owner" for local + ssh, the paired role for http) and `Node.can_download`.
 
-## PART G — Bootleg Claude (`config.py`, `model_registry.py`, `brains/ollama_brain.py`, `model_manager.py`,
+## PART G — Chat-Bot (`config.py`, `model_registry.py`, `brains/ollama_brain.py`, `model_manager.py`,
 ## `model_updates.py`, `diagnose.py`, `dogmas.py`, `gui.py`, new `host_link.py`)
 - `host_link.py`: the one place that knows the current target: `current()` (Node), `ollama_base()`,
   `ollama_headers()`, `ensure_llm()` (starts the local private ollama when the target is local), `switch(node_id)`,

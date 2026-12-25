@@ -1,13 +1,13 @@
-"""osbits: the few things the AI Suite and Bootleg Claude do differently on Windows, macOS and Linux.
+"""osbits: the few things the AI Suite and Chat-Bot do differently on Windows, macOS and Linux.
 
 Everything here is standard library only and never raises: on a system where a feature has no
 equivalent it quietly does nothing (the caller already has a fallback - the page's own chime, the
 log file). On Windows each helper behaves exactly as the code it replaced.
 
   app_data_dir()            where logs and per-user state go:
-                              Windows  %LOCALAPPDATA%\\BootlegClaude
-                              macOS    ~/Library/Application Support/BootlegClaude
-                              Linux    $XDG_DATA_HOME/BootlegClaude (~/.local/share/BootlegClaude)
+                              Windows  %LOCALAPPDATA%\\AI Suite
+                              macOS    ~/Library/Application Support/AI Suite
+                              Linux    $XDG_DATA_HOME/AI Suite (~/.local/share/AI Suite)
   claim_single(name)        True when this process is now the only one holding `name` (a named
                             mutex on Windows, a locked file elsewhere); held until the process ends
                             or release_single(name).
@@ -23,7 +23,9 @@ import shutil
 import subprocess
 import sys
 
-APP_NAME = "BootlegClaude"            # (the folder name both apps have always used on Windows)
+APP_NAME = "AI Suite"                 # the folder for all of its programs
+OLD_APP_NAME = "BootlegClaude"        # what that folder was called before 2026-12-24: moved over once
+CHAT_SINGLE = "Local\\ChatBotSingleInstance"      # Chat-Bot is open (claim_single / running)
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 
@@ -39,7 +41,13 @@ def app_data_dir(create: bool = True) -> str:
         base = os.path.join(home, "Library", "Application Support")
     else:
         base = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
-    d = os.path.join(base, APP_NAME)
+    d, old = os.path.join(base, APP_NAME), os.path.join(base, OLD_APP_NAME)
+    if not os.path.isdir(d) and os.path.isdir(old):
+        try:
+            os.rename(old, d)
+        except OSError:                        # (a log in it is open: the next start moves it)
+            if not os.path.isdir(d):
+                return old
     if create:
         try:
             os.makedirs(d, exist_ok=True)

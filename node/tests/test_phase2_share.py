@@ -3,7 +3,7 @@ VIP passes / least used), the turn clock (no deadline until someone waits, the l
 clock paused for owner pictures), wait estimates, the race cases (a submit just before / after the drain
 starts, the owner's "right away" during a graceful drain, a double join, the show-up time against a late
 connection), restoring the line from a snapshot under / over 10 minutes old, settings and the schema,
-and a grep of every message for the words that trip Visual Builder and Bootleg Claude.
+and a grep of every message for the words that trip Visual Builder and Chat-Bot.
 
   D:\\ComfyUI_windows_portable\\python_embeded\\python.exe node\\tests\\test_phase2_share.py [-v]
 

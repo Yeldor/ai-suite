@@ -41,16 +41,16 @@ DRIVER = r"""
     if (OWNER) {
       ok('owner: the image engine says who uses it', img && /Used by: you \(AI Suite\), Sara, Sam/.test(img.innerText), txt);
       const chat = rows && rows.find(r => /Chat \(Ollama\)/.test(r.innerText));
-      ok("owner: the host's chat engine says what holds it", chat && /Used by: you \(Bootleg Claude\)/.test(chat.innerText), txt);
+      ok("owner: the host's chat engine says what holds it", chat && /Used by: you \(Chat-Bot\)/.test(chat.innerText), txt);
       const b = img && img.querySelector('button[data-act="engine-stop"]');
       if (b) b.click();
       await sleep(100);
-      // (A Stop here ends the owner's own programs' work too: the AI Suite's window, Bootleg Claude's chat.)
+      // (A Stop here ends the owner's own programs' work too: the AI Suite's window, Chat-Bot's chat.)
       ok('owner: Stop asks first, naming the others', b && b.textContent === 'Sara, Sam and the AI Suite are using it — stop it for everyone?', b && b.textContent);
       const cb = chat && chat.querySelector('button[data-act="engine-stop"]');
       if (cb) cb.click();
       await sleep(100);
-      ok('owner: Stop on the chat engine names Bootleg Claude', cb && cb.textContent === 'Bootleg Claude is using it — stop it for everyone?', cb && cb.textContent);
+      ok('owner: Stop on the chat engine names Chat-Bot', cb && cb.textContent === 'Chat-Bot is using it — stop it for everyone?', cb && cb.textContent);
     } else {
       ok('guest: sees the owner, itself, and the other computer without its name',
          img && /Used by: the host’s owner \(AI Suite\), you, another computer/.test(img.innerText) && !/Sam/.test(img.innerText),
@@ -89,9 +89,9 @@ class AdminEngines(unittest.TestCase):
             self.port = j["port"]
         s, j = self.env.agent(self.env.own, "engine-start", "--kind", "ollama")
         self.assertTrue(j.get("ok"), j)
-        self.env.fake.live.add(990002)                    # Bootleg Claude uses the same chat engine
+        self.env.fake.live.add(990002)                    # Chat-Bot uses the same chat engine
         self.env.fake(["engine-start", "--kind", "ollama", "--device", j["device"], "--lease-pid", "990002",
-                       "--lease-role", "owner", "--lease-by", "bootleg", "--lease-label", "Bootleg Claude"])
+                       "--lease-role", "owner", "--lease-by", "chat-bot", "--lease-label", "Chat-Bot"])
 
     def tearDown(self):
         host.UI_DIR = self.saved_ui

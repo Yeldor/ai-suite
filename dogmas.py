@@ -5,7 +5,7 @@ new conversation, so the agent always follows their rules: tone, do's/don'ts,
 project conventions ("bump the version in CMakeLists.txt on VST builds", "never
 delete files without asking", "be concise"). No SDK imports — stdlib only.
 
-Where they live: on the HOST Bootleg Claude runs on (host_link: the Mac, this
+Where they live: on the HOST Chat-Bot runs on (host_link: the Mac, this
 computer, or a LAN host keeps them in its store), cached in memory and written
 through. The first time a host has none, it gets a copy of this computer's
 agent_dogmas.txt / axioms.txt (never overwriting). Those two files stay as the
@@ -33,7 +33,7 @@ MAX_CHARS = 8000  # keep the dogmas from dominating a model's context window
 # Inception / identity statement — the first thing in every system prompt. Frames
 # what this software is and sets the guiding heuristic: "would Claude do this?".
 INCEPTION = (
-    "ORIGIN & PURPOSE: This software is \"Bootleg Claude\" — a local, self-hosted "
+    "ORIGIN & PURPOSE: This software is \"Chat-Bot\" — a local, self-hosted "
     "homage to Anthropic's Claude and Claude Code, built to bring Claude-style "
     "agentic help to open, locally-run models. You run on a local model, NOT "
     "Claude, and you must never claim to be Claude or to be made by Anthropic (if "

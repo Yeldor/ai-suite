@@ -79,7 +79,7 @@ function onHost(m) {
 }
 
 // ------------------------------------------------------------------ the top line and its menus
-// The same mark as in Bootleg Claude: 💀 = unfiltered (abliterated / uncensored).
+// The same mark as in Chat-Bot: 💀 = unfiltered (abliterated / uncensored).
 function named(el, m) {
   el.textContent = m.name;
   if (!m.uncensored) return el;
@@ -111,7 +111,7 @@ function drawState() {
     b.addEventListener('click', () => { send({ type: 'set', model: tag }); closePops(); });
     box.append(b);
   };
-  row(null, { name: 'Whatever I have loaded' }, s.pinned ? '' : u ? '✓' : '', !s.pinned, 'Uses the model that is loaded on this host, or the one last used in Bootleg Claude');
+  row(null, { name: 'Whatever I have loaded' }, s.pinned ? '' : u ? '✓' : '', !s.pinned, 'Uses the model that is loaded on this host, or the one last used in Chat-Bot');
   box.append(make('hr'));
   for (const m of s.models || []) row(m.tag, m, [m.loaded ? 'loaded' : '', m.good ? 'good at this' : '', m.vision ? 'sees' : '', m.tools ? '' : 'reads only', m.gb ? `${Math.round(m.gb)} GB` : ''].filter(Boolean).join(' · '), s.pinned === m.tag, m.blurb || '');
   $('about').textContent = `Version ${chrome.runtime.getManifest().version}. Pages are read by your own model on ${s.host_label || 'your host'}. Nothing goes to a cloud service.`;
